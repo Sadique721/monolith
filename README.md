@@ -4,6 +4,12 @@
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&amp;weight=600&amp;size=24&amp;duration=3000&amp;pause=500&amp;color=22D3EE&amp;center=true&amp;vCenter=true&amp;width=700&amp;lines=Spring%20Boot%203.3.4%20Monolith%20Architecture;JWT%20Auth%20%2b%20XSRF%20Cookie%20Security;Flyway%20DB%20Migration%20%2b%20Auto-Seeding;Razorpay%20%2b%20Authorize.Net%20Payments;Cloudinary%20Image%20Upload;Twilio%20SMS%20%2b%20Gmail%20SMTP;GraphQL%20%2b%20REST%20API;AngularJS%201.8%20Frontend" alt="Typing SVG">
 </p>
 
+<!-- ========== NEW: HIGH QUALITY PROJECT BANNER ========== -->
+<p align="center">
+  <img src="project_banner.svg" width="100%">
+</p>
+
+
 <!-- ========== NEW: AUTHOR & ARCHITECT SECTION ========== -->
 ## 👨‍💻 Author & Architect
 
