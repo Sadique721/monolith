@@ -32,6 +32,23 @@
 </tr>
 </table>
 
+<!-- ========== NEW: SYSTEM DIAGRAM SECTION ========== -->
+## 📊 System Architecture & Workflow
+
+```mermaid
+flowchart TD
+    A[AngularJS Client] -->|HTTP Requests| B[Spring Boot Monolith]
+    subgraph Spring Boot Monolith
+        B --> C[JWT Auth Controller]
+        B --> D[Product & Cart Controller]
+        B --> E[Order & Payment Controller]
+        C --> F[MySQL DB]
+        D --> F
+        E --> F
+        E -->|Integrations| G[Razorpay / SMTP]
+    end
+```
+
 ---
 
 <p align="center">
