@@ -55,7 +55,7 @@ public class OrderController {
         return orderService.getOrdersByCustomer(customerId, pageable);
     }
 
-    @GetMapping("/all")
+    @GetMapping({"", "/all"})
     public Page<OrderDTO> getAllOrders(Pageable pageable) {
         return orderService.getAllOrders(pageable);
     }

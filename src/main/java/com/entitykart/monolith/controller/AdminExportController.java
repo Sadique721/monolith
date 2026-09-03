@@ -365,7 +365,13 @@ public class AdminExportController {
 
     private void autoSizeColumns(Sheet sheet, int columnCount) {
         for (int i = 0; i < columnCount; i++) {
-            try { sheet.autoSizeColumn(i); } catch (Exception ignored) { }
+            try {
+                if (sheet.getLastRowNum() <= 100) {
+                    sheet.autoSizeColumn(i);
+                } else {
+                    sheet.setColumnWidth(i, 20 * 256);
+                }
+            } catch (Exception ignored) { }
         }
     }
 
