@@ -17,6 +17,7 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final EmailService emailService;
+    private final SmsService smsService;
 
     @Transactional
     public void sendAndSave(Long userId, String email, String subject,
@@ -34,6 +35,12 @@ public class NotificationService {
         emailService.sendHtmlEmail(email, subject, htmlBody);
 
         log.info("Notification queued: type={}, to={}, subject={}", type, email, subject);
+    }
+
+    public void sendSmsAlert(String phone, String text) {
+        if (phone != null && !phone.isBlank() && smsService != null) {
+            smsService.sendSms(phone, text);
+        }
     }
 
     public void handleOrderPlaced(Long orderId, Long customerId, String email,

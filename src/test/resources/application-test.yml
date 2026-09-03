@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: entitykart-monolith-test
+  datasource:
+    url: jdbc:h2:mem:entitykart_test;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+  mail:
+    host: localhost
+    port: 25
+    username: test@entitykart.com
+    password: testpassword
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+jwt:
+  secret: entitykart_super_secret_jwt_key_testing_1234567890_min_32_chars
+  expiration: 3600000
+  refresh-secret: entitykart_super_secret_refresh_key_testing_1234567890_min_32_chars
+  refresh-expiration: 7200000
+
+cloudinary:
+  cloud-name: test_cloud
+  api-key: test_key
+  api-secret: test_secret
+
+authorize-net:
+  api-login-id: mock_authnet_login_id
+  transaction-key: mock_authnet_trans_key
+  environment: test
+
+razorpay:
+  key-id: rzp_test_mock_key_id
+  key-secret: rzp_test_mock_secret
+
+twilio:
+  account-sid: mock_twilio_account_sid
+  auth-token: mock_twilio_auth_token
+  phone-number: "+10000000000"
+
+admin:
+  email: admin@entitykart.com
+  password: Sadique@123
+
+app:
+  url: http://localhost:8080
+  cors:
+    allowed-origins: "*"

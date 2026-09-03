@@ -26,6 +26,7 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final OrderService orderService;
     private final PaymentMapper paymentMapper;
+    private final com.entitykart.monolith.service.RazorpayService razorpayService;
 
     @PostMapping("/process-card")
     public PaymentEntity processCardPayment(@RequestBody PaymentRequest request) {
@@ -115,5 +116,31 @@ public class PaymentController {
         return paymentService.getAllPayments().stream()
                 .map(paymentMapper::toDTO)
                 .collect(Collectors.toList());
+    }
+
+    @PostMapping("/razorpay/create-order")
+    public ResponseEntity<com.entitykart.monolith.service.RazorpayService.RazorpayOrderResponse> createRazorpayOrder(
+            @RequestParam Long orderId,
+            @RequestParam Double amount,
+            @RequestParam(required = false, defaultValue = "INR") String currency) {
+        return ResponseEntity.ok(razorpayService.createOrder(orderId, amount, currency));
+    }
+
+    @PostMapping("/razorpay/verify")
+    public ResponseEntity<?> verifyRazorpayPayment(
+            @RequestParam Long orderId,
+            @RequestParam Double amount,
+            @RequestParam String razorpayOrderId,
+            @RequestParam String razorpayPaymentId,
+            @RequestParam String razorpaySignature,
+            @RequestParam(required = false) String customerEmail,
+            @RequestParam(required = false) String customerName) {
+        boolean valid = razorpayService.verifyPaymentSignature(razorpayOrderId, razorpayPaymentId, razorpaySignature);
+        if (!valid) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid Razorpay payment signature"));
+        }
+        PaymentEntity entity = paymentService.processRazorpayPayment(
+                orderId, amount, razorpayOrderId, razorpayPaymentId, customerEmail, customerName);
+        return ResponseEntity.ok(paymentMapper.toDTO(entity));
     }
 }

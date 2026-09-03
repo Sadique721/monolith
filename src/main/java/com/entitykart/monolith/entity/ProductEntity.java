@@ -21,6 +21,7 @@ public class ProductEntity {
     private Long productId;
 
     private String productName;
+    @jakarta.persistence.Column(columnDefinition = "TEXT")
     private String description;
     private String brand;
     private BigDecimal price;

@@ -80,6 +80,15 @@ public class CartController {
         return cartService.getCartItems(customerId);
     }
 
+    @GetMapping("/{customerId}")
+    public List<CartItemDTO> getCartByPath(
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @org.springframework.web.bind.annotation.PathVariable Long customerId) {
+        verifyOwnership(loggedInCustomerId, loggedInUserRole, customerId);
+        return cartService.getCartItems(customerId);
+    }
+
     @GetMapping("/total")
     public Double getCartTotal(
             @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,

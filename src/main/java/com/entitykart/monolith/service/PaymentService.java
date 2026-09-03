@@ -253,6 +253,33 @@ public class PaymentService {
     }
 
     @Transactional
+    public PaymentEntity processRazorpayPayment(Long orderId, Double amount, String razorpayOrderId, String razorpayPaymentId,
+                                                String customerEmail, String customerName) {
+        paymentRepository.findByOrderId(orderId)
+                .filter(p -> p.getPaymentStatus() == PaymentEntity.PaymentStatus.SUCCESS)
+                .ifPresent(p -> {
+                    throw new RuntimeException("Payment has already been successfully processed for order " + orderId);
+                });
+
+        PaymentEntity payment = paymentRepository.findByOrderId(orderId).orElseGet(() -> {
+            PaymentEntity p = new PaymentEntity();
+            p.setOrderId(orderId);
+            return p;
+        });
+
+        payment.setAmount(amount);
+        payment.setPaymentMode(PaymentEntity.PaymentMode.UPI);
+        payment.setGatewayTransactionId(razorpayPaymentId);
+        payment.setTransactionRef(razorpayOrderId != null ? razorpayOrderId : "RZP_" + System.currentTimeMillis());
+        payment.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
+        payment.setPaymentDate(LocalDateTime.now());
+        payment.setGatewayResponseText("Razorpay Payment ID: " + razorpayPaymentId + " verified successfully");
+
+        log.info("Razorpay payment recorded for order {}: paymentId={}", orderId, razorpayPaymentId);
+        return saveAndPublish(payment, customerEmail, customerName);
+    }
+
+    @Transactional
     public PaymentEntity assignCodTransaction(Long orderId) {
         PaymentEntity payment = paymentRepository.findByOrderId(orderId)
                 .orElseGet(() -> {

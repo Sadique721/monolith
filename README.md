@@ -284,9 +284,31 @@ Frontend opens at: **http://localhost:3000**
 
 ## 🔑 Default Credentials
 
-| Role | Email | Password |
-|------|-------|----------|
-| **ADMIN** | mdsadiqueamin721721@gmail.com | `Amin@123` |
+| Role | Email | Password | Status |
+|------|-------|----------|--------|
+| **ADMIN** | `admin@entitykart.com` | `Sadique@123` | Active & Configured |
+| **Notification Mail** | `mdsadiqueamin721786@gmail.com` | (Configured via Render Environment) | Verified Live Gmail SMTP |
+
+---
+
+## 🧪 Comprehensive Multi-Tier Testing Suite
+
+EntityKart Monolith includes an automated test suite spanning unit, integration, system, user acceptance (UAT), smoke, and stress/performance tests.
+
+### Running Tests
+```bash
+# Run all 31 automated tests
+./gradlew test
+
+# Clean rebuild and test verification
+./gradlew clean test
+```
+
+### Test Coverage Breakdown
+- **Unit Tests (`unit/`)**: `JwtServiceTest`, `PaymentServiceTest`, `CartServiceTest`, `ReviewServiceTest`, `ReturnServiceTest`, `RazorpayServiceTest`, `SmsServiceTest`.
+- **Integration Tests (`integration/`)**: `AuthControllerIntegrationTest`, `ProductControllerIntegrationTest`, `AdminSecurityIntegrationTest`.
+- **System & UAT Tests (`uat/`)**: `EndToEndCustomerJourneyTest`, `AdminManagementJourneyTest`.
+- **Smoke & Stress Tests (`smoke_stress/`)**: `SmokeHealthAndDocsTest`, `RateLimitAndStressTest` (TokenBucket 429 rate limit validation).
 
 ---
 

@@ -42,6 +42,34 @@ public class JwtService {
                 .getBody();
     }
 
+    public boolean validateToken(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        try {
+            parseToken(token);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public String extractUsername(String token) {
+        return parseToken(token).getSubject();
+    }
+
+    public Long extractUserId(String token) {
+        Object id = parseToken(token).get("userId");
+        if (id instanceof Number) {
+            return ((Number) id).longValue();
+        }
+        return id != null ? Long.parseLong(id.toString()) : null;
+    }
+
+    public String extractRole(String token) {
+        return parseToken(token).get("role", String.class);
+    }
+
     public long getExpiration() {
         return jwtExpiration;
     }

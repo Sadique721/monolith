@@ -43,6 +43,13 @@ public class WebConfig implements WebMvcConfigurer {
         }
     }
 
+    @Override
+    public void addResourceHandlers(org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/**")
+                .addResourceLocations("classpath:/static/", "file:frontend/")
+                .resourceChain(true);
+    }
+
     // ── SPA Forward Controller ────────────────────────────────────────────────
     // Catch-all for SPA deep links (e.g. /login without the #!)
     // If a route isn't found (404), forward it to index.html so AngularJS handles it.

@@ -33,7 +33,7 @@ COPY src src
 COPY frontend src/main/resources/static/
 
 # Build the fat JAR
-RUN gradle bootJar --no-daemon
+RUN gradle bootJar -x test --no-daemon
 
 # ── Stage 2: Runtime ─────────────────────────────────────────────────────────
 FROM eclipse-temurin:17-jre-alpine

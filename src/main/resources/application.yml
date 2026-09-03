@@ -8,12 +8,9 @@ spring:
     name: entitykart-monolith
   datasource:
     # ─── LOCAL MySQL (active) ────────────────────────────────────────────────
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:entitykart_database}?useSSL=${DB_USE_SSL:false}&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD} # No default — missing env var fails loudly at startup (safer than silent wrong password)
-    # ─── Aiven Cloud MySQL (enable after whitelisting IP in Aiven console) ───
-    # Copy credentials from Aiven Console → Connection Info
-    # Set env vars: DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD
+    url: jdbc:mysql://${DB_HOST:entitkart-mdsadiqueamin721786-entitykart.a.aivencloud.com}:${DB_PORT:20904}/${DB_NAME:defaultdb}?useSSL=${DB_USE_SSL:true}&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:avnadmin}
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 10
@@ -43,8 +40,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587             # 587 = STARTTLS (Render allows this; 465/SMTPS is often blocked)
-    username: ${MAIL_USERNAME:your_email@gmail.com}
-    password: ${MAIL_PASSWORD:your_app_password}
+    username: ${MAIL_USERNAME:mdsadiqueamin721786@gmail.com}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -57,32 +54,33 @@ spring:
           writetimeout: 10000
 
 jwt:
-  secret: ${JWT_SECRET:change_me_in_production_min_32_chars}
+  secret: ${JWT_SECRET:entitykart_secure_jwt_secret_key_minimum_32_chars_2026_prod}
   expiration: 2592000000
-  refresh-secret: ${JWT_REFRESH_SECRET:change_refresh_secret_in_production}
+  refresh-secret: ${JWT_REFRESH_SECRET:entitykart_secure_jwt_refresh_secret_key_minimum_32_chars_2026_prod}
   refresh-expiration: 31536000000
 
 cloudinary:
-  cloud-name: ${CLOUDINARY_CLOUD_NAME:your_cloud_name}
-  api-key: ${CLOUDINARY_API_KEY:your_api_key}
-  api-secret: ${CLOUDINARY_API_SECRET:your_api_secret}
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:dcnoffp8x}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
 
 authorize-net:
-  api-login-id: ${AUTHORIZE_NET_API_LOGIN_ID:your_login_id}
-  transaction-key: ${AUTHORIZE_NET_TRANSACTION_KEY:your_transaction_key}
+  api-login-id: ${AUTHORIZE_NET_API_LOGIN_ID:}
+  transaction-key: ${AUTHORIZE_NET_TRANSACTION_KEY:}
   environment: ${AUTHORIZE_NET_ENVIRONMENT:sandbox}
 
 razorpay:
-  key-id: ${RAZORPAY_KEY_ID:your_razorpay_key_id}
-  key-secret: ${RAZORPAY_KEY_SECRET:your_razorpay_key_secret}
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
 
 twilio:
-  account-sid: ${TWILIO_ACCOUNT_SID:your_twilio_account_sid}
-  auth-token: ${TWILIO_AUTH_TOKEN:your_twilio_auth_token}
-  phone-number: ${TWILIO_PHONE_NUMBER:+1XXXXXXXXXX}
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  phone-number: ${TWILIO_PHONE_NUMBER:}
 
 admin:
   email: ${ADMIN_EMAIL:admin@entitykart.com}
+  password: ${ADMIN_PASSWORD:Sadique@123}
 
 app:
   url: ${APP_URL:http://localhost:3000}
