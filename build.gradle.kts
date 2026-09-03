@@ -45,6 +45,7 @@ dependencies {
 }
 
 tasks.named<ProcessResources>("processResources") {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from("frontend") {
         into("static")
         exclude("node_modules/**")

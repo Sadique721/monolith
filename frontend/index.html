@@ -36,8 +36,8 @@
 </head>
 <body ng-controller="mainController" ng-class="{'mobile-menu-active': mobileMenuOpen}">
 
-    <!-- Top Mini Header Bar -->
-    <div class="top-header">
+    <!-- Top Mini Header Bar (Consumer) -->
+    <div class="top-header" ng-if="!isAdminRoute()">
         <div>
             <span><i class="fa-solid fa-mobile-screen-button"></i> Download App</span>
             <span style="margin-left: 15px;"><i class="fa-solid fa-percent"></i> Offers &amp; Deals</span>
@@ -50,8 +50,21 @@
         </div>
     </div>
 
-    <!-- Header & Navigation Bar -->
-    <header class="navbar-container orange-theme-navbar">
+    <!-- Top Mini Header Bar (Admin Console) -->
+    <div class="top-header admin-top-header" ng-if="isAdminRoute()">
+        <div class="admin-top-left">
+            <span class="admin-live-badge"><i class="fa-solid fa-circle text-success pulse-dot"></i> Live Production Console</span>
+            <span class="admin-db-badge hide-mobile"><i class="fa-solid fa-database"></i> Aiven Cloud MySQL 8.0 (SSL Encrypted)</span>
+        </div>
+        <div class="top-header-links admin-top-right">
+            <span><i class="fa-solid fa-user-shield"></i> {{ getUserName() || 'Administrator' }}</span>
+            <a href="#!/products" target="_self"><i class="fa-solid fa-store"></i> View Storefront</a>
+            <a href="javascript:void(0)" ng-click="logout()"><i class="fa-solid fa-power-off"></i> Logout</a>
+        </div>
+    </div>
+
+    <!-- Consumer Header & Navigation Bar -->
+    <header class="navbar-container orange-theme-navbar" ng-if="!isAdminRoute()">
         <nav class="navbar">
             <div class="nav-logo">
                 <a href="#/!">
@@ -132,8 +145,64 @@
         </nav>
     </header>
 
-    <!-- Horizontal Categories Navigation Sub-Header Bar -->
-    <div class="sub-navbar-container">
+    <!-- Dedicated Admin Header & Navigation Bar -->
+    <header class="navbar-container admin-theme-navbar" ng-if="isAdminRoute()">
+        <nav class="navbar admin-navbar">
+            <div class="admin-brand-group">
+                <!-- Mobile Admin Sidebar Toggle Button -->
+                <button class="admin-sidebar-toggle-btn" ng-click="toggleAdminSidebar()" aria-label="Toggle admin sidebar">
+                    <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+                <a href="#!/admin" class="admin-portal-logo">
+                    <span class="admin-logo-badge"><i class="fa-solid fa-shield-halved"></i></span>
+                    <div class="admin-logo-text-group">
+                        <span class="admin-logo-text">EntityKart</span>
+                        <span class="admin-portal-pill">Admin Center</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Admin Global Quick Search -->
+            <div class="admin-quick-search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" ng-model="adminNavSearch" ng-change="broadcastAdminSearch(adminNavSearch)" placeholder="Quick search in current admin records..." id="admin-global-search">
+                <button class="clear-search-btn" ng-if="adminNavSearch" ng-click="adminNavSearch = ''; broadcastAdminSearch('')" title="Clear">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Admin Nav Actions -->
+            <div class="admin-nav-actions">
+                <a href="#!/products" class="btn-admin-storefront hide-mobile" title="View Customer Storefront">
+                    <i class="fa-solid fa-store"></i> <span>Storefront</span>
+                </a>
+                <div class="admin-user-pill" ng-click="toggleUserMenu()">
+                    <div class="avatar admin-avatar">{{ getUserInitials() || 'AD' }}</div>
+                    <div class="admin-user-meta hide-mobile">
+                        <span class="admin-user-name">{{ getUserName() || 'Admin User' }}</span>
+                        <span class="admin-user-role">SUPER ADMIN</span>
+                    </div>
+                    <i class="fa fa-chevron-down" style="font-size: 0.75rem; margin-left: 6px; color: rgba(255,255,255,0.7);"></i>
+                </div>
+                <!-- Admin Dropdown Menu -->
+                <div class="user-dropdown-menu admin-dropdown-menu" ng-show="userMenuOpen">
+                    <div class="dropdown-header-info">
+                        <strong>{{ getUserName() || 'System Administrator' }}</strong>
+                        <small class="text-secondary">admin@entitykart.com</small>
+                    </div>
+                    <hr class="dropdown-divider">
+                    <a href="#!/admin" ng-click="closeUserMenu()"><i class="fa-solid fa-chart-pie"></i> Admin Dashboard</a>
+                    <a href="#!/profile" ng-click="closeUserMenu()"><i class="fa-solid fa-user-gear"></i> Account Settings</a>
+                    <a href="#!/products" ng-click="closeUserMenu()"><i class="fa-solid fa-store"></i> Open Storefront</a>
+                    <hr class="dropdown-divider">
+                    <a href="javascript:void(0)" ng-click="logout(); closeUserMenu()"><i class="fa-solid fa-sign-out-alt"></i> Logout</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Horizontal Categories Navigation Sub-Header Bar (Hidden on Admin pages) -->
+    <div class="sub-navbar-container" ng-if="!isAdminRoute()">
         <div class="sub-navbar">
             <div class="sub-navbar-items-wrapper">
                 <a ng-repeat="cat in navbarCategories" href="#!/products?categoryId={{cat.id}}" class="sub-navbar-item" ng-class="{active: isActiveCategory(cat.id)}">{{cat.name}}</a>
@@ -169,8 +238,8 @@
         </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="footer-container">
+    <!-- Consumer Footer -->
+    <footer class="footer-container" ng-if="!isAdminRoute()">
         <div class="footer-grid">
             <div class="footer-info">
                 <h3>Entity<span class="text-accent">kart</span></h3>
@@ -211,6 +280,23 @@
         </div>
         <div class="footer-bottom">
             <p>&copy; 2026 Entitykart. All rights reserved. Powered by Spring Boot Monolith.</p>
+        </div>
+    </footer>
+
+    <!-- Dedicated Admin Portal Footer -->
+    <footer class="admin-portal-footer" ng-if="isAdminRoute()">
+        <div class="admin-footer-content">
+            <div class="admin-footer-left">
+                <i class="fa-solid fa-shield-halved text-accent"></i>
+                <span>EntityKart Operations &amp; Control Center • Enterprise Monolith v1.0.0</span>
+            </div>
+            <div class="admin-footer-right">
+                <span class="status-indicator-inline"><i class="fa-solid fa-circle text-success" style="font-size: 0.55rem;"></i> Aiven MySQL Cloud (SSL Encrypted)</span>
+                <span class="footer-sep">•</span>
+                <span>Port 8080/10000 UP</span>
+                <span class="footer-sep">•</span>
+                <span>&copy; 2026 EntityKart Inc.</span>
+            </div>
         </div>
     </footer>
 

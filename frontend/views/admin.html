@@ -11,38 +11,57 @@
 
     <div class="admin-layout" style="margin-top: 2rem;">
         
+        <!-- Mobile Sidebar Backdrop Overlay -->
+        <div class="admin-sidebar-backdrop" ng-if="adminSidebarOpen" ng-click="closeAdminSidebar()"></div>
+
         <!-- Sidebar Navigation -->
-        <aside class="admin-sidebar">
+        <aside class="admin-sidebar" ng-class="{'mobile-open': adminSidebarOpen}">
+            <div class="admin-sidebar-mobile-header show-mobile">
+                <div class="sidebar-brand-mini">
+                    <i class="fa-solid fa-shield-halved text-accent"></i>
+                    <span>Admin Navigation</span>
+                </div>
+                <button class="sidebar-close-btn" ng-click="closeAdminSidebar()" aria-label="Close sidebar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
             <ul class="admin-menu-list">
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'dashboard'}" ng-click="switchTab('dashboard')">
-                    <i class="fa fa-chart-pie"></i> Dashboard
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'dashboard'}" ng-click="switchTab('dashboard'); closeAdminSidebar()">
+                    <i class="fa fa-chart-pie"></i> <span>Dashboard</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'users'}" ng-click="switchTab('users')">
-                    <i class="fa fa-users"></i> User Accounts
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'users'}" ng-click="switchTab('users'); closeAdminSidebar()">
+                    <i class="fa fa-users"></i> <span>User Accounts</span>
+                    <span class="admin-nav-badge" ng-if="dashboardStats.totalUsers || adminUsers.length">{{ dashboardStats.totalUsers || adminUsers.length }}</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'products'}" ng-click="switchTab('products')">
-                    <i class="fa fa-cubes"></i> Products Catalog
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'products'}" ng-click="switchTab('products'); closeAdminSidebar()">
+                    <i class="fa fa-cubes"></i> <span>Products Catalog</span>
+                    <span class="admin-nav-badge" ng-if="dashboardStats.totalProducts || adminProducts.length">{{ dashboardStats.totalProducts || adminProducts.length }}</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'categories'}" ng-click="switchTab('categories')">
-                    <i class="fa fa-tags"></i> Categories list
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'categories'}" ng-click="switchTab('categories'); closeAdminSidebar()">
+                    <i class="fa fa-tags"></i> <span>Categories List</span>
+                    <span class="admin-nav-badge" ng-if="dashboardStats.totalCategories || adminCategories.length">{{ dashboardStats.totalCategories || adminCategories.length }}</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'orders'}" ng-click="switchTab('orders')">
-                    <i class="fa fa-cart-flatbed"></i> Order Operations
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'orders'}" ng-click="switchTab('orders'); closeAdminSidebar()">
+                    <i class="fa fa-cart-flatbed"></i> <span>Order Operations</span>
+                    <span class="admin-nav-badge" ng-if="dashboardStats.totalOrders || adminOrders.length">{{ dashboardStats.totalOrders || adminOrders.length }}</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'returns'}" ng-click="switchTab('returns')">
-                    <i class="fa fa-rotate-left"></i> Return & Refunds
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'returns'}" ng-click="switchTab('returns'); closeAdminSidebar()">
+                    <i class="fa fa-rotate-left"></i> <span>Return &amp; Refunds</span>
+                    <span class="admin-nav-badge warning" ng-if="adminReturns.length">{{ adminReturns.length }}</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'payments'}" ng-click="switchTab('payments')">
-                    <i class="fa fa-credit-card"></i> Payments History
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'payments'}" ng-click="switchTab('payments'); closeAdminSidebar()">
+                    <i class="fa fa-credit-card"></i> <span>Payments History</span>
+                    <span class="admin-nav-badge" ng-if="adminPayments.length">{{ adminPayments.length }}</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'reviews'}" ng-click="switchTab('reviews')">
-                    <i class="fa fa-ranking-stars"></i> Reviews Moderation
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'reviews'}" ng-click="switchTab('reviews'); closeAdminSidebar()">
+                    <i class="fa fa-ranking-stars"></i> <span>Reviews Moderation</span>
+                    <span class="admin-nav-badge" ng-if="adminReviews.length">{{ adminReviews.length }}</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'reports'}" ng-click="switchTab('reports')">
-                    <i class="fa fa-chart-line"></i> Reports & Stats
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'reports'}" ng-click="switchTab('reports'); closeAdminSidebar()">
+                    <i class="fa fa-chart-line"></i> <span>Reports &amp; Stats</span>
                 </li>
-                <li class="admin-menu-item" ng-class="{active: activeTab === 'devHistory'}" ng-click="switchTab('devHistory')">
-                    <i class="fa-solid fa-laptop-code"></i> Dev History & Plans
+                <li class="admin-menu-item" ng-class="{active: activeTab === 'devHistory'}" ng-click="switchTab('devHistory'); closeAdminSidebar()">
+                    <i class="fa-solid fa-laptop-code"></i> <span>Dev History &amp; Plans</span>
                 </li>
             </ul>
         </aside>
@@ -229,8 +248,35 @@
 
             <!-- Users Panel -->
             <div ng-if="activeTab === 'users'">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-                    <h3>User Accounts Management</h3>
+                                <div class="panel-section-header">
+                    <div>
+                        <h3>User Accounts Management</h3>
+                        <p class="text-secondary text-sm">Manage customer profiles, staff roles, authentication status, and access rights</p>
+                    </div>
+
+                </div>
+
+                <!-- Active Search & Control Toolbar -->
+                <div class="admin-table-toolbar">
+                    <div class="toolbar-search-box">
+                        <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                        <input type="text" class="toolbar-search-input" 
+                               ng-model="searchQueries.users" 
+                               ng-change="pagination.users.page = 0" 
+                               placeholder="Search users by any attribute...">
+                        <button class="toolbar-clear-btn" ng-if="searchQueries.users" ng-click="clearSearch('users')" title="Clear Search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="toolbar-meta-group">
+                        <span class="toolbar-count-badge">
+                            <i class="fa-solid fa-users"></i>
+                            {{ getFilteredCount(adminUsers, 'users') | number }} Users
+                        </span>
+                        <button class="btn btn-secondary-glass btn-sm" ng-click="loadAdminUsers()" title="Refresh List">
+                            <i class="fa-solid fa-rotate"></i> Refresh
+                        </button>
+                    </div>
                 </div>
                 
                 <div class="table-responsive">
@@ -279,36 +325,65 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- Pagination Controls -->
-                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Items per page:</span>
-                        <select class="form-control" ng-model="pagination.users.size" ng-change="setPageSize('users', pagination.users.size)" style="width: auto; padding: 4px 8px; height: auto; font-size: 0.85rem;">
-                            <option ng-value="5">5</option>
-                            <option ng-value="10">10</option>
-                            <option ng-value="50">50</option>
-                            <option ng-value="100">100</option>
-                        </select>
+                                <!-- Interactive Pagination Controls -->
+                <div class="admin-pagination-bar">
+                    <div class="pagination-info">
+                        <span>Showing <strong>{{ getStartIndex(adminUsers, 'users') }}</strong> to <strong>{{ getEndIndex(adminUsers, 'users') }}</strong> of <strong>{{ getFilteredCount(adminUsers, 'users') | number }}</strong> entries</span>
+                        <div class="page-size-selector">
+                            <label>Per page:</label>
+                            <select ng-model="pagination.users.size" ng-change="setPageSize('users', pagination.users.size)">
+                                <option ng-value="5">5</option>
+                                <option ng-value="10">10</option>
+                                <option ng-value="25">25</option>
+                                <option ng-value="50">50</option>
+                                <option ng-value="100">100</option>
+                            </select>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.users.page === 0" ng-click="pagination.users.page = pagination.users.page - 1">
-                            <i class="fa fa-chevron-left"></i> Prev
-                        </button>
-                        <span style="font-size: 0.9rem; font-weight: 500;">Page {{ pagination.users.page + 1 }} of {{ (getTotalPages(adminUsers, 'users') || 1) }}</span>
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.users.page >= (getTotalPages(adminUsers, 'users') - 1)" ng-click="pagination.users.page = pagination.users.page + 1">
-                            Next <i class="fa fa-chevron-right"></i>
-                        </button>
+                    <div class="pagination-controls-nav">
+                        <button class="page-btn" ng-disabled="pagination.users.page === 0" ng-click="setPage('users', 0)" title="First Page">«</button>
+                        <button class="page-btn" ng-disabled="pagination.users.page === 0" ng-click="setPage('users', pagination.users.page - 1)" title="Previous Page">‹</button>
+                        <button class="page-btn page-num-btn" ng-repeat="p in getPageRange(adminUsers, 'users')" ng-class="{active: pagination.users.page === p}" ng-click="setPage('users', p)">{{ p + 1 }}</button>
+                        <button class="page-btn" ng-disabled="pagination.users.page >= getTotalPages(adminUsers, 'users') - 1" ng-click="setPage('users', pagination.users.page + 1)" title="Next Page">›</button>
+                        <button class="page-btn" ng-disabled="pagination.users.page >= getTotalPages(adminUsers, 'users') - 1" ng-click="setPage('users', getTotalPages(adminUsers, 'users') - 1)" title="Last Page">»</button>
                     </div>
                 </div>
+            </div>
             </div>
             
             <!-- Products Catalog Panel -->
             <div ng-if="activeTab === 'products'">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-                    <h3>Product Inventory</h3>
+                                <div class="panel-section-header">
+                    <div>
+                        <h3>Product Inventory Catalog</h3>
+                        <p class="text-secondary text-sm">Monitor stock quantities, SKU codes, pricing tiers, and product availability</p>
+                    </div>
                     <button class="btn btn-primary-gradient btn-sm" ng-click="openProductModal()">
                         <i class="fa fa-plus"></i> Add Product
                     </button>
+                </div>
+
+                <!-- Active Search & Control Toolbar -->
+                <div class="admin-table-toolbar">
+                    <div class="toolbar-search-box">
+                        <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                        <input type="text" class="toolbar-search-input" 
+                               ng-model="searchQueries.products" 
+                               ng-change="pagination.products.page = 0" 
+                               placeholder="Search products by any attribute...">
+                        <button class="toolbar-clear-btn" ng-if="searchQueries.products" ng-click="clearSearch('products')" title="Clear Search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="toolbar-meta-group">
+                        <span class="toolbar-count-badge">
+                            <i class="fa-solid fa-cubes"></i>
+                            {{ getFilteredCount(adminProducts, 'products') | number }} Products
+                        </span>
+                        <button class="btn btn-secondary-glass btn-sm" ng-click="loadAdminProducts()" title="Refresh List">
+                            <i class="fa-solid fa-rotate"></i> Refresh
+                        </button>
+                    </div>
                 </div>
                 
                 <div class="table-responsive">
@@ -354,36 +429,65 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- Pagination Controls -->
-                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Items per page:</span>
-                        <select class="form-control" ng-model="pagination.products.size" ng-change="setPageSize('products', pagination.products.size)" style="width: auto; padding: 4px 8px; height: auto; font-size: 0.85rem;">
-                            <option ng-value="5">5</option>
-                            <option ng-value="10">10</option>
-                            <option ng-value="50">50</option>
-                            <option ng-value="100">100</option>
-                        </select>
+                                <!-- Interactive Pagination Controls -->
+                <div class="admin-pagination-bar">
+                    <div class="pagination-info">
+                        <span>Showing <strong>{{ getStartIndex(adminProducts, 'products') }}</strong> to <strong>{{ getEndIndex(adminProducts, 'products') }}</strong> of <strong>{{ getFilteredCount(adminProducts, 'products') | number }}</strong> entries</span>
+                        <div class="page-size-selector">
+                            <label>Per page:</label>
+                            <select ng-model="pagination.products.size" ng-change="setPageSize('products', pagination.products.size)">
+                                <option ng-value="5">5</option>
+                                <option ng-value="10">10</option>
+                                <option ng-value="25">25</option>
+                                <option ng-value="50">50</option>
+                                <option ng-value="100">100</option>
+                            </select>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.products.page === 0" ng-click="pagination.products.page = pagination.products.page - 1">
-                            <i class="fa fa-chevron-left"></i> Prev
-                        </button>
-                        <span style="font-size: 0.9rem; font-weight: 500;">Page {{ pagination.products.page + 1 }} of {{ (getTotalPages(adminProducts, 'products') || 1) }}</span>
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.products.page >= (getTotalPages(adminProducts, 'products') - 1)" ng-click="pagination.products.page = pagination.products.page + 1">
-                            Next <i class="fa fa-chevron-right"></i>
-                        </button>
+                    <div class="pagination-controls-nav">
+                        <button class="page-btn" ng-disabled="pagination.products.page === 0" ng-click="setPage('products', 0)" title="First Page">«</button>
+                        <button class="page-btn" ng-disabled="pagination.products.page === 0" ng-click="setPage('products', pagination.products.page - 1)" title="Previous Page">‹</button>
+                        <button class="page-btn page-num-btn" ng-repeat="p in getPageRange(adminProducts, 'products')" ng-class="{active: pagination.products.page === p}" ng-click="setPage('products', p)">{{ p + 1 }}</button>
+                        <button class="page-btn" ng-disabled="pagination.products.page >= getTotalPages(adminProducts, 'products') - 1" ng-click="setPage('products', pagination.products.page + 1)" title="Next Page">›</button>
+                        <button class="page-btn" ng-disabled="pagination.products.page >= getTotalPages(adminProducts, 'products') - 1" ng-click="setPage('products', getTotalPages(adminProducts, 'products') - 1)" title="Last Page">»</button>
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- Categories Panel -->
             <div ng-if="activeTab === 'categories'">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-                    <h3>Product Categories</h3>
+                                <div class="panel-section-header">
+                    <div>
+                        <h3>Product Categories & Taxonomy</h3>
+                        <p class="text-secondary text-sm">Organize root store categories, sub-categories hierarchy, and catalog tagging</p>
+                    </div>
                     <button class="btn btn-primary-gradient btn-sm" ng-click="openCategoryModal()">
                         <i class="fa fa-plus"></i> Add Category
                     </button>
+                </div>
+
+                <!-- Active Search & Control Toolbar -->
+                <div class="admin-table-toolbar">
+                    <div class="toolbar-search-box">
+                        <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                        <input type="text" class="toolbar-search-input" 
+                               ng-model="searchQueries.categories" 
+                               ng-change="pagination.categories.page = 0" 
+                               placeholder="Search categories by any attribute...">
+                        <button class="toolbar-clear-btn" ng-if="searchQueries.categories" ng-click="clearSearch('categories')" title="Clear Search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="toolbar-meta-group">
+                        <span class="toolbar-count-badge">
+                            <i class="fa-solid fa-tags"></i>
+                            {{ getFilteredCount(adminCategories, 'categories') | number }} Categories
+                        </span>
+                        <button class="btn btn-secondary-glass btn-sm" ng-click="loadAdminCategories()" title="Refresh List">
+                            <i class="fa-solid fa-rotate"></i> Refresh
+                        </button>
+                    </div>
                 </div>
                 
                 <div class="table-responsive">
@@ -435,32 +539,64 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- Pagination Controls -->
-                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Items per page:</span>
-                        <select class="form-control" ng-model="pagination.categories.size" ng-change="setPageSize('categories', pagination.categories.size)" style="width: auto; padding: 4px 8px; height: auto; font-size: 0.85rem;">
-                            <option ng-value="5">5</option>
-                            <option ng-value="10">10</option>
-                            <option ng-value="50">50</option>
-                            <option ng-value="100">100</option>
-                        </select>
+                                <!-- Interactive Pagination Controls -->
+                <div class="admin-pagination-bar">
+                    <div class="pagination-info">
+                        <span>Showing <strong>{{ getStartIndex(adminCategories, 'categories') }}</strong> to <strong>{{ getEndIndex(adminCategories, 'categories') }}</strong> of <strong>{{ getFilteredCount(adminCategories, 'categories') | number }}</strong> entries</span>
+                        <div class="page-size-selector">
+                            <label>Per page:</label>
+                            <select ng-model="pagination.categories.size" ng-change="setPageSize('categories', pagination.categories.size)">
+                                <option ng-value="5">5</option>
+                                <option ng-value="10">10</option>
+                                <option ng-value="25">25</option>
+                                <option ng-value="50">50</option>
+                                <option ng-value="100">100</option>
+                            </select>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.categories.page === 0" ng-click="pagination.categories.page = pagination.categories.page - 1">
-                            <i class="fa fa-chevron-left"></i> Prev
-                        </button>
-                        <span style="font-size: 0.9rem; font-weight: 500;">Page {{ pagination.categories.page + 1 }} of {{ (getTotalPages(adminCategories, 'categories') || 1) }}</span>
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.categories.page >= (getTotalPages(adminCategories, 'categories') - 1)" ng-click="pagination.categories.page = pagination.categories.page + 1">
-                            Next <i class="fa fa-chevron-right"></i>
-                        </button>
+                    <div class="pagination-controls-nav">
+                        <button class="page-btn" ng-disabled="pagination.categories.page === 0" ng-click="setPage('categories', 0)" title="First Page">«</button>
+                        <button class="page-btn" ng-disabled="pagination.categories.page === 0" ng-click="setPage('categories', pagination.categories.page - 1)" title="Previous Page">‹</button>
+                        <button class="page-btn page-num-btn" ng-repeat="p in getPageRange(adminCategories, 'categories')" ng-class="{active: pagination.categories.page === p}" ng-click="setPage('categories', p)">{{ p + 1 }}</button>
+                        <button class="page-btn" ng-disabled="pagination.categories.page >= getTotalPages(adminCategories, 'categories') - 1" ng-click="setPage('categories', pagination.categories.page + 1)" title="Next Page">›</button>
+                        <button class="page-btn" ng-disabled="pagination.categories.page >= getTotalPages(adminCategories, 'categories') - 1" ng-click="setPage('categories', getTotalPages(adminCategories, 'categories') - 1)" title="Last Page">»</button>
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- Orders Operations Panel -->
             <div ng-if="activeTab === 'orders'">
-                <h3>Global Orders List</h3>
+                                <div class="panel-section-header">
+                    <div>
+                        <h3>Order Operations & Fulfillment</h3>
+                        <p class="text-secondary text-sm">Track global orders, payment confirmations, shipment dispatching, and delivery status</p>
+                    </div>
+
+                </div>
+
+                <!-- Active Search & Control Toolbar -->
+                <div class="admin-table-toolbar">
+                    <div class="toolbar-search-box">
+                        <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                        <input type="text" class="toolbar-search-input" 
+                               ng-model="searchQueries.orders" 
+                               ng-change="pagination.orders.page = 0" 
+                               placeholder="Search orders by any attribute...">
+                        <button class="toolbar-clear-btn" ng-if="searchQueries.orders" ng-click="clearSearch('orders')" title="Clear Search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="toolbar-meta-group">
+                        <span class="toolbar-count-badge">
+                            <i class="fa-solid fa-cart-flatbed"></i>
+                            {{ getFilteredCount(adminOrders, 'orders') | number }} Orders
+                        </span>
+                        <button class="btn btn-secondary-glass btn-sm" ng-click="loadAdminOrders()" title="Refresh List">
+                            <i class="fa-solid fa-rotate"></i> Refresh
+                        </button>
+                    </div>
+                </div>
                 
                 <div class="empty-state" ng-if="adminOrders.length === 0" style="padding: 2rem 0;">
                     <i class="fa fa-inbox"></i>
@@ -513,32 +649,64 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- Pagination Controls -->
-                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Items per page:</span>
-                        <select class="form-control" ng-model="pagination.orders.size" ng-change="setPageSize('orders', pagination.orders.size)" style="width: auto; padding: 4px 8px; height: auto; font-size: 0.85rem;">
-                            <option ng-value="5">5</option>
-                            <option ng-value="10">10</option>
-                            <option ng-value="50">50</option>
-                            <option ng-value="100">100</option>
-                        </select>
+                                <!-- Interactive Pagination Controls -->
+                <div class="admin-pagination-bar">
+                    <div class="pagination-info">
+                        <span>Showing <strong>{{ getStartIndex(adminOrders, 'orders') }}</strong> to <strong>{{ getEndIndex(adminOrders, 'orders') }}</strong> of <strong>{{ getFilteredCount(adminOrders, 'orders') | number }}</strong> entries</span>
+                        <div class="page-size-selector">
+                            <label>Per page:</label>
+                            <select ng-model="pagination.orders.size" ng-change="setPageSize('orders', pagination.orders.size)">
+                                <option ng-value="5">5</option>
+                                <option ng-value="10">10</option>
+                                <option ng-value="25">25</option>
+                                <option ng-value="50">50</option>
+                                <option ng-value="100">100</option>
+                            </select>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.orders.page === 0" ng-click="pagination.orders.page = pagination.orders.page - 1">
-                            <i class="fa fa-chevron-left"></i> Prev
-                        </button>
-                        <span style="font-size: 0.9rem; font-weight: 500;">Page {{ pagination.orders.page + 1 }} of {{ (getTotalPages(adminOrders, 'orders') || 1) }}</span>
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.orders.page >= (getTotalPages(adminOrders, 'orders') - 1)" ng-click="pagination.orders.page = pagination.orders.page + 1">
-                            Next <i class="fa fa-chevron-right"></i>
-                        </button>
+                    <div class="pagination-controls-nav">
+                        <button class="page-btn" ng-disabled="pagination.orders.page === 0" ng-click="setPage('orders', 0)" title="First Page">«</button>
+                        <button class="page-btn" ng-disabled="pagination.orders.page === 0" ng-click="setPage('orders', pagination.orders.page - 1)" title="Previous Page">‹</button>
+                        <button class="page-btn page-num-btn" ng-repeat="p in getPageRange(adminOrders, 'orders')" ng-class="{active: pagination.orders.page === p}" ng-click="setPage('orders', p)">{{ p + 1 }}</button>
+                        <button class="page-btn" ng-disabled="pagination.orders.page >= getTotalPages(adminOrders, 'orders') - 1" ng-click="setPage('orders', pagination.orders.page + 1)" title="Next Page">›</button>
+                        <button class="page-btn" ng-disabled="pagination.orders.page >= getTotalPages(adminOrders, 'orders') - 1" ng-click="setPage('orders', getTotalPages(adminOrders, 'orders') - 1)" title="Last Page">»</button>
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- Payments History Panel -->
             <div ng-if="activeTab === 'payments'">
-                <h3>Financial Payments History</h3>
+                                <div class="panel-section-header">
+                    <div>
+                        <h3>Payment Transactions & Settlements</h3>
+                        <p class="text-secondary text-sm">Inspect payment gateway logs, Stripe/Razorpay/Authorize.Net reference tokens, and settlement audits</p>
+                    </div>
+
+                </div>
+
+                <!-- Active Search & Control Toolbar -->
+                <div class="admin-table-toolbar">
+                    <div class="toolbar-search-box">
+                        <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                        <input type="text" class="toolbar-search-input" 
+                               ng-model="searchQueries.payments" 
+                               ng-change="pagination.payments.page = 0" 
+                               placeholder="Search payments by any attribute...">
+                        <button class="toolbar-clear-btn" ng-if="searchQueries.payments" ng-click="clearSearch('payments')" title="Clear Search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="toolbar-meta-group">
+                        <span class="toolbar-count-badge">
+                            <i class="fa-solid fa-credit-card"></i>
+                            {{ getFilteredCount(adminPayments, 'payments') | number }} Payments
+                        </span>
+                        <button class="btn btn-secondary-glass btn-sm" ng-click="loadAdminPayments()" title="Refresh List">
+                            <i class="fa-solid fa-rotate"></i> Refresh
+                        </button>
+                    </div>
+                </div>
                 
                 <div class="empty-state" ng-if="adminPayments.length === 0" style="padding: 2rem 0;">
                     <i class="fa fa-credit-card"></i>
@@ -579,32 +747,64 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- Pagination Controls -->
-                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Items per page:</span>
-                        <select class="form-control" ng-model="pagination.payments.size" ng-change="setPageSize('payments', pagination.payments.size)" style="width: auto; padding: 4px 8px; height: auto; font-size: 0.85rem;">
-                            <option ng-value="5">5</option>
-                            <option ng-value="10">10</option>
-                            <option ng-value="50">50</option>
-                            <option ng-value="100">100</option>
-                        </select>
+                                <!-- Interactive Pagination Controls -->
+                <div class="admin-pagination-bar">
+                    <div class="pagination-info">
+                        <span>Showing <strong>{{ getStartIndex(adminPayments, 'payments') }}</strong> to <strong>{{ getEndIndex(adminPayments, 'payments') }}</strong> of <strong>{{ getFilteredCount(adminPayments, 'payments') | number }}</strong> entries</span>
+                        <div class="page-size-selector">
+                            <label>Per page:</label>
+                            <select ng-model="pagination.payments.size" ng-change="setPageSize('payments', pagination.payments.size)">
+                                <option ng-value="5">5</option>
+                                <option ng-value="10">10</option>
+                                <option ng-value="25">25</option>
+                                <option ng-value="50">50</option>
+                                <option ng-value="100">100</option>
+                            </select>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.payments.page === 0" ng-click="pagination.payments.page = pagination.payments.page - 1">
-                            <i class="fa fa-chevron-left"></i> Prev
-                        </button>
-                        <span style="font-size: 0.9rem; font-weight: 500;">Page {{ pagination.payments.page + 1 }} of {{ (getTotalPages(adminPayments, 'payments') || 1) }}</span>
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.payments.page >= (getTotalPages(adminPayments, 'payments') - 1)" ng-click="pagination.payments.page = pagination.payments.page + 1">
-                            Next <i class="fa fa-chevron-right"></i>
-                        </button>
+                    <div class="pagination-controls-nav">
+                        <button class="page-btn" ng-disabled="pagination.payments.page === 0" ng-click="setPage('payments', 0)" title="First Page">«</button>
+                        <button class="page-btn" ng-disabled="pagination.payments.page === 0" ng-click="setPage('payments', pagination.payments.page - 1)" title="Previous Page">‹</button>
+                        <button class="page-btn page-num-btn" ng-repeat="p in getPageRange(adminPayments, 'payments')" ng-class="{active: pagination.payments.page === p}" ng-click="setPage('payments', p)">{{ p + 1 }}</button>
+                        <button class="page-btn" ng-disabled="pagination.payments.page >= getTotalPages(adminPayments, 'payments') - 1" ng-click="setPage('payments', pagination.payments.page + 1)" title="Next Page">›</button>
+                        <button class="page-btn" ng-disabled="pagination.payments.page >= getTotalPages(adminPayments, 'payments') - 1" ng-click="setPage('payments', getTotalPages(adminPayments, 'payments') - 1)" title="Last Page">»</button>
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- Reviews Moderation Panel -->
             <div ng-if="activeTab === 'reviews'">
-                <h3>Product Reviews &amp; Ratings Moderation</h3>
+                                <div class="panel-section-header">
+                    <div>
+                        <h3>Product Reviews & Ratings Moderation</h3>
+                        <p class="text-secondary text-sm">Audit customer testimonials, rating distribution, and moderate flag content</p>
+                    </div>
+
+                </div>
+
+                <!-- Active Search & Control Toolbar -->
+                <div class="admin-table-toolbar">
+                    <div class="toolbar-search-box">
+                        <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                        <input type="text" class="toolbar-search-input" 
+                               ng-model="searchQueries.reviews" 
+                               ng-change="pagination.reviews.page = 0" 
+                               placeholder="Search reviews by any attribute...">
+                        <button class="toolbar-clear-btn" ng-if="searchQueries.reviews" ng-click="clearSearch('reviews')" title="Clear Search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="toolbar-meta-group">
+                        <span class="toolbar-count-badge">
+                            <i class="fa-solid fa-ranking-stars"></i>
+                            {{ getFilteredCount(adminReviews, 'reviews') | number }} Reviews
+                        </span>
+                        <button class="btn btn-secondary-glass btn-sm" ng-click="loadAdminReviewsList()" title="Refresh List">
+                            <i class="fa-solid fa-rotate"></i> Refresh
+                        </button>
+                    </div>
+                </div>
                 
                 <div class="empty-state" ng-if="adminReviews.length === 0" style="padding: 2rem 0;">
                     <i class="fa fa-star"></i>
@@ -650,40 +850,71 @@
                         </tbody>
                     </table>
                 </div>
-                <!-- Pagination Controls -->
-                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Items per page:</span>
-                        <select class="form-control" ng-model="pagination.reviews.size" ng-change="setPageSize('reviews', pagination.reviews.size)" style="width: auto; padding: 4px 8px; height: auto; font-size: 0.85rem;">
-                            <option ng-value="5">5</option>
-                            <option ng-value="10">10</option>
-                            <option ng-value="50">50</option>
-                            <option ng-value="100">100</option>
-                        </select>
+                                <!-- Interactive Pagination Controls -->
+                <div class="admin-pagination-bar">
+                    <div class="pagination-info">
+                        <span>Showing <strong>{{ getStartIndex(adminReviews, 'reviews') }}</strong> to <strong>{{ getEndIndex(adminReviews, 'reviews') }}</strong> of <strong>{{ getFilteredCount(adminReviews, 'reviews') | number }}</strong> entries</span>
+                        <div class="page-size-selector">
+                            <label>Per page:</label>
+                            <select ng-model="pagination.reviews.size" ng-change="setPageSize('reviews', pagination.reviews.size)">
+                                <option ng-value="5">5</option>
+                                <option ng-value="10">10</option>
+                                <option ng-value="25">25</option>
+                                <option ng-value="50">50</option>
+                                <option ng-value="100">100</option>
+                            </select>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.reviews.page === 0" ng-click="pagination.reviews.page = pagination.reviews.page - 1">
-                            <i class="fa fa-chevron-left"></i> Prev
-                        </button>
-                        <span style="font-size: 0.9rem; font-weight: 500;">Page {{ pagination.reviews.page + 1 }} of {{ (getTotalPages(adminReviews, 'reviews') || 1) }}</span>
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.reviews.page >= (getTotalPages(adminReviews, 'reviews') - 1)" ng-click="pagination.reviews.page = pagination.reviews.page + 1">
-                            Next <i class="fa fa-chevron-right"></i>
-                        </button>
+                    <div class="pagination-controls-nav">
+                        <button class="page-btn" ng-disabled="pagination.reviews.page === 0" ng-click="setPage('reviews', 0)" title="First Page">«</button>
+                        <button class="page-btn" ng-disabled="pagination.reviews.page === 0" ng-click="setPage('reviews', pagination.reviews.page - 1)" title="Previous Page">‹</button>
+                        <button class="page-btn page-num-btn" ng-repeat="p in getPageRange(adminReviews, 'reviews')" ng-class="{active: pagination.reviews.page === p}" ng-click="setPage('reviews', p)">{{ p + 1 }}</button>
+                        <button class="page-btn" ng-disabled="pagination.reviews.page >= getTotalPages(adminReviews, 'reviews') - 1" ng-click="setPage('reviews', pagination.reviews.page + 1)" title="Next Page">›</button>
+                        <button class="page-btn" ng-disabled="pagination.reviews.page >= getTotalPages(adminReviews, 'reviews') - 1" ng-click="setPage('reviews', getTotalPages(adminReviews, 'reviews') - 1)" title="Last Page">»</button>
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- Returns & Refunds Panel -->
             <div ng-if="activeTab === 'returns'">
-                <h3>Returns & Refunds Moderation</h3>
-                
+                <div class="panel-section-header">
+                    <div>
+                        <h3>Returns &amp; Refunds Moderation</h3>
+                        <p class="text-secondary text-sm">Review return requests, evaluate item inspection notes, and approve instant refunds</p>
+                    </div>
+                </div>
+
                 <div class="empty-state" ng-if="adminReturns.length === 0" style="padding: 2rem 0;">
                     <i class="fa fa-thumbs-up"></i>
                     <p>No active return requests require moderation.</p>
                 </div>
 
                 <div style="margin-top: 1.5rem;" ng-if="adminReturns.length > 0">
-                    <div class="form-group" style="max-width: 400px; display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem;">
+                    <!-- Active Search & Control Toolbar -->
+                    <div class="admin-table-toolbar">
+                        <div class="toolbar-search-box">
+                            <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                            <input type="text" class="toolbar-search-input" 
+                                   ng-model="searchQueries.returns" 
+                                   ng-change="pagination.returns.page = 0" 
+                                   placeholder="Search returns by return ID, product, reason, or status...">
+                            <button class="toolbar-clear-btn" ng-if="searchQueries.returns" ng-click="clearSearch('returns')" title="Clear Search">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <div class="toolbar-meta-group">
+                            <span class="toolbar-count-badge">
+                                <i class="fa-solid fa-rotate-left"></i>
+                                {{ getFilteredCount(adminReturns, 'returns') | number }} Returns
+                            </span>
+                            <button class="btn btn-secondary-glass btn-sm" ng-click="loadAdminReturns()" title="Refresh Returns">
+                                <i class="fa-solid fa-rotate"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="max-width: 400px; display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
                         <label style="margin-bottom: 0; white-space: nowrap;">Admin Comments:</label>
                         <input type="text" class="form-control" ng-model="$parent.adminComments" placeholder="Enter reason/notes for review decision...">
                     </div>
@@ -727,27 +958,30 @@
                         </table>
                     </div>
                 </div>
-                <!-- Pagination Controls -->
-                <div class="pagination-container" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; flex-wrap: wrap; gap: 1rem;" ng-if="adminReturns.length > 0">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Items per page:</span>
-                        <select class="form-control" ng-model="pagination.returns.size" ng-change="setPageSize('returns', pagination.returns.size)" style="width: auto; padding: 4px 8px; height: auto; font-size: 0.85rem;">
-                            <option ng-value="5">5</option>
-                            <option ng-value="10">10</option>
-                            <option ng-value="50">50</option>
-                            <option ng-value="100">100</option>
-                        </select>
+                                <!-- Interactive Pagination Controls -->
+                <div class="admin-pagination-bar">
+                    <div class="pagination-info">
+                        <span>Showing <strong>{{ getStartIndex(adminReturns, 'returns') }}</strong> to <strong>{{ getEndIndex(adminReturns, 'returns') }}</strong> of <strong>{{ getFilteredCount(adminReturns, 'returns') | number }}</strong> entries</span>
+                        <div class="page-size-selector">
+                            <label>Per page:</label>
+                            <select ng-model="pagination.returns.size" ng-change="setPageSize('returns', pagination.returns.size)">
+                                <option ng-value="5">5</option>
+                                <option ng-value="10">10</option>
+                                <option ng-value="25">25</option>
+                                <option ng-value="50">50</option>
+                                <option ng-value="100">100</option>
+                            </select>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 1rem;">
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.returns.page === 0" ng-click="pagination.returns.page = pagination.returns.page - 1">
-                            <i class="fa fa-chevron-left"></i> Prev
-                        </button>
-                        <span style="font-size: 0.9rem; font-weight: 500;">Page {{ pagination.returns.page + 1 }} of {{ (getTotalPages(adminReturns, 'returns') || 1) }}</span>
-                        <button class="btn btn-secondary-glass btn-sm" ng-disabled="pagination.returns.page >= (getTotalPages(adminReturns, 'returns') - 1)" ng-click="pagination.returns.page = pagination.returns.page + 1">
-                            Next <i class="fa fa-chevron-right"></i>
-                        </button>
+                    <div class="pagination-controls-nav">
+                        <button class="page-btn" ng-disabled="pagination.returns.page === 0" ng-click="setPage('returns', 0)" title="First Page">«</button>
+                        <button class="page-btn" ng-disabled="pagination.returns.page === 0" ng-click="setPage('returns', pagination.returns.page - 1)" title="Previous Page">‹</button>
+                        <button class="page-btn page-num-btn" ng-repeat="p in getPageRange(adminReturns, 'returns')" ng-class="{active: pagination.returns.page === p}" ng-click="setPage('returns', p)">{{ p + 1 }}</button>
+                        <button class="page-btn" ng-disabled="pagination.returns.page >= getTotalPages(adminReturns, 'returns') - 1" ng-click="setPage('returns', pagination.returns.page + 1)" title="Next Page">›</button>
+                        <button class="page-btn" ng-disabled="pagination.returns.page >= getTotalPages(adminReturns, 'returns') - 1" ng-click="setPage('returns', getTotalPages(adminReturns, 'returns') - 1)" title="Last Page">»</button>
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- Reports & Stats Panel -->

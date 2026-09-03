@@ -204,4 +204,32 @@ app.controller('mainController', ['$scope', '$location', 'authService', 'cartSer
     $scope.isActiveCategory = function(catId) {
         return $location.search().categoryId == catId;
     };
+
+    // Admin Route & Portal Mode Detection
+    $scope.isAdminRoute = function() {
+        var path = $location.path();
+        return path && (path.indexOf('/admin') === 0);
+    };
+
+    // Admin Sidebar Mobile Toggle
+    $scope.adminSidebarOpen = false;
+    $scope.toggleAdminSidebar = function() {
+        $scope.adminSidebarOpen = !$scope.adminSidebarOpen;
+    };
+    $scope.closeAdminSidebar = function() {
+        $scope.adminSidebarOpen = false;
+    };
+
+    // Broadcast Admin Search to active admin controller
+    $scope.adminNavSearch = '';
+    $scope.broadcastAdminSearch = function(query) {
+        $scope.$broadcast('admin:search', query);
+    };
+
+    // Close mobile admin sidebar on route change
+    $scope.$on('$routeChangeSuccess', function() {
+        $scope.adminSidebarOpen = false;
+        $scope.mobileMenuOpen = false;
+        $scope.userMenuOpen = false;
+    });
 }]);

@@ -1102,7 +1102,17 @@ app.controller('adminController', [
             }
         });
 
-        // --- Generic Client-side Pagination ---
+        // --- Advanced Realtime Search & Interactive Pagination System ---
+        $scope.searchQueries = {
+            users: '',
+            products: '',
+            categories: '',
+            orders: '',
+            payments: '',
+            reviews: '',
+            returns: ''
+        };
+
         $scope.pagination = {
             users: { page: 0, size: 10 },
             products: { page: 0, size: 10 },
@@ -1113,19 +1123,87 @@ app.controller('adminController', [
             returns: { page: 0, size: 10 }
         };
 
+        // Listen for global navbar search broadcast
+        $scope.$on('admin:search', function(event, query) {
+            if ($scope.searchQueries.hasOwnProperty($scope.activeTab)) {
+                $scope.searchQueries[$scope.activeTab] = query || '';
+                $scope.pagination[$scope.activeTab].page = 0;
+            }
+        });
+
+        // Tab-specific comprehensive filtering
+        $scope.getFilteredItems = function(items, tab) {
+            if (!items || !items.length) return [];
+            var q = ($scope.searchQueries[tab] || '').trim().toLowerCase();
+            if (!q) return items;
+
+            return items.filter(function(item) {
+                if (!item) return false;
+                if (tab === 'products') {
+                    return (item.productName && item.productName.toLowerCase().indexOf(q) !== -1) ||
+                           (item.brand && item.brand.toLowerCase().indexOf(q) !== -1) ||
+                           (item.sku && item.sku.toLowerCase().indexOf(q) !== -1) ||
+                           (item.status && item.status.toLowerCase().indexOf(q) !== -1) ||
+                           (item.price && item.price.toString().indexOf(q) !== -1);
+                } else if (tab === 'users') {
+                    return (item.name && item.name.toLowerCase().indexOf(q) !== -1) ||
+                           (item.email && item.email.toLowerCase().indexOf(q) !== -1) ||
+                           (item.role && item.role.toLowerCase().indexOf(q) !== -1) ||
+                           (item.contactNum && item.contactNum.toLowerCase().indexOf(q) !== -1);
+                } else if (tab === 'orders') {
+                    return (item.orderId && ('#' + item.orderId).indexOf(q) !== -1) ||
+                           (item.customerId && item.customerId.toString().indexOf(q) !== -1) ||
+                           (item.orderStatus && item.orderStatus.toLowerCase().indexOf(q) !== -1) ||
+                           (item.paymentStatus && item.paymentStatus.toLowerCase().indexOf(q) !== -1) ||
+                           (item.totalAmount && item.totalAmount.toString().indexOf(q) !== -1);
+                } else if (tab === 'categories') {
+                    return (item.name && item.name.toLowerCase().indexOf(q) !== -1) ||
+                           (item.id && item.id.toString().indexOf(q) !== -1);
+                } else if (tab === 'payments') {
+                    return (item.paymentId && item.paymentId.toString().indexOf(q) !== -1) ||
+                           (item.orderId && item.orderId.toString().indexOf(q) !== -1) ||
+                           (item.paymentMethod && item.paymentMethod.toLowerCase().indexOf(q) !== -1) ||
+                           (item.paymentStatus && item.paymentStatus.toLowerCase().indexOf(q) !== -1);
+                } else if (tab === 'returns') {
+                    return (item.returnId && item.returnId.toString().indexOf(q) !== -1) ||
+                           (item.orderId && item.orderId.toString().indexOf(q) !== -1) ||
+                           (item.reason && item.reason.toLowerCase().indexOf(q) !== -1) ||
+                           (item.status && item.status.toLowerCase().indexOf(q) !== -1);
+                } else if (tab === 'reviews') {
+                    return (item.reviewId && item.reviewId.toString().indexOf(q) !== -1) ||
+                           (item.productName && item.productName.toLowerCase().indexOf(q) !== -1) ||
+                           (item.comment && item.comment.toLowerCase().indexOf(q) !== -1) ||
+                           (item.rating && item.rating.toString().indexOf(q) !== -1);
+                }
+                return JSON.stringify(item).toLowerCase().indexOf(q) !== -1;
+            });
+        };
+
+        // Filter and then paginate
         $scope.getPaginatedItems = function(items, tab) {
-            if (!items) return [];
+            var filtered = $scope.getFilteredItems(items, tab);
             var state = $scope.pagination[tab];
-            if (!state) return items;
+            if (!state) return filtered;
             var start = state.page * state.size;
-            return items.slice(start, start + state.size);
+            return filtered.slice(start, start + state.size);
+        };
+
+        $scope.getFilteredCount = function(items, tab) {
+            return $scope.getFilteredItems(items, tab).length;
         };
 
         $scope.getTotalPages = function(items, tab) {
-            if (!items) return 0;
+            var count = $scope.getFilteredCount(items, tab);
             var state = $scope.pagination[tab];
             if (!state) return 1;
-            return Math.ceil(items.length / state.size);
+            return Math.max(1, Math.ceil(count / state.size));
+        };
+
+        $scope.setPage = function(tab, page) {
+            var max = $scope.getTotalPages($scope.getDataForTab(tab), tab);
+            if (page >= 0 && page < max) {
+                $scope.pagination[tab].page = page;
+            }
         };
 
         $scope.setPageSize = function(tab, size) {
@@ -1133,6 +1211,51 @@ app.controller('adminController', [
             if (!state) return;
             state.size = parseInt(size, 10);
             state.page = 0; // Reset to page 0
+        };
+
+        $scope.clearSearch = function(tab) {
+            $scope.searchQueries[tab] = '';
+            $scope.pagination[tab].page = 0;
+        };
+
+        $scope.getStartIndex = function(items, tab) {
+            var count = $scope.getFilteredCount(items, tab);
+            if (count === 0) return 0;
+            return ($scope.pagination[tab].page * $scope.pagination[tab].size) + 1;
+        };
+
+        $scope.getEndIndex = function(items, tab) {
+            var count = $scope.getFilteredCount(items, tab);
+            var end = ($scope.pagination[tab].page + 1) * $scope.pagination[tab].size;
+            return Math.min(end, count);
+        };
+
+        $scope.getPageRange = function(items, tab) {
+            var totalPages = $scope.getTotalPages(items, tab);
+            var current = $scope.pagination[tab].page;
+            var pages = [];
+            var start = Math.max(0, current - 2);
+            var end = Math.min(totalPages, start + 5);
+            if (end - start < 5) {
+                start = Math.max(0, end - 5);
+            }
+            for (var i = start; i < end; i++) {
+                pages.push(i);
+            }
+            return pages;
+        };
+
+        $scope.getDataForTab = function(tab) {
+            switch(tab) {
+                case 'users': return $scope.adminUsers;
+                case 'products': return $scope.adminProducts;
+                case 'categories': return $scope.adminCategories;
+                case 'orders': return $scope.adminOrders;
+                case 'payments': return $scope.adminPayments;
+                case 'returns': return $scope.adminReturns;
+                case 'reviews': return $scope.adminReviews;
+                default: return [];
+            }
         };
     }
 ]);

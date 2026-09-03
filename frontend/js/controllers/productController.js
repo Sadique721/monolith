@@ -49,9 +49,9 @@ app.controller('productController', [
 
         $scope.activeSlide = 0;
         $scope.slides = [
-            { image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1200&h=400&fit=crop', title: 'Summer Electronics Bash', subtitle: 'Save up to 40% on top audiophile gear and smart gadgets', url: '#!/products?categoryId=1' },
-            { image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=1200&h=400&fit=crop', title: 'Minimalist Office Styling', subtitle: 'Premium wooden desktop organizers & workspace lighting', url: '#!/products?categoryId=2' },
-            { image: 'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=1200&h=400&fit=crop', title: 'Luxury Lifestyle Watches', subtitle: 'Timeless craftsmanship & elegant watches for any look', url: '#!/products?categoryId=3' }
+            { image: 'images/banner_hero_electronics.jpg', title: 'Next-Gen Electronics & Audio', subtitle: 'Experience studio acoustics, wireless noise-canceling headphones & flagship smart gear', url: '#!/products?categoryId=1' },
+            { image: 'images/banner_fashion_lifestyle.jpg', title: 'Luxury Lifestyle & Designer Apparel', subtitle: 'Curated premium jackets, authentic leather travel bags & timeless accessories', url: '#!/products?categoryId=3' },
+            { image: 'images/banner_smart_living.jpg', title: 'Modern Living & Smart Innovation', subtitle: 'Elevate your home with 4K OLED smart screens, intelligent appliances & robotic tech', url: '#!/products?categoryId=2' }
         ];
         $scope.nextSlide = function() {
             $scope.activeSlide = ($scope.activeSlide + 1) % $scope.slides.length;
