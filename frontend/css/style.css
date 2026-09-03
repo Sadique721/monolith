@@ -4542,6 +4542,10 @@ textarea.form-control {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.show-mobile {
+    display: none !important;
+}
+
 .admin-sidebar-mobile-header {
     display: none;
     justify-content: space-between;
@@ -4776,6 +4780,14 @@ textarea.form-control {
 
     .show-mobile {
         display: flex !important;
+    }
+
+    .admin-quick-search-box {
+        display: none !important;
+    }
+
+    .hide-mobile {
+        display: none !important;
     }
 
     .admin-sidebar-backdrop {
