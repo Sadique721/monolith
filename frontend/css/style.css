@@ -4213,29 +4213,6 @@ textarea.form-control {
    ENTERPRISE ADMIN CONSOLE & RESPONSIVE DASHBOARD STYLES
    ========================================================================== */
 
-/* Admin Top Bar */
-.admin-top-header {
-    background: #090d16 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-    color: rgba(255, 255, 255, 0.75) !important;
-}
-
-.admin-live-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #10b981;
-}
-
-.admin-db-badge {
-    margin-left: 15px;
-
-/* ==========================================================================
-   ENTERPRISE ADMIN CONSOLE & RESPONSIVE DASHBOARD STYLES
-   ========================================================================== */
-
 /* Admin Top Bar (Matches site top bar #0d47a1) */
 .admin-top-header {
     background: #0d47a1 !important;
