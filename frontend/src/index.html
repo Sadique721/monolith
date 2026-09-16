@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>EntityKart - Premium Database-Driven E-Commerce Platform</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="EntityKart is India's leading high-performance e-commerce platform offering tech, fashion, lifestyle, and home products directly from live database inventory.">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Android WebView 100vh fix: sets --app-height CSS variable from real window.innerHeight -->
+  <script>
+    function setAppHeight() {
+      var h = window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', h + 'px');
+      document.documentElement.style.setProperty('--app-height-90', Math.floor(h * 0.9) + 'px');
+      document.documentElement.style.setProperty('--app-height-80', Math.floor(h * 0.8) + 'px');
+    }
+    setAppHeight();
+    window.addEventListener('resize', setAppHeight);
+    window.addEventListener('orientationchange', function() { setTimeout(setAppHeight, 200); });
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>
