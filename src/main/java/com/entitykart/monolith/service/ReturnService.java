@@ -64,7 +64,24 @@ public class ReturnService {
                     + ") exceeds ordered quantity (" + matchedItem.getQuantity() + ")");
         }
 
-        double refundAmount = matchedItem.getPrice() * request.getQuantity();
+        double grossItemsTotal = (order.getItems() != null) ? order.getItems().stream()
+                .mapToDouble(i -> (i.getPrice() != null ? i.getPrice() : 0.0) * (i.getQuantity() != null ? i.getQuantity() : 1))
+                .sum() : 0.0;
+        double orderTotalPaid = (order.getTotalAmount() != null && order.getTotalAmount() > 0)
+                ? order.getTotalAmount()
+                : grossItemsTotal;
+
+        double itemGross = (matchedItem.getPrice() != null ? matchedItem.getPrice() : 0.0) * request.getQuantity();
+
+        // Prorated refund if order had coupons or discounts
+        double refundAmount = itemGross;
+        if (grossItemsTotal > 0 && orderTotalPaid < grossItemsTotal) {
+            double discountRatio = orderTotalPaid / grossItemsTotal;
+            refundAmount = Math.round(itemGross * discountRatio * 100.0) / 100.0;
+            log.info("Prorated refund calculated: orderId={}, productId={}, itemGross={}, proratedRefund={}",
+                    order.getOrderId(), matchedItem.getProductId(), itemGross, refundAmount);
+        }
+        refundAmount = Math.min(refundAmount, orderTotalPaid);
 
         ReturnEntity entity = new ReturnEntity();
         entity.setOrderId(request.getOrderId());
@@ -115,8 +132,8 @@ public class ReturnService {
         ReturnEntity entity = returnRepository.findById(returnId)
                 .orElseThrow(() -> new RuntimeException("Return request not found: " + returnId));
 
-        if (entity.getStatus() != ReturnEntity.ReturnStatus.PENDING) {
-            throw new RuntimeException("Only PENDING returns can be approved or rejected. Current status: " + entity.getStatus());
+        if (entity.getStatus() != ReturnEntity.ReturnStatus.PENDING && entity.getStatus() != ReturnEntity.ReturnStatus.REQUESTED) {
+            throw new RuntimeException("Only PENDING or REQUESTED returns can be approved or rejected. Current status: " + entity.getStatus());
         }
 
         String dec = decision.getDecision().toUpperCase();

@@ -178,12 +178,7 @@
   right: 0 !important;
   bottom: 0 !important;
   width: 100% !important;
-  /* Android WebView: vh collapses with address bar; use dvh/fill-available as fallbacks */
   height: 100% !important;
-  height: 100svh !important;
-  height: 100dvh !important;
-  height: var(--app-height, 100dvh) !important;
-  min-height: -webkit-fill-available !important;
   background: rgba(0, 0, 0, 0.75) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
@@ -193,7 +188,6 @@
   justify-content: center !important;
   padding: 1rem !important;
   box-sizing: border-box !important;
-  overflow: hidden !important;
   animation: modalFade 0.25s ease-out;
 }
 
@@ -335,33 +329,52 @@
 }
 
 .rzp-app-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  padding: 0.65rem 0.4rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 0.75rem 0.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 0.45rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
 }
 
-.rzp-app-btn:hover,
+.rzp-app-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
 .rzp-app-btn.selected {
-  background: rgba(0, 102, 204, 0.25);
+  background: rgba(14, 165, 233, 0.18);
   border-color: #38bdf8;
   transform: translateY(-2px);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4), inset 0 0 8px rgba(56, 189, 248, 0.2);
 }
 
 .rzp-app-btn .app-icon {
-  font-size: 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  transition: transform 0.2s ease;
+}
+
+.rzp-app-btn:hover .app-icon,
+.rzp-app-btn.selected .app-icon {
+  transform: scale(1.12);
 }
 
 .rzp-app-btn .app-name {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #f1f5f9;
+  letter-spacing: 0.02em;
 }
 
 .rzp-vpa-field label {
@@ -414,6 +427,13 @@
 }
 
 /* NetBanking */
+.rzp-bank-selector-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+}
+
 .rzp-bank-chips-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -429,6 +449,195 @@
   font-weight: 600;
   color: #f1f5f9;
   text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.bank-pill:hover,
+.bank-pill.selected {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+  color: #ffffff;
+  font-weight: 700;
+  transform: translateY(-1px);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+}
+
+/* Razorpay Card Test & Preset Styles */
+.rzp-card-selector-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 0.75rem;
+}
+
+.rzp-selector-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #38bdf8;
+  display: block;
+}
+
+.rzp-preset-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.rzp-card-select {
+  width: 100%;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: #ffffff;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.rzp-card-select:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+}
+
+.rzp-card-preset-chips {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.rzp-card-chip {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rzp-card-chip:hover,
+.rzp-card-chip.active {
+  background: rgba(99, 102, 241, 0.3);
+  border-color: #818cf8;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+}
+
+/* 3D Mini Card Interactive Visual Preview */
+.rzp-card-interactive-preview {
+  background: linear-gradient(135deg, #1e1b4b, #312e81);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 0.85rem 1.1rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+}
+
+.rzp-preview-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+
+.rzp-chip-gold {
+  width: 32px;
+  height: 22px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.rzp-network-tag {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #38bdf8;
+}
+
+.rzp-preview-number {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+  font-weight: 700;
+  margin-bottom: 0.65rem;
+  color: #f8fafc;
+}
+
+.rzp-preview-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.rzp-prev-label {
+  font-size: 0.58rem;
+  color: #94a3b8;
+  letter-spacing: 0.5px;
+  display: block;
+}
+
+.rzp-prev-val {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.rzp-card-form-grid {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 0.75rem;
+}
+
+/* Quick UPI Presets */
+.rzp-test-presets-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.rzp-preset-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.rzp-chip-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rzp-chip-btn:hover,
+.rzp-chip-btn.active {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #34d399;
+}
+
+.rzp-chip-btn.fail.active {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #f87171;
 }
 
 /* Trust note */
@@ -495,6 +704,7 @@
   margin: 0.2rem 0 0 0;
   font-size: 1.35rem;
   font-weight: 800;
+  color: #ffffff !important;
 }
 
 .modal-close-btn {
@@ -855,17 +1065,16 @@
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    z-index: 999999 !important;
+    z-index: 1000000 !important;
   }
 
   .modal-card-holo-container,
   .modal-upi-popup-container,
-  .modal-rzp-popup-container {
+  .modal-rzp-popup-container,
+  .modal-content {
     max-width: 95% !important;
-    /* Layered max-height: px → svh → dvh for WebView compatibility */
-    max-height: 620px !important;
-    max-height: min(90svh, 620px) !important;
-    max-height: min(90dvh, 620px) !important;
+    max-height: 90% !important;
+    max-height: min(90%, 680px) !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
     border-radius: 18px !important;

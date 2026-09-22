@@ -2,10 +2,15 @@ package com.entitykart.monolith.mapper;
 
 import com.entitykart.monolith.dto.ReviewDTO;
 import com.entitykart.monolith.entity.ReviewEntity;
+import com.entitykart.monolith.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class ReviewMapper {
+
+    private final UserRepository userRepository;
 
     public ReviewDTO toDTO(ReviewEntity entity) {
         if (entity == null) {
@@ -18,6 +23,10 @@ public class ReviewMapper {
         dto.setRating(entity.getRating());
         dto.setComment(entity.getComment());
         dto.setCreatedAt(entity.getCreatedAt());
+        if (entity.getCustomerId() != null) {
+            userRepository.findById(entity.getCustomerId())
+                    .ifPresent(u -> dto.setCustomerName(u.getName()));
+        }
         return dto;
     }
 

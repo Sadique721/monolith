@@ -7,6 +7,7 @@ import com.entitykart.monolith.exception.EntityNotFoundException;
 import com.entitykart.monolith.repository.ProductRepository;
 import com.entitykart.monolith.repository.CategoryRepository;
 import com.entitykart.monolith.repository.SubCategoryRepository;
+import com.entitykart.monolith.repository.ReviewRepository;
 import com.entitykart.monolith.mapper.ProductMapper;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,9 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final SubCategoryRepository subCategoryRepository;
+    private final ReviewRepository reviewRepository;
+    private final com.entitykart.monolith.repository.ProductImageRepository productImageRepository;
+    private final com.entitykart.monolith.repository.ProductVariantRepository productVariantRepository;
     private final ProductMapper productMapper;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -60,14 +65,41 @@ public class ProductService {
                 LocalDateTime.now());
         eventPublisher.publishEvent(event);
 
-        return productMapper.toDTO(saved);
+        return enrichProductDTO(productMapper.toDTO(saved));
     }
 
     @Transactional(readOnly = true)
     public ProductDTO getProduct(Long id) {
         ProductEntity product = productRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));
-        return productMapper.toDTO(product);
+        ProductDTO dto = enrichProductDTO(productMapper.toDTO(product));
+
+        if (productImageRepository != null) {
+            var images = productImageRepository.findByProductIdOrderByDisplayOrderAsc(id)
+                    .stream()
+                    .map(img -> new com.entitykart.monolith.dto.ProductImageDTO(
+                            img.getImageId(), img.getProductId(), img.getImageUrl(),
+                            img.getDisplayOrder(), img.getIsPrimary(), img.getCreatedAt()))
+                    .collect(Collectors.toList());
+            if (images.isEmpty() && product.getMainImageURL() != null && !product.getMainImageURL().isBlank()) {
+                images.add(new com.entitykart.monolith.dto.ProductImageDTO(
+                        0L, id, product.getMainImageURL(), 0, true, null));
+            }
+            dto.setImages(images);
+        }
+
+        if (productVariantRepository != null) {
+            var variants = productVariantRepository.findByProductId(id)
+                    .stream()
+                    .map(v -> new com.entitykart.monolith.dto.ProductVariantDTO(
+                            v.getVariantId(), v.getProductId(), v.getSku(), v.getVariantName(),
+                            v.getAttributeJson(), v.getPrice(), v.getMrp(), v.getStockQuantity(),
+                            v.getImageUrl(), v.getCreatedAt()))
+                    .collect(Collectors.toList());
+            dto.setVariants(variants);
+        }
+
+        return dto;
     }
 
     @Transactional(readOnly = true)
@@ -75,24 +107,40 @@ public class ProductService {
         if (ids == null || ids.isEmpty()) {
             return java.util.Collections.emptyList();
         }
-        return productRepository.findAllById(ids).stream()
+        List<ProductDTO> dtos = productRepository.findAllById(ids).stream()
                 .map(productMapper::toDTO)
                 .collect(Collectors.toList());
+        return enrichProductDTOs(dtos);
     }
 
     @Transactional(readOnly = true)
     public Page<ProductDTO> getProducts(Pageable pageable) {
-        return productRepository.findAll(pageable).map(productMapper::toDTO);
+        Page<ProductEntity> entityPage = productRepository.findAll(pageable);
+        List<ProductDTO> dtos = entityPage.getContent().stream()
+                .map(productMapper::toDTO)
+                .collect(Collectors.toList());
+        enrichProductDTOs(dtos);
+        return new PageImpl<>(dtos, pageable, entityPage.getTotalElements());
     }
 
     @Transactional(readOnly = true)
     public Page<ProductDTO> getProductsByCategory(Long categoryId, Pageable pageable) {
-        return productRepository.findByCategoryId(categoryId, pageable).map(productMapper::toDTO);
+        Page<ProductEntity> entityPage = productRepository.findByCategoryId(categoryId, pageable);
+        List<ProductDTO> dtos = entityPage.getContent().stream()
+                .map(productMapper::toDTO)
+                .collect(Collectors.toList());
+        enrichProductDTOs(dtos);
+        return new PageImpl<>(dtos, pageable, entityPage.getTotalElements());
     }
 
     @Transactional(readOnly = true)
     public Page<ProductDTO> getProductsBySeller(Long sellerId, Pageable pageable) {
-        return productRepository.findBySellerId(sellerId, pageable).map(productMapper::toDTO);
+        Page<ProductEntity> entityPage = productRepository.findBySellerId(sellerId, pageable);
+        List<ProductDTO> dtos = entityPage.getContent().stream()
+                .map(productMapper::toDTO)
+                .collect(Collectors.toList());
+        enrichProductDTOs(dtos);
+        return new PageImpl<>(dtos, pageable, entityPage.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -102,10 +150,11 @@ public class ProductService {
             log.warn("getAllProducts() fetched only first {} of {} total products. Use paginated endpoint instead.",
                     MAX_UNBOUNDED_FETCH, total);
         }
-        return productRepository.findAll(PageRequest.of(0, MAX_UNBOUNDED_FETCH))
+        List<ProductDTO> dtos = productRepository.findAll(PageRequest.of(0, MAX_UNBOUNDED_FETCH))
                 .stream()
                 .map(productMapper::toDTO)
                 .collect(Collectors.toList());
+        return enrichProductDTOs(dtos);
     }
 
     @Transactional
@@ -127,7 +176,7 @@ public class ProductService {
             product.setStatus(dto.getStatus());
         }
         ProductEntity saved = productRepository.save(product);
-        return productMapper.toDTO(saved);
+        return enrichProductDTO(productMapper.toDTO(saved));
     }
 
     @Transactional
@@ -146,8 +195,88 @@ public class ProductService {
             java.math.BigDecimal maxPrice,
             Pageable pageable) {
         Pageable sanitized = sanitizePageable(pageable);
-        return productRepository.filterProducts(categoryId, subCategoryId, search, minPrice, maxPrice, sanitized)
-                .map(productMapper::toDTO);
+        Page<ProductEntity> entityPage = productRepository.filterProducts(categoryId, subCategoryId, search, minPrice, maxPrice, sanitized);
+        List<ProductDTO> dtos = entityPage.getContent().stream()
+                .map(productMapper::toDTO)
+                .collect(Collectors.toList());
+        enrichProductDTOs(dtos);
+        return new PageImpl<>(dtos, sanitized, entityPage.getTotalElements());
+    }
+
+    public List<ProductDTO> enrichProductDTOs(List<ProductDTO> dtos) {
+        if (dtos == null || dtos.isEmpty()) {
+            return dtos != null ? dtos : java.util.Collections.emptyList();
+        }
+
+        java.util.Set<Long> categoryIds = dtos.stream()
+                .map(ProductDTO::getCategoryId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        java.util.Set<Long> subCategoryIds = dtos.stream()
+                .map(ProductDTO::getSubCategoryId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        java.util.Set<Long> productIds = dtos.stream()
+                .map(ProductDTO::getProductId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        java.util.Map<Long, String> categoryMap = new java.util.HashMap<>();
+        if (!categoryIds.isEmpty()) {
+            categoryRepository.findAllById(categoryIds)
+                    .forEach(cat -> categoryMap.put(cat.getCategoryId(), cat.getCategoryName()));
+        }
+
+        java.util.Map<Long, String> subCategoryMap = new java.util.HashMap<>();
+        if (!subCategoryIds.isEmpty()) {
+            subCategoryRepository.findAllById(subCategoryIds)
+                    .forEach(sub -> subCategoryMap.put(sub.getSubCategoryId(), sub.getChildCategory()));
+        }
+
+        java.util.Map<Long, Double> avgRatingMap = new java.util.HashMap<>();
+        java.util.Map<Long, Integer> reviewCountMap = new java.util.HashMap<>();
+        if (!productIds.isEmpty()) {
+            try {
+                List<Object[]> statsList = reviewRepository.getRatingStatsForProducts(productIds);
+                if (statsList != null) {
+                    for (Object[] row : statsList) {
+                        if (row != null && row.length >= 3 && row[0] != null) {
+                            Long pId = ((Number) row[0]).longValue();
+                            Double avg = row[1] != null ? ((Number) row[1]).doubleValue() : 0.0;
+                            Long count = row[2] != null ? ((Number) row[2]).longValue() : 0L;
+                            avgRatingMap.put(pId, Math.round(avg * 10.0) / 10.0);
+                            reviewCountMap.put(pId, count.intValue());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Could not batch load review stats: {}", e.getMessage());
+            }
+        }
+
+        for (ProductDTO dto : dtos) {
+            if (dto == null) continue;
+            if (dto.getCategoryId() != null && categoryMap.containsKey(dto.getCategoryId())) {
+                dto.setCategoryName(categoryMap.get(dto.getCategoryId()));
+            }
+            if (dto.getSubCategoryId() != null && subCategoryMap.containsKey(dto.getSubCategoryId())) {
+                dto.setSubCategoryName(subCategoryMap.get(dto.getSubCategoryId()));
+            }
+            if (dto.getProductId() != null) {
+                dto.setRating(avgRatingMap.getOrDefault(dto.getProductId(), 0.0));
+                dto.setReviewCount(reviewCountMap.getOrDefault(dto.getProductId(), 0));
+            }
+        }
+
+        return dtos;
+    }
+
+    public ProductDTO enrichProductDTO(ProductDTO dto) {
+        if (dto == null) return null;
+        enrichProductDTOs(java.util.Collections.singletonList(dto));
+        return dto;
     }
 
     private Pageable sanitizePageable(Pageable pageable) {

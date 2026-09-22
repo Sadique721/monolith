@@ -1,0 +1,106 @@
+<div class="container section">
+
+  <!-- Toast Notification -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <h1 class="mb-6">Your Shopping Cart</h1>
+
+  <div *ngIf="loading" class="text-center py-8">Fetching cart contents from database...</div>
+
+  <div *ngIf="!loading && (!cart || cart.items.length === 0)" class="empty-cart glass-card text-center py-12">
+    <h2>Your Cart is Empty 🛒</h2>
+    <p class="text-muted mt-2">Looks like you haven't added any products to your cart yet.</p>
+    <a routerLink="/products" class="btn btn-primary mt-6">Start Shopping Now</a>
+  </div>
+
+  <div *ngIf="!loading && cart && cart.items.length > 0" class="cart-layout">
+    
+    <!-- Cart Items List -->
+    <div class="cart-items-list glass-card">
+      <div class="selective-checkout-banner mb-3">
+        <span class="badge badge-info">💡 Custom Item Choice</span>
+        <span class="text-sm text-muted ms-2">Select which items to buy now. Unchecked items remain saved in your cart.</span>
+      </div>
+
+      <div class="cart-header">
+        <span class="select-col">
+          <input type="checkbox" [checked]="areAllSelected()" (change)="toggleSelectAll()" title="Select / Deselect All Items" />
+        </span>
+        <span>Product Details</span>
+        <span>Price</span>
+        <span>Quantity</span>
+        <span>Total</span>
+        <span></span>
+      </div>
+
+      <div *ngFor="let item of cart.items" class="cart-item-row" [class.item-unselected]="!isItemSelected(item.productId)">
+        <div class="select-col">
+          <input type="checkbox" [checked]="isItemSelected(item.productId)" (change)="toggleItemSelection(item.productId)" title="Include in checkout" />
+        </div>
+
+        <div class="item-product">
+          <img [src]="item.productImageURL || item.mainImageURL || '/images/logo.jpg'" [alt]="item.productName" (error)="onImgError($event)" />
+          <div>
+            <h4>{{ item.productName }}</h4>
+            <span class="text-muted font-sm">SKU ID: #{{ item.productId }}</span>
+          </div>
+        </div>
+
+        <div class="item-price">₹{{ item.price | number:'1.2-2' }}</div>
+
+        <div class="item-qty">
+          <button type="button" (click)="updateQty(item, -1)">-</button>
+          <span>{{ item.quantity }}</span>
+          <button type="button" (click)="updateQty(item, 1)">+</button>
+        </div>
+
+        <div class="item-total">₹{{ (item.totalPrice || item.subtotal || (item.price * item.quantity)) | number:'1.2-2' }}</div>
+
+        <button type="button" class="remove-btn" (click)="removeItem(item)">🗑️</button>
+      </div>
+
+      <div class="cart-actions mt-4">
+        <button type="button" class="btn btn-sm btn-outline" (click)="clearCart()">Clear Cart</button>
+        <a routerLink="/products" class="btn btn-sm btn-secondary">Continue Shopping</a>
+      </div>
+    </div>
+
+    <!-- Order Summary Box -->
+    <div class="order-summary-box glass-card">
+      <h3>Order Summary</h3>
+
+      <div class="summary-row">
+        <span>Selected Items</span>
+        <span class="badge badge-primary">{{ getSelectedCount() }} of {{ cart.items.length }}</span>
+      </div>
+
+      <div class="summary-row">
+        <span>Selected Subtotal</span>
+        <span>₹{{ getSelectedTotal() | number:'1.2-2' }}</span>
+      </div>
+
+      <div class="summary-row" *ngIf="cart.discountAmount > 0">
+        <span>Discount</span>
+        <span class="text-success">- ₹{{ cart.discountAmount | number:'1.2-2' }}</span>
+      </div>
+
+      <div class="summary-row">
+        <span>Estimated Delivery</span>
+        <span class="text-success">FREE</span>
+      </div>
+
+      <div class="summary-total">
+        <span>Payable Amount</span>
+        <span>₹{{ getSelectedTotal() | number:'1.2-2' }}</span>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-lg w-full mt-6" [disabled]="getSelectedCount() === 0" (click)="proceedToCheckout()">
+        Proceed to Checkout ({{ getSelectedCount() }} {{ getSelectedCount() === 1 ? 'item' : 'items' }}) →
+      </button>
+      <p *ngIf="getSelectedCount() === 0" class="text-danger text-center font-sm mt-2">Please select at least 1 item to proceed.</p>
+    </div>
+
+  </div>
+</div>

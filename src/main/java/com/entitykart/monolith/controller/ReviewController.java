@@ -62,6 +62,12 @@ public class ReviewController {
         return reviewService.getRatingStats(productId);
     }
 
+    /** Admin & General: Get all reviews paginated */
+    @GetMapping({"", "/all", "/admin/all"})
+    public Page<ReviewDTO> getAllReviews(Pageable pageable) {
+        return reviewService.getAllReviews(pageable);
+    }
+
     /** Admin — aggregate review stats across all products */
     @GetMapping("/admin/stats")
 

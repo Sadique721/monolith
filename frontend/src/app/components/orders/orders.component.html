@@ -1,0 +1,379 @@
+<div class="container section">
+
+  <!-- Toast Notification -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <div class="orders-page-header mb-6">
+    <div class="header-text-group">
+      <h1>📦 My Orders & Order History</h1>
+      <p class="text-muted text-sm mt-1">Real-time status tracking, order milestones & GST tax invoice management</p>
+    </div>
+    <div class="orders-stats-chip" *ngIf="orders.length > 0">
+      <span class="chip-dot"></span>
+      <span>{{ orders.length }} Lifetime Orders</span>
+    </div>
+  </div>
+
+  <!-- Orders Search, Filter, Sort & Page Size Toolbar -->
+  <div class="orders-toolbar glass-card mb-6" *ngIf="orders.length > 0">
+    <div class="toolbar-top-row">
+      <!-- Search Input -->
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="orderSearch" 
+               (input)="currentPage = 1"
+               placeholder="Search by Order ID (e.g. #54), product name, payment..." 
+               class="toolbar-input" />
+        <button *ngIf="orderSearch" class="clear-search-btn" (click)="orderSearch = ''; currentPage = 1">✕</button>
+      </div>
+
+      <!-- Sort Dropdown -->
+      <div class="toolbar-controls">
+        <div class="control-item">
+          <label class="control-label">Sort By:</label>
+          <select [(ngModel)]="orderSortBy" (change)="currentPage = 1" class="toolbar-select">
+            <option value="newest">🕒 Newest Orders First (Desc)</option>
+            <option value="oldest">⏳ Oldest Orders First</option>
+            <option value="amount-high">💰 Total: High to Low</option>
+            <option value="amount-low">💵 Total: Low to High</option>
+          </select>
+        </div>
+
+        <!-- Page Size Dropdown (10, 25, 50, 100) -->
+        <div class="control-item">
+          <label class="control-label">Show:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange(pageSize)" class="toolbar-select size-select">
+            <option *ngFor="let opt of pageSizeOptions" [ngValue]="opt">{{ opt }} per page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-12 glass-card">
+    <div class="spinner-sm mb-3"></div>
+    <p class="text-muted">Fetching your verified orders from database...</p>
+  </div>
+
+  <!-- Empty State (No orders at all) -->
+  <div *ngIf="!loading && orders.length === 0" class="empty-cart glass-card text-center py-16">
+    <div class="empty-icon-lg mb-3">📦</div>
+    <h2>No Orders Placed Yet</h2>
+    <p class="text-muted mt-2 max-w-md mx-auto">You haven't made any purchases yet. Explore our database catalog of 1,000+ authentic items at ₹30.00!</p>
+    <a routerLink="/products" class="btn btn-primary mt-6">Explore Products →</a>
+  </div>
+
+  <!-- No Search Results State -->
+  <div *ngIf="!loading && orders.length > 0 && filteredOrders.length === 0" class="glass-card text-center py-12">
+    <span style="font-size: 2rem;">🔍</span>
+    <h3 class="mt-2">No matching orders found</h3>
+    <p class="text-muted mt-1">No orders match your filter criteria or search query "{{ orderSearch }}".</p>
+    <button class="btn btn-sm btn-outline mt-4" (click)="orderSearch = ''; currentPage = 1">
+      Clear Search
+    </button>
+  </div>
+
+  <!-- Orders List -->
+  <div *ngIf="!loading && filteredOrders.length > 0" class="orders-list">
+    <div *ngFor="let order of paginatedOrders" class="order-card glass-card mb-6">
+      
+      <!-- Order Card Header -->
+      <div class="order-card-header">
+        <div class="header-left-meta">
+          <div class="order-id-badge">Order #{{ order.orderId }}</div>
+          <div class="order-sub-meta">
+            <span class="meta-date">📅 Placed on {{ order.orderDate | date:'mediumDate' }} at {{ order.orderDate | date:'shortTime' }}</span>
+            <span class="meta-dot">•</span>
+            <span class="meta-items-count">📦 {{ order.items?.length || 0 }} {{ (order.items?.length === 1) ? 'Item' : 'Items' }}</span>
+          </div>
+        </div>
+
+        <div class="order-header-right">
+          <span class="badge" [ngClass]="{
+            'badge-warning': order.orderStatus === 'PENDING' || order.orderStatus === 'PENDING_PAYMENT',
+            'badge-info': order.orderStatus === 'PROCESSING',
+            'badge-primary': order.orderStatus === 'SHIPPED',
+            'badge-success': order.orderStatus === 'DELIVERED',
+            'badge-danger': order.orderStatus === 'CANCELLED',
+            'badge-secondary': order.orderStatus === 'RETURNED'
+          }">
+            {{ order.orderStatus }}
+          </span>
+          <strong class="total-price">₹{{ order.totalAmount | number:'1.2-2' }}</strong>
+        </div>
+      </div>
+
+      <!-- Shipping & Payment Bar -->
+      <div class="order-details-bar">
+        <div class="detail-item">
+          <span class="detail-label">📍 Delivery Address</span>
+          <span class="detail-val">{{ order.shippingAddress || 'Default Customer Address' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">💳 Payment Method</span>
+          <span class="detail-val">
+            <span class="pay-method-tag">{{ order.paymentMethod || 'COD' }}</span>
+            <span class="pay-status-tag" [ngClass]="order.paymentStatus === 'FAILED' ? 'tag-failed' : 'tag-paid'">
+              {{ order.paymentStatus || 'COMPLETED' }}
+            </span>
+          </span>
+        </div>
+      </div>
+
+      <!-- ─── VISUAL ORDER STATUS PROGRESSION TIMELINE ("kab kya huaa") ─── -->
+      <div class="order-timeline-card" *ngIf="order.orderStatus !== 'CANCELLED'">
+        <div class="timeline-title-row flex-between mb-3">
+          <span class="timeline-heading">🚀 Live Order Status & Tracking Milestones</span>
+          <span class="timeline-current-status">Status: <strong>{{ order.orderStatus }}</strong></span>
+        </div>
+
+        <!-- 5-Step Progress Stepper -->
+        <div class="timeline-stepper">
+          <!-- Continuous Progress Line -->
+          <div class="stepper-track">
+            <div class="stepper-track-fill" [style.width.%]="getProgressPercent(order.orderStatus)"></div>
+          </div>
+
+          <!-- Step 1: Placed -->
+          <div class="stepper-node" 
+               [class.completed]="isStepCompleted(order.orderStatus, 1)"
+               [class.active]="isStepActive(order.orderStatus, 1)">
+            <div class="node-circle">
+              <span *ngIf="isStepCompleted(order.orderStatus, 1)">✓</span>
+              <span *ngIf="!isStepCompleted(order.orderStatus, 1)">1</span>
+            </div>
+            <div class="node-info">
+              <strong class="node-title">Order Placed</strong>
+              <span class="node-time">{{ order.orderDate | date:'d MMM, h:mm a' }}</span>
+            </div>
+          </div>
+
+          <!-- Step 2: Confirmed -->
+          <div class="stepper-node" 
+               [class.completed]="isStepCompleted(order.orderStatus, 2)"
+               [class.active]="isStepActive(order.orderStatus, 2)">
+            <div class="node-circle">
+              <span *ngIf="isStepCompleted(order.orderStatus, 2)">✓</span>
+              <span *ngIf="!isStepCompleted(order.orderStatus, 2)">2</span>
+            </div>
+            <div class="node-info">
+              <strong class="node-title">Confirmed</strong>
+              <span class="node-time" *ngIf="isStepCompleted(order.orderStatus, 2)">{{ getStepDate(order.orderDate, 2) }}</span>
+              <span class="node-time text-muted" *ngIf="!isStepCompleted(order.orderStatus, 2)">Pending verify</span>
+            </div>
+          </div>
+
+          <!-- Step 3: Packed & Processing -->
+          <div class="stepper-node" 
+               [class.completed]="isStepCompleted(order.orderStatus, 3)"
+               [class.active]="isStepActive(order.orderStatus, 3)">
+            <div class="node-circle">
+              <span *ngIf="isStepCompleted(order.orderStatus, 3)">✓</span>
+              <span *ngIf="!isStepCompleted(order.orderStatus, 3)">3</span>
+            </div>
+            <div class="node-info">
+              <strong class="node-title">Packed & Ready</strong>
+              <span class="node-time" *ngIf="isStepCompleted(order.orderStatus, 3)">{{ getStepDate(order.orderDate, 3) }}</span>
+              <span class="node-time text-muted" *ngIf="!isStepCompleted(order.orderStatus, 3)">Warehouse prep</span>
+            </div>
+          </div>
+
+          <!-- Step 4: Shipped -->
+          <div class="stepper-node" 
+               [class.completed]="isStepCompleted(order.orderStatus, 4)"
+               [class.active]="isStepActive(order.orderStatus, 4)">
+            <div class="node-circle">
+              <span *ngIf="isStepCompleted(order.orderStatus, 4)">✓</span>
+              <span *ngIf="!isStepCompleted(order.orderStatus, 4)">4</span>
+            </div>
+            <div class="node-info">
+              <strong class="node-title">Out for Delivery</strong>
+              <span class="node-time" *ngIf="isStepCompleted(order.orderStatus, 4)">{{ getStepDate(order.orderDate, 4) }}</span>
+              <span class="node-time text-muted" *ngIf="!isStepCompleted(order.orderStatus, 4)">In transit</span>
+            </div>
+          </div>
+
+          <!-- Step 5: Delivered -->
+          <div class="stepper-node" 
+               [class.completed]="isStepCompleted(order.orderStatus, 5)"
+               [class.active]="isStepActive(order.orderStatus, 5)">
+            <div class="node-circle">
+              <span *ngIf="isStepCompleted(order.orderStatus, 5)">✓</span>
+              <span *ngIf="!isStepCompleted(order.orderStatus, 5)">5</span>
+            </div>
+            <div class="node-info">
+              <strong class="node-title">Delivered</strong>
+              <span class="node-time" *ngIf="isStepCompleted(order.orderStatus, 5)">{{ getStepDate(order.orderDate, 5) }}</span>
+              <span class="node-time text-muted" *ngIf="!isStepCompleted(order.orderStatus, 5)">Est. 3-4 days</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cancelled Order Banner -->
+      <div class="cancelled-banner" *ngIf="order.orderStatus === 'CANCELLED'">
+        <div class="flex-center gap-3">
+          <span class="cancel-icon">❌</span>
+          <div>
+            <strong>Order Cancelled</strong>
+            <p class="text-sm mt-1">This order was cancelled. If you were charged via Card, Razorpay, or UPI, a refund is processed automatically to your original source within 3-5 business days.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── STYLISH ITEMS GRID (Image 2 Fix) ─── -->
+      <div class="order-items-section">
+        <div class="items-header-bar flex-between mb-3">
+          <span class="items-count-title">📦 Ordered Items ({{ order.items?.length || 0 }})</span>
+          <button *ngIf="(order.items?.length || 0) > 3" 
+                  class="btn-toggle-items" 
+                  (click)="toggleExpand(order.orderId)">
+            {{ isExpanded(order.orderId) ? '▲ Show Less (3 items)' : '▼ View All ' + (order.items?.length || 0) + ' Items' }}
+          </button>
+        </div>
+
+        <!-- 2-Column Responsive Product Card Grid -->
+        <div class="items-cards-grid">
+          <div *ngFor="let item of (isExpanded(order.orderId) ? order.items : (order.items | slice:0:3))" 
+               class="order-product-card">
+            <div class="card-thumb-col">
+              <img [src]="item.productImageURL || '/images/logo.jpg'" 
+                   [alt]="item.productName || 'Product'" 
+                   class="item-thumbnail" 
+                   (error)="onImgError($event)" />
+              <span class="item-qty-pill">x{{ item.quantity }}</span>
+            </div>
+
+            <div class="card-details-col">
+              <h4 class="product-title" [title]="item.productName">
+                <a [routerLink]="['/product', item.productId]" class="product-link">
+                  {{ item.productName }}
+                </a>
+              </h4>
+              <div class="price-breakdown-row mt-1">
+                <span class="unit-price-text">₹{{ item.price | number:'1.2-2' }} each</span>
+                <strong class="item-subtotal-text">₹{{ (item.totalPrice || item.subtotal || item.price * item.quantity) | number:'1.2-2' }}</strong>
+              </div>
+
+              <div class="card-actions-row mt-2" *ngIf="order.orderStatus === 'DELIVERED'">
+                <button type="button" class="btn btn-xs btn-outline" (click)="$event.stopPropagation(); openReturnModal(order, item)">
+                  🔄 Request Return
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Extra indicator if collapsed -->
+        <div class="collapsed-more-indicator mt-3 text-center" *ngIf="(order.items?.length || 0) > 3 && !isExpanded(order.orderId)">
+          <button type="button" class="btn-more-items" (click)="toggleExpand(order.orderId)">
+            +{{ (order.items?.length || 0) - 3 }} more products in this order — Click to View All
+          </button>
+        </div>
+      </div>
+
+      <!-- Card Footer Actions -->
+      <div class="order-card-footer">
+        <button 
+          type="button"
+          *ngIf="order.orderStatus === 'PLACED' || order.orderStatus === 'CONFIRMED' || order.orderStatus === 'PENDING' || order.orderStatus === 'PROCESSING' || order.orderStatus === 'PENDING_PAYMENT'" 
+          class="btn btn-sm btn-danger" 
+          (click)="cancelOrder(order)"
+        >
+          Cancel Order
+        </button>
+
+        <!-- Invoice Button Group -->
+        <div class="invoice-btn-group">
+          <button
+            class="btn btn-sm btn-invoice-download"
+            [disabled]="downloadingInvoiceId === order.orderId"
+            (click)="downloadInvoice(order.orderId)"
+            title="Download GST Invoice PDF"
+          >
+            <span *ngIf="downloadingInvoiceId !== order.orderId">📥 Download PDF</span>
+            <span *ngIf="downloadingInvoiceId === order.orderId" class="btn-loading">
+              <span class="spinner-dot"></span> Generating…
+            </span>
+          </button>
+          <button
+            class="btn btn-sm btn-invoice-view"
+            [disabled]="viewingInvoiceId === order.orderId"
+            (click)="viewInvoice(order.orderId)"
+            title="View invoice in browser"
+          >
+            <span *ngIf="viewingInvoiceId !== order.orderId">👁 View PDF</span>
+            <span *ngIf="viewingInvoiceId === order.orderId" class="btn-loading">
+              <span class="spinner-dot"></span> Opening…
+            </span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── PAGINATION FOOTER ─── -->
+  <div class="orders-pagination-bar flex-between mt-6 glass-card" *ngIf="filteredOrders.length > 0">
+    <div class="pagination-summary text-muted text-xs">
+      Showing <strong>{{ ((currentPage - 1) * pageSize) + 1 }}</strong> to <strong>{{ Math.min(currentPage * pageSize, filteredOrders.length) }}</strong> of <strong>{{ filteredOrders.length }}</strong> orders
+    </div>
+
+    <div class="pagination-buttons flex-center gap-1" *ngIf="totalPages > 1">
+      <button class="page-nav-btn" [disabled]="currentPage === 1" (click)="onPageChange(currentPage - 1)">
+        ‹ Prev
+      </button>
+
+      <button *ngFor="let p of [].constructor(totalPages); let i = index" 
+              class="page-num-btn" 
+              [class.active]="currentPage === (i + 1)" 
+              (click)="onPageChange(i + 1)">
+        {{ i + 1 }}
+      </button>
+
+      <button class="page-nav-btn" [disabled]="currentPage === totalPages" (click)="onPageChange(currentPage + 1)">
+        Next ›
+      </button>
+    </div>
+  </div>
+
+  <!-- Request Return Modal -->
+  <div class="modal-backdrop" *ngIf="showReturnModal" (click)="showReturnModal = false">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-between mb-3">
+        <div>
+          <h2>🔄 Return Request</h2>
+          <p class="text-muted font-sm mt-1">Order #{{ selectedOrder?.orderId }} &bull; {{ selectedItem?.productName }}</p>
+        </div>
+        <button type="button" class="btn btn-xs btn-outline" (click)="showReturnModal = false">✕</button>
+      </div>
+
+      <div class="form-group mt-3">
+        <label>Reason for Return</label>
+        <select [(ngModel)]="returnReason" class="form-control">
+          <option value="Defective / Damaged Item">Defective / Damaged Item</option>
+          <option value="Wrong Item Delivered">Wrong Item Delivered</option>
+          <option value="Quality Not as Expected">Quality Not as Expected</option>
+          <option value="Changed Mind">Changed Mind</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Detailed Comments</label>
+        <textarea [(ngModel)]="returnComment" rows="3" class="form-control" placeholder="Provide extra details for store admin review..."></textarea>
+      </div>
+
+      <div class="flex-end gap-2 mt-6">
+        <button type="button" class="btn btn-secondary" (click)="showReturnModal = false">Cancel</button>
+        <button type="button" class="btn btn-primary" [disabled]="submittingReturn" (click)="submitReturn()">
+          <span *ngIf="!submittingReturn">Submit Return Request</span>
+          <span *ngIf="submittingReturn">Submitting...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

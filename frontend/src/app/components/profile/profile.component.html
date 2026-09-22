@@ -1,0 +1,353 @@
+<div class="container section">
+
+  <!-- Toast Notification -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <div class="profile-layout" *ngIf="!loading">
+
+    <!-- Left Sidebar Settings Navigation -->
+    <aside class="profile-sidebar glass-card">
+      <div class="user-brief-card">
+        <div class="profile-avatar-wrapper">
+          <div class="profile-avatar-large">
+            <img *ngIf="user?.profilePicURL && !profilePicLoadFailed" [src]="user?.profilePicURL" alt="Profile" class="profile-avatar-img" (error)="onProfilePicError()" />
+            <span *ngIf="!user?.profilePicURL || profilePicLoadFailed">{{ getUserInitials() }}</span>
+          </div>
+        </div>
+        <h3 class="sidebar-user-name">{{ user?.name || 'Account User' }}</h3>
+        <p class="sidebar-user-email">{{ user?.email }}</p>
+        <span class="badge-pill" [class.badge-pill-accent]="authService.isAdmin()" [class.badge-pill-primary]="!authService.isAdmin()">
+          {{ authService.isAdmin() ? '⚡ Super Admin' : '⭐ Verified Customer' }}
+        </span>
+      </div>
+
+      <nav class="settings-nav-tabs">
+        <button class="nav-tab-btn" [class.active]="activeTab === 'profile'" (click)="setTab('profile')">
+          <span class="tab-icon">👤</span>
+          <span class="tab-label">Profile Details</span>
+        </button>
+        <button class="nav-tab-btn" [class.active]="activeTab === 'security'" (click)="setTab('security')">
+          <span class="tab-icon">🛡️</span>
+          <span class="tab-label">Credentials & Security</span>
+        </button>
+        <button class="nav-tab-btn" [class.active]="activeTab === 'addresses'" (click)="setTab('addresses')">
+          <span class="tab-icon">📍</span>
+          <span class="tab-label">Shipping Addresses</span>
+          <span class="tab-count-badge" *ngIf="addresses.length > 0">{{ addresses.length }}</span>
+        </button>
+        <button class="nav-tab-btn tab-danger" [class.active]="activeTab === 'danger'" (click)="setTab('danger')">
+          <span class="tab-icon">⚠️</span>
+          <span class="tab-label">Danger Zone</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Right Main Settings View -->
+    <main class="profile-main-content">
+
+      <!-- 1. TAB: Profile Info -->
+      <section class="glass-card padding-lg" *ngIf="activeTab === 'profile'">
+        <div class="tab-header mb-6">
+          <h2>👤 Profile Information</h2>
+          <p class="text-muted">Manage your personal identification details and contact records.</p>
+        </div>
+
+        <form (ngSubmit)="updateProfile()" *ngIf="user">
+          <!-- Profile Picture / Avatar Manager -->
+          <div class="avatar-manager-section glass-card mb-6">
+            <div class="avatar-manager-header">
+              <div class="avatar-preview-container">
+                <div class="avatar-preview-box" [ngClass]="'frame-' + selectedFrameId">
+                  <img *ngIf="user.profilePicURL && !profilePicLoadFailed" [src]="user.profilePicURL" alt="Avatar Preview" class="preview-img" (error)="onProfilePicError()" />
+                  <div *ngIf="!user.profilePicURL || profilePicLoadFailed" class="preview-initials">{{ getUserInitials() }}</div>
+                </div>
+                <!-- Frame Crown / Aura Accent Badges -->
+                <span class="frame-crown-badge" *ngIf="selectedFrameId === 'vip-gold'" title="24K VIP Gold Crown">👑</span>
+                <span class="frame-crown-badge" *ngIf="selectedFrameId === 'cyberpunk'" title="Cyberpunk Neon High Voltage">⚡</span>
+                <span class="frame-crown-badge" *ngIf="selectedFrameId === 'cosmic'" title="Cosmic Galaxy Stars">✨</span>
+                <span class="frame-crown-badge" *ngIf="selectedFrameId === 'diamond'" title="Diamond Prestige">💎</span>
+                <span class="frame-crown-badge" *ngIf="selectedFrameId === 'inferno'" title="Inferno Flame">🔥</span>
+                <span class="frame-crown-badge" *ngIf="selectedFrameId === 'emerald'" title="Emerald Sovereign">🛡️</span>
+                <span class="frame-crown-badge" *ngIf="selectedFrameId === 'rainbow'" title="Holographic Rainbow">🌟</span>
+              </div>
+              <div class="avatar-manager-info">
+                <h4 class="avatar-title">Profile Picture & Avatar</h4>
+                <p class="text-muted text-sm">Upload any photo (any size, format or shape) or choose an avatar.</p>
+                <div class="avatar-action-btns mt-2">
+                  <label
+                    class="btn btn-sm btn-secondary upload-btn"
+                    [class.disabled]="uploadingAvatar"
+                    (click)="avatarFileInput.click()"
+                    style="margin: 0; position: relative; cursor: pointer; user-select: none;"
+                  >
+                    <input
+                      #avatarFileInput
+                      type="file"
+                      class="file-input-hidden"
+                      accept="image/*"
+                      (change)="onFileUpload($event)"
+                      (click)="$event.stopPropagation()"
+                      [disabled]="uploadingAvatar"
+                      aria-label="Upload profile photo from camera or gallery"
+                    />
+                    <span *ngIf="!uploadingAvatar">📷 Upload Photo</span>
+                    <span *ngIf="uploadingAvatar">⏳ Optimizing & Saving...</span>
+                  </label>
+                  <button type="button" class="btn btn-sm btn-ghost" *ngIf="user.profilePicURL" (click)="removeProfilePic()" [disabled]="uploadingAvatar">
+                    🗑️ Remove Picture
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ultra Pro Max Preset Avatars Selector -->
+            <div class="avatar-presets-wrapper mt-4">
+              <div class="flex-between mb-2" style="width: 100%;">
+                <span class="preset-label font-bold">✨ Ultra Pro Max Avatars:</span>
+                <span class="badge badge-sm badge-primary">{{ presetAvatars.length }} Personas</span>
+              </div>
+              <div class="preset-avatars-grid">
+                <button type="button" *ngFor="let p of presetAvatars" 
+                        class="preset-avatar-btn" 
+                        [class.selected]="user.profilePicURL === p.url"
+                        (click)="selectPresetAvatar(p.url)" 
+                        [title]="p.name">
+                  <img [src]="p.url" [alt]="p.name" />
+                </button>
+              </div>
+            </div>
+
+            <!-- VIP Avatar Frames & Aura Selector -->
+            <div class="avatar-frames-section mt-4 pt-3" style="border-top: 1px solid rgba(226, 232, 240, 0.12);">
+              <div class="flex-between mb-2" style="width: 100%;">
+                <span class="preset-label font-bold">👑 Real-Time VIP Frames & Aura:</span>
+                <span class="badge badge-sm badge-success">{{ getSelectedFrameName() }}</span>
+              </div>
+              <div class="preset-frames-grid">
+                <button type="button" *ngFor="let f of avatarFrames"
+                        class="frame-choice-btn"
+                        [class.selected]="selectedFrameId === f.id"
+                        (click)="selectAvatarFrame(f.id)"
+                        [title]="f.name + ' - ' + f.desc">
+                  <div class="frame-mini-ring" [ngClass]="'frame-' + f.id">
+                    <span class="frame-mini-dot"></span>
+                  </div>
+                  <span class="frame-choice-name">{{ f.name }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Custom URL Input -->
+            <div class="form-group mt-3">
+              <label class="text-sm">Or Enter Image URL</label>
+              <input type="url" [(ngModel)]="user.profilePicURL" name="profilePicURL" class="form-control" placeholder="Enter image URL (optional)" (input)="profilePicLoadFailed = false" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" [(ngModel)]="user.name" name="name" class="form-control" placeholder="Enter full name" required />
+            </div>
+            <div class="form-group">
+              <label>Email Address (Read-Only)</label>
+              <input type="email" [value]="user.email" disabled class="form-control disabled-input" title="Email cannot be changed" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2">
+            <div class="form-group">
+              <label>Mobile Contact</label>
+              <input type="tel" [(ngModel)]="user.contactNum" name="contactNum" class="form-control" placeholder="Enter 10-digit mobile number" />
+            </div>
+            <div class="form-group">
+              <label>Gender Preference</label>
+              <select [(ngModel)]="user.gender" name="gender" class="form-control">
+                <option value="MALE">Male</option>
+                <option value="FEMALE">Female</option>
+                <option value="OTHER">Other / Prefer not to say</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions mt-4">
+            <button type="submit" class="btn btn-primary">
+              💾 Save Profile Details
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 2. TAB: Credentials & Security -->
+      <section class="glass-card padding-lg" *ngIf="activeTab === 'security'">
+        <div class="tab-header mb-6">
+          <h2>🛡️ Credentials & Account Security</h2>
+          <p class="text-muted">Keep your account secure with a strong password.</p>
+        </div>
+
+        <form (ngSubmit)="changePassword()" style="max-width: 520px;">
+          <div class="form-group">
+            <div class="flex-between" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+              <label style="margin-bottom: 0;">Current Account Password</label>
+              <button type="button" (click)="signOutAndResetPassword()" style="color: #818cf8; background: none; border: none; cursor: pointer; text-decoration: underline; font-size: 0.8rem; padding: 0;">
+                Forgot current password?
+              </button>
+            </div>
+            <input type="password" [(ngModel)]="oldPassword" name="oldPassword" class="form-control" placeholder="Enter current password" required />
+          </div>
+
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" [(ngModel)]="newPassword" name="newPassword" class="form-control" placeholder="Enter new password (min 6 chars)" required />
+          </div>
+
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" [(ngModel)]="confirmPassword" name="confirmPassword" class="form-control" placeholder="Re-enter new password" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary mt-4" [disabled]="updatingPassword">
+            {{ updatingPassword ? 'Updating Password...' : '🔒 Update Account Password' }}
+          </button>
+        </form>
+      </section>
+
+      <!-- 3. TAB: Shipping Addresses -->
+      <section class="glass-card padding-lg" *ngIf="activeTab === 'addresses'">
+        <div class="flex-between mb-6">
+          <div>
+            <h2>📍 Shipping Addresses</h2>
+            <p class="text-muted">Manage your delivery destinations for fast, one-click checkout.</p>
+          </div>
+          <button class="btn btn-sm btn-primary" (click)="openAddAddressModal()">
+            + Add New Address
+          </button>
+        </div>
+
+        <!-- Address List -->
+        <div class="address-grid" *ngIf="addresses.length > 0">
+          <div *ngFor="let addr of addresses" class="address-card" [class.address-default]="addr.isDefault">
+            <div class="address-card-header">
+              <div class="address-recipient-info">
+                <strong class="recipient-name">{{ addr.fullName }}</strong>
+                <span class="badge-default" *ngIf="addr.isDefault">DEFAULT</span>
+              </div>
+              <div class="address-actions-menu">
+                <button class="btn-action-icon" (click)="editAddress(addr)" title="Edit Address">✏️</button>
+                <button class="btn-action-icon text-danger" (click)="addr.id && deleteAddress(addr.id)" title="Delete Address">🗑️</button>
+              </div>
+            </div>
+
+            <div class="address-card-body">
+              <p class="address-line">{{ addr.streetAddress }}</p>
+              <p class="address-line">{{ addr.city }}, {{ addr.state }} - <strong>{{ addr.zipCode }}</strong></p>
+              <p class="address-phone">📞 {{ addr.phone }}</p>
+            </div>
+
+            <div class="address-card-footer" *ngIf="!addr.isDefault">
+              <button class="btn btn-xs btn-outline" (click)="addr.id && setDefault(addr.id)">
+                Make Default
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-address-box text-center py-8" *ngIf="addresses.length === 0">
+          <div class="empty-icon">📍</div>
+          <h4>No Shipping Addresses Saved</h4>
+          <p class="text-muted">Add your primary delivery address so we can ship your orders quickly.</p>
+          <button class="btn btn-primary mt-4" (click)="openAddAddressModal()">
+            + Add First Shipping Address
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. TAB: Danger Zone -->
+      <section class="glass-card padding-lg danger-section" *ngIf="activeTab === 'danger'">
+        <div class="tab-header mb-6">
+          <h2 class="text-danger">⚠️ Danger Zone</h2>
+          <p class="text-muted">Irreversible and destructive account operations.</p>
+        </div>
+
+        <div class="danger-card">
+          <div class="danger-info">
+            <h4>Deactivate Customer Account</h4>
+            <p>
+              Deactivating your account will instantly log you out and terminate access to your profile.
+              Your historical order and invoice records remain securely archived in compliance with regulatory transaction standards.
+            </p>
+          </div>
+          <button class="btn btn-danger" (click)="confirmDeactivate()">
+            🚫 Deactivate Account
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-12">
+    <div class="loading-spinner"></div>
+    <p class="mt-4 text-muted">Loading account settings...</p>
+  </div>
+
+  <!-- Add/Edit Address Modal -->
+  <div class="modal-backdrop" *ngIf="showAddAddressModal" (click)="closeAddressForm()">
+    <div class="modal-content glass-card" (click)="$event.stopPropagation()">
+      <div class="flex-between mb-4">
+        <h3>{{ isEditingAddress ? '✏️ Edit Shipping Address' : '📍 Add New Shipping Address' }}</h3>
+        <button class="btn-icon" (click)="closeAddressForm()">✕</button>
+      </div>
+
+      <form (ngSubmit)="saveAddress()">
+        <div class="grid grid-cols-2">
+          <div class="form-group">
+            <label>Recipient Full Name *</label>
+            <input type="text" [(ngModel)]="newAddress.fullName" name="fullName" class="form-control" placeholder="Recipient's Name" required />
+          </div>
+          <div class="form-group">
+            <label>Contact Phone Number *</label>
+            <input type="tel" [(ngModel)]="newAddress.phone" name="phone" class="form-control" placeholder="10-digit mobile" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Street Address & Landmark *</label>
+          <input type="text" [(ngModel)]="newAddress.streetAddress" name="streetAddress" class="form-control" placeholder="Flat, Building, Street, Landmark" required />
+        </div>
+
+        <div class="grid grid-cols-3">
+          <div class="form-group">
+            <label>City *</label>
+            <input type="text" [(ngModel)]="newAddress.city" name="city" class="form-control" placeholder="City" required />
+          </div>
+          <div class="form-group">
+            <label>State *</label>
+            <input type="text" [(ngModel)]="newAddress.state" name="state" class="form-control" placeholder="State" required />
+          </div>
+          <div class="form-group">
+            <label>ZIP / PIN Code *</label>
+            <input type="text" [(ngModel)]="newAddress.zipCode" name="zipCode" class="form-control" placeholder="6-digit ZIP" maxlength="6" required />
+          </div>
+        </div>
+
+        <div class="checkbox-group mb-6">
+          <label class="checkbox-label">
+            <input type="checkbox" [(ngModel)]="newAddress.isDefault" name="isDefault" />
+            <span>Set as default shipping address</span>
+          </label>
+        </div>
+
+        <div class="modal-actions flex-between">
+          <button type="button" class="btn btn-secondary" (click)="closeAddressForm()">Cancel</button>
+          <button type="submit" class="btn btn-primary">
+            {{ isEditingAddress ? 'Update Address' : 'Save Address' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>

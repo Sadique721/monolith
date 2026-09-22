@@ -44,8 +44,10 @@ public class OrderEntity {
 
     public enum OrderStatus {
         PENDING_PAYMENT,
+        PENDING,          // DB seeder uses PENDING
         PLACED,
         CONFIRMED,
+        PROCESSING,
         SHIPPED,
         DELIVERED,
         CANCELLED,
@@ -54,7 +56,9 @@ public class OrderEntity {
 
     public enum PaymentStatus {
         UNPAID,
+        PENDING,           // DB has PENDING (payment initiated but not confirmed)
         PAID,
+        FAILED,            // DB has FAILED (payment gateway failure)
         REFUNDED
     }
 

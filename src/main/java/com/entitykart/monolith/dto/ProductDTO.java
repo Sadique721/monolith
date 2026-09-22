@@ -22,4 +22,10 @@ public class ProductDTO {
     private BigDecimal discountPercent;
     private String status;
     private LocalDateTime createdAt;
+    private String categoryName;
+    private String subCategoryName;
+    private Double rating;
+    private Integer reviewCount;
+    private java.util.List<ProductImageDTO> images = new java.util.ArrayList<>();
+    private java.util.List<ProductVariantDTO> variants = new java.util.ArrayList<>();
 }

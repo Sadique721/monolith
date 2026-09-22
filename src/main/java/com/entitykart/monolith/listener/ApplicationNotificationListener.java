@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 @RequiredArgsConstructor
@@ -21,7 +23,7 @@ public class ApplicationNotificationListener {
     private final NotificationService notificationService;
 
     @Async
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onOrderEvent(OrderPlacedEvent event) {
         log.info("Received order event via ApplicationEvent: orderId={}, status={}", event.getOrderId(), event.getOrderStatus());
         try {
@@ -32,14 +34,28 @@ public class ApplicationNotificationListener {
             String status = event.getOrderStatus() != null ? event.getOrderStatus().toUpperCase() : "";
             switch (status) {
                 case "PLACED":
-                case "PENDING_PAYMENT":
+                    // If online payment is not yet completed (UNPAID), suppress premature notification!
+                    String pMode = event.getPaymentMode();
+                    boolean isCodOrDirect = pMode == null || pMode.isBlank() || pMode.toUpperCase().contains("COD");
+                    boolean isPaid = "PAID".equalsIgnoreCase(event.getPaymentStatus());
+                    if (!isCodOrDirect && !isPaid) {
+                        log.info("Order #{} has paymentMode={} and paymentStatus={}. Suppressing premature notification until payment process completes.",
+                                event.getOrderId(), event.getPaymentMode(), event.getPaymentStatus());
+                        break;
+                    }
                     notificationService.handleOrderPlaced(
                             event.getOrderId(),
                             event.getCustomerId(),
                             event.getCustomerEmail(),
                             event.getCustomerName() != null ? event.getCustomerName() : "Customer",
-                            event.getTotalAmount()
+                            event.getTotalAmount(),
+                            event.getPaymentMode(),
+                            event.getDeliveryAddress(),
+                            event.getItems()
                     );
+                    break;
+                case "PENDING_PAYMENT":
+                    log.info("Order #{} is in PENDING_PAYMENT state. Suppressing notification until transaction completes.", event.getOrderId());
                     break;
                 case "CONFIRMED":
                     notificationService.handleOrderConfirmed(
@@ -97,7 +113,7 @@ public class ApplicationNotificationListener {
             if ("SUCCESS".equalsIgnoreCase(event.getStatus())) {
                 notificationService.handlePaymentSuccess(
                         event.getOrderId(),
-                        null,
+                        event.getCustomerId(),
                         event.getCustomerEmail(),
                         name,
                         event.getTransactionRef(),
@@ -105,7 +121,7 @@ public class ApplicationNotificationListener {
                 );
             } else {
                 notificationService.handlePaymentFailed(
-                        event.getOrderId(), null, event.getCustomerEmail(), name);
+                        event.getOrderId(), event.getCustomerId(), event.getCustomerEmail(), name);
             }
         } catch (Exception e) {
             log.error("Failed to process payment event for orderId={}: {}", event.getOrderId(), e.getMessage());
@@ -170,7 +186,8 @@ public class ApplicationNotificationListener {
             notificationService.handleWelcome(
                     event.getId(),
                     event.getEmail(),
-                    event.getName() != null ? event.getName() : "Customer"
+                    event.getName() != null ? event.getName() : "Customer",
+                    event.getProfilePicUrl()
             );
         } catch (Exception e) {
             log.error("Failed to process user created event: {}", e.getMessage());

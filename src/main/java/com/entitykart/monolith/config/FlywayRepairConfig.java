@@ -11,6 +11,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
+import java.sql.Statement;
 
 /**
  * FlywayRepairConfig — Smart schema repair strategy.
@@ -19,15 +20,14 @@ import java.sql.ResultSet;
  * - A pre-existing database with wrong column names (e.g., from an old
  *   ddl-auto:create run) that Flyway's CREATE TABLE IF NOT EXISTS skipped.
  * - Flyway baseline-on-migrate silently skipping migrations.
+ * - Failed migration entries (success = 0) caused by interrupted DDL runs in non-transactional MySQL.
  *
  * <p>Logic:
  * 1. If the 'users' table exists but has NO 'id' column → schema is corrupted
- *    → run flyway.clean() to drop ALL tables → re-run all 19 migrations fresh.
- * 2. If 'users' table does NOT exist → fresh database → run migrations normally.
- * 3. If 'users' table exists WITH 'id' column → healthy schema → just migrate.
- *
- * <p>This is a one-time self-healing mechanism. Once the schema is correct,
- * the condition never triggers again.
+ *    → run flyway.clean() to drop ALL tables → re-run all migrations fresh.
+ * 2. If 'flyway_schema_history' has any failed migration records (success = 0)
+ *    → run flyway.repair() to heal metadata and allow idempotent re-migration.
+ * 3. Run flyway.migrate() cleanly.
  *
  * @author Md Sadique Amin
  */
@@ -48,10 +48,51 @@ public class FlywayRepairConfig {
                 flyway.clean();
                 log.info("✅ Flyway clean complete — all old tables dropped.");
             } else {
-                log.info("✅ Schema check passed — no repair needed.");
+                log.info("✅ Schema check passed — no clean needed.");
             }
+
+            // Self-healing: Check for and repair any failed migrations in flyway_schema_history
+            healFailedMigrations(dataSource, flyway);
+
             flyway.migrate();
         };
+    }
+
+    /**
+     * Auto-heals failed migrations recorded in flyway_schema_history (success = 0).
+     * In non-transactional DDL databases like MySQL, an interrupted migration leaves
+     * a success = 0 record which permanently blocks Spring Boot startup unless repaired.
+     */
+    private void healFailedMigrations(DataSource dataSource, Flyway flyway) {
+        try (Connection conn = dataSource.getConnection()) {
+            DatabaseMetaData meta = conn.getMetaData();
+            String catalog = conn.getCatalog();
+
+            try (ResultSet tables = meta.getTables(catalog, null, "flyway_schema_history", new String[]{"TABLE"})) {
+                if (!tables.next()) {
+                    return;
+                }
+            }
+
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery("SELECT version, script, description FROM flyway_schema_history WHERE success = 0 OR success = false")) {
+
+                boolean hasFailed = false;
+                while (rs.next()) {
+                    hasFailed = true;
+                    log.warn("⚠️ Detected failed Flyway migration in DB: version={} ({})",
+                            rs.getString("version"), rs.getString("script"));
+                }
+
+                if (hasFailed) {
+                    log.warn("🛠️ Automatically invoking flyway.repair() to clear failed state & align metadata...");
+                    flyway.repair();
+                    log.info("✅ flyway.repair() finished successfully. Migration pipeline restored.");
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Flyway auto-heal check encountered non-fatal notice: {}", e.getMessage());
+        }
     }
 
     /**

@@ -16,7 +16,7 @@ public class RefundProcessor {
     private final PaymentService paymentService;
     private final ReturnRepository returnRepository;
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void processRefund(ReturnEntity returnEntity) {
         log.info("Processing refund for returnId={}, amount={}", 
                  returnEntity.getReturnId(), returnEntity.getRefundAmount());
@@ -27,7 +27,6 @@ public class RefundProcessor {
                     "REFUND"
             );
             returnEntity.setStatus(ReturnEntity.ReturnStatus.REFUNDED);
-            returnRepository.save(returnEntity);
             log.info("Refund SUCCESS for returnId={}, orderId={}", 
                      returnEntity.getReturnId(), returnEntity.getOrderId());
         } catch (Exception e) {

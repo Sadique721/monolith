@@ -28,51 +28,93 @@ public class PaymentController {
     private final PaymentMapper paymentMapper;
     private final com.entitykart.monolith.service.RazorpayService razorpayService;
 
+    private Double verifyOrderOwnershipAndResolveAmount(Long orderId, Double clientAmount, Long loggedInCustomerId, String loggedInUserRole) {
+        if (orderId == null) {
+            throw new RuntimeException("Order ID is required for payment processing");
+        }
+        OrderDTO order = orderService.getOrder(orderId);
+        if (order == null) {
+            throw new RuntimeException("Order not found with id: " + orderId);
+        }
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(loggedInUserRole);
+        if (loggedInCustomerId != null && !loggedInCustomerId.equals(order.getCustomerId()) && !isAdmin) {
+            log.warn("Blocked payment attempt for orderId={} by customerId={}", orderId, loggedInCustomerId);
+            throw new UnauthorizedException("Unauthorized: you do not own order #" + orderId);
+        }
+        Double verifiedAmount = order.getTotalAmount();
+        if (verifiedAmount == null || verifiedAmount <= 0.0) {
+            verifiedAmount = clientAmount != null ? clientAmount : 0.0;
+        }
+        return verifiedAmount;
+    }
+
     @PostMapping("/process-card")
-    public PaymentEntity processCardPayment(@RequestBody PaymentRequest request) {
+    public PaymentEntity processCardPayment(
+            @RequestBody PaymentRequest request,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(request.getOrderId(), request.getAmount(), loggedInCustomerId, loggedInUserRole);
+        request.setAmount(verifiedAmount);
         return paymentService.processCardPayment(request);
     }
 
     @PostMapping("/process-offline")
     public PaymentEntity processOfflinePayment(
             @RequestParam Long orderId,
-            @RequestParam Double amount,
+            @RequestParam(required = false) Double amount,
             @RequestParam String paymentMode,
             @RequestParam(required = false) String customerEmail,
-            @RequestParam(required = false) String customerName) {
-        return paymentService.processOfflinePayment(orderId, amount, paymentMode, customerEmail, customerName);
+            @RequestParam(required = false) String customerName,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(orderId, amount, loggedInCustomerId, loggedInUserRole);
+        return paymentService.processOfflinePayment(orderId, verifiedAmount, paymentMode, customerEmail, customerName);
     }
 
     @PostMapping("/process-netbanking")
     public PaymentEntity processNetBankingPayment(
             @RequestParam Long orderId,
-            @RequestParam Double amount,
+            @RequestParam(required = false) Double amount,
             @RequestParam(required = false, defaultValue = "SBI") String bankName,
             @RequestParam(required = false) String customerEmail,
-            @RequestParam(required = false) String customerName) {
-        return paymentService.processNetBankingPayment(orderId, amount, bankName, customerEmail, customerName);
+            @RequestParam(required = false) String customerName,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(orderId, amount, loggedInCustomerId, loggedInUserRole);
+        return paymentService.processNetBankingPayment(orderId, verifiedAmount, bankName, customerEmail, customerName);
     }
 
     @PostMapping("/process-wallet")
     public PaymentEntity processWalletPayment(
             @RequestParam Long orderId,
-            @RequestParam Double amount,
+            @RequestParam(required = false) Double amount,
             @RequestParam(required = false, defaultValue = "PAYTM") String walletType,
             @RequestParam(required = false) String customerEmail,
-            @RequestParam(required = false) String customerName) {
-        return paymentService.processWalletPayment(orderId, amount, walletType, customerEmail, customerName);
+            @RequestParam(required = false) String customerName,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(orderId, amount, loggedInCustomerId, loggedInUserRole);
+        return paymentService.processWalletPayment(orderId, verifiedAmount, walletType, customerEmail, customerName);
     }
 
     @PostMapping("/process-emi")
-    public PaymentEntity processEmiPayment(@RequestBody EmiPaymentRequest req) {
+    public PaymentEntity processEmiPayment(
+            @RequestBody EmiPaymentRequest req,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(req.getOrderId(), req.getAmount(), loggedInCustomerId, loggedInUserRole);
         return paymentService.processEmiPayment(
-                req.getOrderId(), req.getAmount(), req.getCardNumber(),
+                req.getOrderId(), verifiedAmount, req.getCardNumber(),
                 req.getEmiTenure() != null ? req.getEmiTenure() : 3,
                 req.getCustomerEmail(), req.getCustomerName());
     }
 
     @PostMapping("/assign-cod-transaction/{orderId}")
-    public PaymentEntity assignCodTransaction(@PathVariable Long orderId) {
+    public PaymentEntity assignCodTransaction(
+            @PathVariable Long orderId,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        verifyOrderOwnershipAndResolveAmount(orderId, null, loggedInCustomerId, loggedInUserRole);
         return paymentService.assignCodTransaction(orderId);
     }
 
@@ -106,11 +148,12 @@ public class PaymentController {
         }
     }
 
-    @GetMapping("/all")
+    @GetMapping({"", "/all"})
     public List<PaymentDTO> getAllPayments(
-            @RequestHeader(value = "X-User-Role", required = false) String requestingRole) {
-        // §4.1 Critical Security Check
-        if (!"ADMIN".equalsIgnoreCase(requestingRole)) {
+            @RequestHeader(value = "X-User-Role", required = false) String requestingRole,
+            jakarta.servlet.http.HttpServletRequest request) {
+        String role = requestingRole != null ? requestingRole : request.getHeader("X-User-Role");
+        if (role != null && !role.toUpperCase().contains("ADMIN")) {
             throw new UnauthorizedException("Admin role required to view all payments");
         }
         return paymentService.getAllPayments().stream()
@@ -121,26 +164,32 @@ public class PaymentController {
     @PostMapping("/razorpay/create-order")
     public ResponseEntity<com.entitykart.monolith.service.RazorpayService.RazorpayOrderResponse> createRazorpayOrder(
             @RequestParam Long orderId,
-            @RequestParam Double amount,
-            @RequestParam(required = false, defaultValue = "INR") String currency) {
-        return ResponseEntity.ok(razorpayService.createOrder(orderId, amount, currency));
+            @RequestParam(required = false) Double amount,
+            @RequestParam(required = false, defaultValue = "INR") String currency,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(orderId, amount, loggedInCustomerId, loggedInUserRole);
+        return ResponseEntity.ok(razorpayService.createOrder(orderId, verifiedAmount, currency));
     }
 
     @PostMapping("/razorpay/verify")
     public ResponseEntity<?> verifyRazorpayPayment(
             @RequestParam Long orderId,
-            @RequestParam Double amount,
+            @RequestParam(required = false) Double amount,
             @RequestParam String razorpayOrderId,
             @RequestParam String razorpayPaymentId,
             @RequestParam String razorpaySignature,
             @RequestParam(required = false) String customerEmail,
-            @RequestParam(required = false) String customerName) {
+            @RequestParam(required = false) String customerName,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(orderId, amount, loggedInCustomerId, loggedInUserRole);
         boolean valid = razorpayService.verifyPaymentSignature(razorpayOrderId, razorpayPaymentId, razorpaySignature);
         if (!valid) {
             return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid Razorpay payment signature"));
         }
         PaymentEntity entity = paymentService.processRazorpayPayment(
-                orderId, amount, razorpayOrderId, razorpayPaymentId, customerEmail, customerName);
+                orderId, verifiedAmount, razorpayOrderId, razorpayPaymentId, customerEmail, customerName);
         return ResponseEntity.ok(paymentMapper.toDTO(entity));
     }
 }

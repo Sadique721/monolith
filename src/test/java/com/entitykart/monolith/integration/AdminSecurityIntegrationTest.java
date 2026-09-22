@@ -43,7 +43,7 @@ public class AdminSecurityIntegrationTest {
     @Test
     @DisplayName("Security Integration: Admin token accessing admin route is authorized (200)")
     void testAdminRoleAccessAllowed() throws Exception {
-        String adminToken = jwtService.generateToken(1L, "admin@entitykart.com", "ADMIN");
+        String adminToken = jwtService.generateToken(1L, "entitykart@gmail.com", "ADMIN");
 
         mockMvc.perform(get("/api/payments/all")
                 .header("Authorization", "Bearer " + adminToken))

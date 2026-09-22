@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,6 +29,7 @@ public class UserController {
     private final UserService userService;
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
+    private final com.entitykart.monolith.service.CloudinaryService cloudinaryService;
 
     @PostMapping("/register")
     public UserDTO register(@Valid @RequestBody UserDTO userDTO) {
@@ -74,15 +76,55 @@ public class UserController {
     }
 
     @PostMapping("/forgot-password")
-    public void forgotPassword(@RequestParam String email) {
-        userService.forgotPassword(email);
+    public ResponseEntity<Map<String, String>> forgotPassword(
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String identifier,
+            @RequestParam(required = false, defaultValue = "EMAIL") String channel) {
+        String target = (identifier != null && !identifier.isBlank()) ? identifier : email;
+        userService.forgotPassword(target, channel);
+        String channelDesc = "WHATSAPP".equalsIgnoreCase(channel) ? "registered phone via WhatsApp" :
+                             "SMS".equalsIgnoreCase(channel) ? "registered phone via SMS" : "registered email address";
+        return ResponseEntity.ok(Map.of("message", "Password reset OTP sent to your " + channelDesc));
+    }
+
+    @PostMapping("/upload-avatar")
+    public ResponseEntity<Map<String, String>> uploadAvatar(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        try {
+            String url = cloudinaryService.uploadAvatar(file);
+            return ResponseEntity.ok(Map.of("url", url));
+        } catch (Exception e) {
+            log.warn("Cloudinary avatar upload encountered issue: {}, attempting data-url fallback", e.getMessage());
+            try {
+                byte[] bytes = file.getBytes();
+                String base64 = java.util.Base64.getEncoder().encodeToString(bytes);
+                String contentType = file.getContentType() != null && !file.getContentType().isBlank()
+                        ? file.getContentType() : "image/jpeg";
+                String dataUrl = "data:" + contentType + ";base64," + base64;
+                return ResponseEntity.ok(Map.of("url", dataUrl));
+            } catch (Exception ex) {
+                log.error("Avatar upload fallback failed: {}", ex.getMessage());
+                return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(Map.of("error", e.getMessage()));
+            }
+        }
     }
 
     @PostMapping("/reset-password")
-    public void resetPassword(@RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody Map<String, String> body) {
         String token       = body.get("token");
         String newPassword = body.get("newPassword");
         userService.resetPassword(token, newPassword);
+        return ResponseEntity.ok(Map.of("message", "Password has been reset successfully"));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, String>> changePassword(
+            @RequestHeader("X-Customer-Id") Long userId,
+            @RequestBody Map<String, String> body) {
+        String oldPassword = body.get("oldPassword");
+        String newPassword = body.get("newPassword");
+        userService.changePassword(userId, oldPassword, newPassword);
+        return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
     }
 
     @GetMapping("/sessions")
@@ -114,6 +156,21 @@ public class UserController {
         return userService.getAllUsers(pageable);
     }
 
+    @GetMapping("/profile")
+    public UserDTO getProfile(
+            @RequestParam(value = "userId", required = false) Long paramUserId,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInUserId,
+            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole) {
+        Long targetId = paramUserId != null ? paramUserId : loggedInUserId;
+        if (targetId == null) {
+            throw new RuntimeException("User ID is required");
+        }
+        if (loggedInUserId != null && !targetId.equals(loggedInUserId) && !"ADMIN".equalsIgnoreCase(loggedInUserRole)) {
+            throw new RuntimeException("Access denied: Unauthorized to view this profile");
+        }
+        return userService.getUserById(targetId);
+    }
+
     @GetMapping("/{id}")
     public UserDTO getUserById(
             @PathVariable Long id,
@@ -129,11 +186,12 @@ public class UserController {
     public UserDTO updateUser(@PathVariable Long id,
                               @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInUserId,
                               @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
-                              @Valid @RequestBody UserDTO userDTO) {
-        if (loggedInUserId != null && !id.equals(loggedInUserId) && !"ADMIN".equalsIgnoreCase(loggedInUserRole)) {
+                              @RequestBody UserDTO userDTO) {
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(loggedInUserRole);
+        if (loggedInUserId != null && !id.equals(loggedInUserId) && !isAdmin) {
             throw new RuntimeException("Unauthorized to update this profile");
         }
-        return userService.updateUser(id, userDTO);
+        return userService.updateUser(id, userDTO, isAdmin);
     }
 
     @DeleteMapping("/{id}")

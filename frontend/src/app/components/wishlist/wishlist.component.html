@@ -1,0 +1,149 @@
+<div class="container section">
+
+  <!-- Toast Notification -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <!-- Wishlist Header -->
+  <div class="wishlist-header flex-between mb-6 flex-wrap gap-4">
+    <div>
+      <h1 class="wishlist-title flex-center gap-2" style="display: inline-flex;">
+        <span>❤️ My Saved Wishlist</span>
+        <span class="badge badge-primary" *ngIf="items.length > 0">{{ items.length }} {{ items.length === 1 ? 'Item' : 'Items' }}</span>
+      </h1>
+      <p class="text-muted text-sm mt-1">Items you've handpicked and saved to monitor or buy later</p>
+    </div>
+
+    <div class="wishlist-header-actions flex-center gap-3" *ngIf="items.length > 0">
+      <button class="btn btn-sm btn-primary" (click)="moveAllToCart()">
+        🛒 Move All to Cart
+      </button>
+      <button class="btn btn-sm btn-outline" (click)="clearWishlist()">
+        🗑️ Clear All
+      </button>
+    </div>
+  </div>
+
+  <!-- Wishlist Search, Sort & Pagination Toolbar -->
+  <div class="wishlist-toolbar glass-card mb-6" *ngIf="items.length > 0">
+    <div class="toolbar-top-row">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="searchQuery" 
+               (input)="currentPage = 1"
+               placeholder="Search saved items by product name or SKU..." 
+               class="toolbar-input" />
+        <button *ngIf="searchQuery" class="clear-search-btn" (click)="searchQuery = ''; currentPage = 1">✕</button>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="control-item">
+          <label class="control-label">Sort:</label>
+          <select [(ngModel)]="sortBy" (change)="currentPage = 1" class="toolbar-select">
+            <option value="newest">🕒 Newest Saved First</option>
+            <option value="oldest">⏳ Oldest Saved First</option>
+            <option value="price-low">💵 Price: Low to High</option>
+            <option value="price-high">💰 Price: High to Low</option>
+          </select>
+        </div>
+
+        <div class="control-item">
+          <label class="control-label">Show:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange(pageSize)" class="toolbar-select size-select">
+            <option *ngFor="let opt of pageSizeOptions" [ngValue]="opt">{{ opt }} per page</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-12 glass-card">
+    <div class="spinner-sm mb-3"></div>
+    <p class="text-muted">Loading your saved items from database...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && items.length === 0" class="empty-wishlist-card glass-card text-center py-16">
+    <div class="empty-heart-icon">💖</div>
+    <h2>Your Wishlist is Empty</h2>
+    <p class="text-muted mt-2 max-w-md mx-auto">You haven't saved any products yet. Browse through our catalog of 1,000+ authentic items across 12 categories and tap the heart icon to save what you love!</p>
+    <div class="mt-6 flex-center gap-3">
+      <a routerLink="/products" class="btn btn-primary btn-lg">Explore Catalog Products →</a>
+      <a routerLink="/" class="btn btn-secondary btn-lg">Back to Home</a>
+    </div>
+  </div>
+
+  <!-- No Search Results -->
+  <div *ngIf="!loading && items.length > 0 && filteredItems.length === 0" class="glass-card text-center py-12">
+    <span style="font-size: 2rem;">🔍</span>
+    <h3 class="mt-2">No matching saved products</h3>
+    <p class="text-muted mt-1">No items in your wishlist match "{{ searchQuery }}".</p>
+    <button class="btn btn-sm btn-outline mt-4" (click)="searchQuery = ''; currentPage = 1">Clear Search</button>
+  </div>
+
+  <!-- Wishlist Products Grid -->
+  <div *ngIf="!loading && filteredItems.length > 0" class="grid grid-cols-4 gap-6">
+    <div *ngFor="let item of paginatedItems" class="wishlist-item-card glass-card">
+      <div class="item-img-wrapper" [routerLink]="['/product', item.productId]">
+        <img [src]="item.productImageURL || item.productImage" 
+             [alt]="item.productName"
+             class="item-img"
+             (error)="onImgError($event)" />
+        <span class="sku-pill">#{{ item.productId }}</span>
+        <button type="button" 
+                class="remove-wishlist-btn" 
+                (click)="$event.stopPropagation(); removeItem(item)"
+                title="Remove from wishlist">
+          ✕
+        </button>
+      </div>
+
+      <div class="item-body">
+        <h3 class="item-title" [routerLink]="['/product', item.productId]" [title]="item.productName">
+          {{ item.productName }}
+        </h3>
+
+        <div class="item-price-row flex-between align-center mt-2">
+          <div class="price-stack">
+            <span class="current-price">₹{{ item.price | number:'1.2-2' }}</span>
+            <span class="old-mrp" *ngIf="(item.mrp ?? 0) > item.price">₹{{ item.mrp | number:'1.2-2' }}</span>
+          </div>
+          <span class="stock-tag in-stock">In Stock</span>
+        </div>
+
+        <button class="btn btn-primary w-full mt-4 flex-center gap-2" (click)="moveToCart(item)">
+          <span>🛒</span>
+          <span>Move to Cart</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wishlist Pagination Bar -->
+  <div class="wishlist-pagination-bar flex-between mt-6 glass-card" *ngIf="filteredItems.length > 0">
+    <div class="pagination-summary text-muted text-xs">
+      Showing <strong>{{ ((currentPage - 1) * pageSize) + 1 }}</strong> to <strong>{{ Math.min(currentPage * pageSize, filteredItems.length) }}</strong> of <strong>{{ filteredItems.length }}</strong> saved items
+    </div>
+
+    <div class="pagination-buttons flex-center gap-1" *ngIf="totalPages > 1">
+      <button class="page-nav-btn" [disabled]="currentPage === 1" (click)="onPageChange(currentPage - 1)">
+        ‹ Prev
+      </button>
+
+      <button *ngFor="let p of [].constructor(totalPages); let i = index" 
+              class="page-num-btn" 
+              [class.active]="currentPage === (i + 1)" 
+              (click)="onPageChange(i + 1)">
+        {{ i + 1 }}
+      </button>
+
+      <button class="page-nav-btn" [disabled]="currentPage === totalPages" (click)="onPageChange(currentPage + 1)">
+        Next ›
+      </button>
+    </div>
+  </div>
+
+</div>

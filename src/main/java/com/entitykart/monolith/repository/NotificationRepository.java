@@ -12,6 +12,8 @@ import java.util.List;
 @Repository
 public interface NotificationRepository extends JpaRepository<NotificationEntity, Long> {
     List<NotificationEntity> findByUserId(Long userId);
+    List<NotificationEntity> findByUserIdAndIsReadFalse(Long userId);
+    long countByUserIdAndIsReadFalse(Long userId);
     List<NotificationEntity> findByEmail(String email);
     List<NotificationEntity> findByStatus(NotificationEntity.NotificationStatus status);
     List<NotificationEntity> findByType(NotificationEntity.NotificationType type);

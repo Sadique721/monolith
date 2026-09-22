@@ -53,8 +53,8 @@ twilio:
   phone-number: "+10000000000"
 
 admin:
-  email: admin@entitykart.com
-  password: Sadique@123
+  email: entitykart@gmail.com
+  password: Amin@123
 
 app:
   url: http://localhost:8080

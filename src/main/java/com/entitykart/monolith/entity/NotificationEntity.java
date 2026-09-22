@@ -25,7 +25,7 @@ public class NotificationEntity {
     @Column(nullable = false)
     private String subject;
 
-    @Column(nullable = false, length = 5000)
+    @Column(nullable = false, columnDefinition = "MEDIUMTEXT")
     private String message;
 
     @Enumerated(EnumType.STRING)
@@ -37,6 +37,19 @@ public class NotificationEntity {
     private NotificationStatus status;
 
     private String errorMessage;
+
+    @Column(nullable = false)
+    private Boolean isRead = false;
+
+    private LocalDateTime readAt;
+
+    private Long orderId;
+    private Double amount;
+    private String paymentMethod;
+    private String transactionRef;
+
+    @Column(columnDefinition = "TEXT")
+    private String metadataJson;
 
     private LocalDateTime sentAt;
     private LocalDateTime createdAt;
@@ -54,7 +67,15 @@ public class NotificationEntity {
         RETURN_REJECTED,
         REFUND_PROCESSED,
         WELCOME,
-        PASSWORD_RESET
+        PASSWORD_RESET,
+        SECURITY_ALERT,
+        SMS,
+        EMAIL,
+        IN_APP,
+        WISHLIST,
+        CART,
+        SYSTEM,
+        GENERAL
     }
 
     public enum NotificationStatus {

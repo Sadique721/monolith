@@ -117,4 +117,48 @@ class ReturnServiceTest {
         });
         assertTrue(ex.getMessage().contains("Order does not belong to this customer"));
     }
+
+    @Test
+    @DisplayName("Unit Test: Correctly prorate refund amount when coupon/discount was applied")
+    void testCreateReturnWithProratedCouponRefund() {
+        OrderDTO.OrderItemDTO item1 = new OrderDTO.OrderItemDTO();
+        item1.setProductId(101L);
+        item1.setPrice(1000.00);
+        item1.setQuantity(1);
+
+        OrderDTO.OrderItemDTO item2 = new OrderDTO.OrderItemDTO();
+        item2.setProductId(102L);
+        item2.setPrice(1000.00);
+        item2.setQuantity(1);
+
+        OrderDTO discountedOrder = new OrderDTO();
+        discountedOrder.setOrderId(2L);
+        discountedOrder.setCustomerId(50L);
+        discountedOrder.setOrderStatus("DELIVERED");
+        discountedOrder.setOrderDate(LocalDateTime.now().minusDays(2));
+        discountedOrder.setItems(List.of(item1, item2));
+        discountedOrder.setTotalAmount(1600.00); // 20% discount coupon applied (gross: 2000 -> paid: 1600)
+
+        ReturnRequest req = new ReturnRequest();
+        req.setOrderId(2L);
+        req.setProductId(101L);
+        req.setQuantity(1);
+        req.setReason("Item defective");
+
+        when(orderService.getOrder(2L)).thenReturn(discountedOrder);
+        when(returnRepository.existsByOrderIdAndProductIdAndStatusNot(2L, 101L, ReturnEntity.ReturnStatus.REJECTED)).thenReturn(false);
+        when(returnRepository.save(any(ReturnEntity.class))).thenAnswer(invocation -> {
+            ReturnEntity saved = invocation.getArgument(0);
+            saved.setReturnId(99L);
+            saved.setCreatedAt(LocalDateTime.now());
+            return saved;
+        });
+
+        ReturnResponse response = returnService.createReturn(50L, req);
+
+        assertNotNull(response);
+        assertEquals(99L, response.getReturnId());
+        // Prorated refund should be 1000 * (1600 / 2000) = 800.00
+        assertEquals(800.00, response.getRefundAmount());
+    }
 }

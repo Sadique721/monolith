@@ -8,7 +8,15 @@ import java.util.List;
 
 public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
 
+    List<OrderEntity> findByCustomerId(Long customerId);
+
+    long countByCustomerId(Long customerId);
+
     Page<OrderEntity> findByCustomerIdOrderByOrderDateDesc(Long customerId, Pageable pageable);
+
+    Page<OrderEntity> findByCustomerIdAndOrderStatusNotOrderByOrderDateDesc(Long customerId, OrderEntity.OrderStatus status, Pageable pageable);
+
+    Page<OrderEntity> findAllByOrderByOrderDateDesc(Pageable pageable);
 
     List<OrderEntity> findByOrderStatus(OrderEntity.OrderStatus status);
 }

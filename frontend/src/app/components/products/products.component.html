@@ -1,0 +1,111 @@
+<div class="container section">
+
+  <!-- Toast Alert -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <div class="catalog-header">
+    <div>
+      <h1>Product Catalog</h1>
+      <p class="text-muted">Showing {{ totalElements }} database products</p>
+    </div>
+    <div class="sort-controls">
+      <label>Sort By:</label>
+      <select class="form-control" (change)="onSortChange($event)">
+        <option value="newest">Newest Arrivals</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="catalog-layout">
+
+    <!-- Filters Sidebar -->
+    <aside class="sidebar glass-card">
+      <div class="sidebar-header">
+        <h3>Filter Products</h3>
+        <button class="btn-link" (click)="clearFilters()">Clear All</button>
+      </div>
+
+      <div class="filter-group">
+        <label>Search</label>
+        <input type="text" [(ngModel)]="searchKeyword" (keyup.enter)="fetchProducts()" class="form-control" placeholder="Search title, brand..." />
+      </div>
+
+      <div class="filter-group">
+        <label>Category</label>
+        <ul class="filter-list">
+          <li [class.active]="selectedCategoryId === null" (click)="onCategorySelect(null)">All Categories</li>
+          <li *ngFor="let cat of categories" [class.active]="selectedCategoryId === cat.categoryId" (click)="onCategorySelect(cat.categoryId)">
+            <span>{{ getCategoryMeta(cat.categoryName).icon }}</span> {{ cat.categoryName }}
+          </li>
+        </ul>
+      </div>
+
+      <div class="filter-group" *ngIf="subCategories.length > 0">
+        <label>Subcategory</label>
+        <ul class="filter-list">
+          <li [class.active]="selectedSubCategoryId === null" (click)="onSubCategorySelect(null)">All Subcategories</li>
+          <li *ngFor="let sub of subCategories" [class.active]="selectedSubCategoryId === sub.subCategoryId" (click)="onSubCategorySelect(sub.subCategoryId)">
+            {{ sub.childCategory }}
+          </li>
+        </ul>
+      </div>
+
+      <div class="filter-group">
+        <label>Price Range (₹)</label>
+        <div class="price-inputs">
+          <input type="number" [(ngModel)]="minPrice" placeholder="Min" class="form-control" />
+          <span>-</span>
+          <input type="number" [(ngModel)]="maxPrice" placeholder="Max" class="form-control" />
+        </div>
+        <button class="btn btn-sm btn-secondary w-full mt-2" (click)="fetchProducts()">Apply Price Filter</button>
+      </div>
+    </aside>
+
+    <!-- Product Grid -->
+    <main class="main-catalog">
+      <div *ngIf="loading" class="text-center py-8">Fetching database items...</div>
+
+      <div *ngIf="!loading && products.length === 0" class="empty-catalog glass-card">
+        <h2>No Products Found</h2>
+        <p>No database records match your filter criteria.</p>
+        <button class="btn btn-primary mt-4" (click)="clearFilters()">Reset Filters</button>
+      </div>
+
+      <div class="grid grid-cols-3" *ngIf="!loading && displayProducts.length > 0">
+        <div *ngFor="let product of displayProducts" class="product-card" [routerLink]="['/product', product.productId]">
+          <div class="product-img-wrapper">
+            <img [src]="product.mainImageURL" [alt]="product.productName" (error)="$any($event.target).src='/images/banner_hero_electronics.jpg'" />
+            <button class="wishlist-btn" 
+                    [class.in-wishlist]="wishlistService.isInWishlist(product.productId)"
+                    (click)="toggleWishlist(product, $event)" 
+                    [attr.aria-label]="wishlistService.isInWishlist(product.productId) ? 'Remove from wishlist' : 'Add to wishlist'"
+                    [title]="wishlistService.isInWishlist(product.productId) ? 'Remove from wishlist' : 'Add to wishlist'">
+              <span *ngIf="wishlistService.isInWishlist(product.productId)">❤️</span>
+              <span *ngIf="!wishlistService.isInWishlist(product.productId)">🤍</span>
+            </button>
+          </div>
+          <div class="product-info">
+            <span class="brand-tag">{{ product.brand }}</span>
+            <h3 class="product-title">{{ product.productName }}</h3>
+            <div class="price-row">
+              <span class="price">₹{{ product.price | number:'1.2-2' }}</span>
+              <span class="mrp" *ngIf="product.mrp > product.price">₹{{ product.mrp | number:'1.2-2' }}</span>
+            </div>
+            <button class="btn btn-sm btn-primary w-full mt-2" (click)="addToCart(product, $event)">🛒 Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" *ngIf="totalPages > 1">
+        <button class="btn btn-sm btn-secondary" [disabled]="currentPage === 0" (click)="fetchProducts(currentPage - 1)">Previous</button>
+        <span>Page {{ currentPage + 1 }} of {{ totalPages }}</span>
+        <button class="btn btn-sm btn-secondary" [disabled]="currentPage + 1 >= totalPages" (click)="fetchProducts(currentPage + 1)">Next</button>
+      </div>
+    </main>
+  </div>
+</div>

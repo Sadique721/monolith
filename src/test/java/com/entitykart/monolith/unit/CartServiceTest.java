@@ -89,4 +89,32 @@ class CartServiceTest {
             cartService.addToCart(1L, 10L, -2, 1999.00);
         });
     }
+
+    @Test
+    @DisplayName("Unit Test: Successfully merge guest cart items into customer cart")
+    void testMergeGuestCartSuccess() {
+        when(productService.getProduct(10L)).thenReturn(product);
+        when(cartRepository.findByCustomerIdAndProductId(1L, 10L)).thenReturn(Optional.empty());
+        when(cartRepository.save(any(CartItemEntity.class))).thenAnswer(i -> i.getArgument(0));
+
+        com.entitykart.monolith.dto.GuestCartItemDTO guestItem = new com.entitykart.monolith.dto.GuestCartItemDTO();
+        guestItem.setProductId(10L);
+        guestItem.setQuantity(3);
+
+        assertDoesNotThrow(() -> {
+            cartService.mergeGuestCart(1L, java.util.List.of(guestItem));
+        });
+
+        verify(cartRepository, times(1)).save(any(CartItemEntity.class));
+    }
+
+    @Test
+    @DisplayName("Unit Test: Merge guest cart handles empty list gracefully")
+    void testMergeGuestCartEmptyList() {
+        assertDoesNotThrow(() -> {
+            cartService.mergeGuestCart(1L, java.util.Collections.emptyList());
+            cartService.mergeGuestCart(1L, null);
+        });
+        verify(cartRepository, never()).save(any(CartItemEntity.class));
+    }
 }

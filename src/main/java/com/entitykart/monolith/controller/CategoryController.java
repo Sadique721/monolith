@@ -6,6 +6,7 @@ import com.entitykart.monolith.entity.SubCategoryEntity;
 import com.entitykart.monolith.service.CategoryService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,11 +28,13 @@ public class CategoryController {
         return categoryService.getAllCategories();
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public CategoryEntity createCategory(@RequestBody CategoryEntity category) {
         return categoryService.createCategory(category);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public CategoryEntity updateCategory(@PathVariable Long id, @RequestBody CategoryDTO categoryDTO) {
         return categoryService.updateCategory(id, categoryDTO);
@@ -42,6 +45,7 @@ public class CategoryController {
         return categoryService.getSubCategories(categoryId);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{categoryId}/sub-categories")
     public SubCategoryEntity createSubCategory(
             @PathVariable Long categoryId,
@@ -49,11 +53,22 @@ public class CategoryController {
         return categoryService.createSubCategory(categoryId, subCategory);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{categoryId}/sub-categories/{subId}")
+    public SubCategoryEntity updateSubCategory(
+            @PathVariable Long categoryId,
+            @PathVariable Long subId,
+            @RequestBody SubCategoryEntity subCategory) {
+        return categoryService.updateSubCategory(categoryId, subId, subCategory);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public void deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{categoryId}/sub-categories/{subId}")
     public void deleteSubCategory(@PathVariable Long categoryId, @PathVariable Long subId) {
         categoryService.deleteSubCategory(categoryId, subId);

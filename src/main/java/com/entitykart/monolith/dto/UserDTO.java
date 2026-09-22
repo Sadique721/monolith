@@ -15,7 +15,6 @@ public class UserDTO {
     private String name;
 
     @Email(message = "Email must be valid")
-    @NotBlank(message = "Email is required")
     private String email;
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)

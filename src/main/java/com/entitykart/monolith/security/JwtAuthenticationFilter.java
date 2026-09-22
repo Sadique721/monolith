@@ -98,6 +98,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/api/auth",
             "/api/users/login",
             "/api/users/register",
+            "/api/users/upload-avatar",
             "/api/users/forgot-password",
             "/api/users/reset-password",
             "/api/users/refresh-token",
@@ -117,7 +118,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String ip = getClientIp(request);
-        if ("/api/users/login".equals(path) && "POST".equalsIgnoreCase(method)) {
+        if (("/api/users/login".equals(path) || "/api/auth/login".equals(path)) && "POST".equalsIgnoreCase(method)) {
             TokenBucket bucket = loginRateLimiters.computeIfAbsent(ip, k -> new TokenBucket(10.0, 10.0));
             if (!bucket.tryConsume()) {
                 response.setStatus(429);
@@ -125,7 +126,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 response.getWriter().write("{\"error\": \"Too many login attempts. Please try again later.\"}");
                 return;
             }
-        } else if ("/api/payments".equals(path) && "POST".equalsIgnoreCase(method)) {
+        } else if (path.startsWith("/api/payments") && "POST".equalsIgnoreCase(method)) {
             TokenBucket bucket = paymentRateLimiters.computeIfAbsent(ip, k -> new TokenBucket(5.0, 5.0));
             if (!bucket.tryConsume()) {
                 response.setStatus(429);
@@ -161,9 +162,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         boolean isPublic = PUBLIC_ENDPOINTS.stream().anyMatch(path::startsWith);
-        if (path.startsWith("/api/reviews")    && method.equalsIgnoreCase("GET")) isPublic = true;
-        if (path.startsWith("/api/products")   && method.equalsIgnoreCase("GET")) isPublic = true;
-        if (path.startsWith("/api/categories") && method.equalsIgnoreCase("GET")) isPublic = true;
+        if (path.startsWith("/api/reviews")       && method.equalsIgnoreCase("GET")) isPublic = true;
+        if (path.startsWith("/api/products")      && method.equalsIgnoreCase("GET")) isPublic = true;
+        if (path.startsWith("/api/categories")    && method.equalsIgnoreCase("GET")) isPublic = true;
+        if (path.startsWith("/api/subcategories") && method.equalsIgnoreCase("GET")) isPublic = true;
+        if (path.startsWith("/api/pincodes")      && method.equalsIgnoreCase("GET")) isPublic = true;
 
         String token = null;
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
@@ -245,6 +248,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     wrappedRequest.addHeader("X-Customer-Id", String.valueOf(userId));
                     wrappedRequest.addHeader("X-User-Email", email);
                     wrappedRequest.addHeader("X-User-Role", role);
+
+                    String effectiveRole = (role != null && !role.isBlank()) ? role.toUpperCase() : "USER";
+                    if (!effectiveRole.startsWith("ROLE_")) {
+                        effectiveRole = "ROLE_" + effectiveRole;
+                    }
+                    List<org.springframework.security.core.GrantedAuthority> authorities =
+                            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(effectiveRole));
+                    org.springframework.security.authentication.UsernamePasswordAuthenticationToken authToken =
+                            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(email, null, authorities);
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(authToken);
 
                     // §4.1 Critical security path added for /api/payments/all
                     if ((path.contains("/api/admin/")

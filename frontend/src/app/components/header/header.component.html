@@ -1,0 +1,697 @@
+<header class="header">
+  <div class="top-bar">
+    <div class="container top-bar-content">
+      <span>🚀 Express Shipping Across India | Free Returns Within 7 Days</span>
+      <div class="top-bar-links">
+        <a routerLink="/orders" *ngIf="authService.isLoggedIn()">Track Order</a>
+        <a routerLink="/admin" *ngIf="authService.isAdmin()" class="admin-badge">⚡ Admin Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar container">
+    <a routerLink="/" class="logo">
+      <img src="/images/logo.jpg" alt="EntityKart" class="logo-img" />
+      <span><span class="logo-accent">Entity</span>Kart</span>
+    </a>
+
+    <div class="search-bar">
+      <input type="text" [(ngModel)]="searchQuery" (keyup.enter)="onSearch()" placeholder="Search products, brands, categories..." />
+      <button (click)="onSearch()" class="search-btn">🔍</button>
+    </div>
+
+    <div class="nav-actions" [class.open]="mobileMenuOpen">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" (click)="mobileMenuOpen = false" class="hide-mobile">Home</a>
+      <a routerLink="/products" routerLinkActive="active" (click)="mobileMenuOpen = false" class="hide-mobile">Catalog</a>
+
+      <ng-container *ngIf="authService.isLoggedIn(); else guestNav">
+        <a routerLink="/wishlist" class="icon-link hide-mobile" (click)="onWishlistClick()">
+          ❤️ Wishlist <span *ngIf="wishlistService.hasUnreadNotification()" class="nav-count nav-count-unread">NEW</span>
+        </a>
+        <a routerLink="/cart" class="icon-link hide-mobile" (click)="mobileMenuOpen = false">
+          🛒 Cart
+        </a>
+        <a routerLink="/orders" class="hide-mobile" (click)="mobileMenuOpen = false">My Orders</a>
+        <a routerLink="/returns" class="hide-mobile" (click)="mobileMenuOpen = false">Returns</a>
+
+        <!-- 🔔 Notification Bell (Desktop) -->
+        <div class="notif-bell-container hide-mobile" *ngIf="authService.isLoggedIn()">
+          <button class="notif-bell-btn" (click)="toggleNotifPanel($event)" [class.has-unread]="notificationService.unreadCount() > 0" aria-label="Notifications" title="Notifications">
+            🔔
+            <span class="notif-badge" *ngIf="notificationService.unreadCount() > 0">{{ notificationService.unreadCount() }}</span>
+          </button>
+        </div>
+
+
+
+        <!-- User Profile Dropdown Pill (Desktop Pill / Mobile Clean Menu) -->
+        <div class="user-dropdown-container">
+          <button class="user-pill-btn hide-mobile" (click)="toggleUserMenu($event)" [class.active]="userMenuOpen" aria-label="User account menu">
+            <div class="avatar-circle">
+              <img *ngIf="authService.currentUser()?.profilePicURL && !avatarLoadFailed" [src]="authService.currentUser()?.profilePicURL" alt="Profile" class="avatar-img" (error)="onAvatarError()" />
+              <span *ngIf="!authService.currentUser()?.profilePicURL || avatarLoadFailed">{{ getUserInitials() }}</span>
+            </div>
+            <div class="user-meta hide-mobile">
+              <span class="user-name">{{ authService.currentUser()?.name }}</span>
+              <span class="user-role-badge" *ngIf="authService.isAdmin()">ADMIN</span>
+              <span class="user-role-badge badge-customer" *ngIf="!authService.isAdmin()">MEMBER</span>
+            </div>
+            <span class="dropdown-chevron" [class.rotated]="userMenuOpen">▾</span>
+          </button>
+
+          <!-- Dropdown Menu (Clean Profile Menu Card) -->
+          <div class="user-dropdown-menu" *ngIf="userMenuOpen || mobileMenuOpen" (click)="$event.stopPropagation()">
+            <div class="dropdown-user-header">
+              <div class="dropdown-avatar">
+                <img *ngIf="authService.currentUser()?.profilePicURL && !avatarLoadFailed" [src]="authService.currentUser()?.profilePicURL" alt="Profile" class="dropdown-avatar-img" (error)="onAvatarError()" />
+                <span *ngIf="!authService.currentUser()?.profilePicURL || avatarLoadFailed">{{ getUserInitials() }}</span>
+              </div>
+              <div class="dropdown-user-details">
+                <strong>{{ authService.currentUser()?.name }}</strong>
+                <small>{{ authService.currentUser()?.email }}</small>
+                <span class="role-tag" *ngIf="authService.isAdmin()">⚡ Super Admin</span>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <a routerLink="/profile" [queryParams]="{tab: 'profile'}" (click)="closeUserMenu(); mobileMenuOpen = false" class="dropdown-item">
+              <span class="item-icon">👤</span> Edit Profile
+            </a>
+            <a routerLink="/profile" [queryParams]="{tab: 'addresses'}" (click)="closeUserMenu(); mobileMenuOpen = false" class="dropdown-item">
+              <span class="item-icon">📍</span> My Addresses
+            </a>
+            <a routerLink="/orders" (click)="closeUserMenu(); mobileMenuOpen = false" class="dropdown-item">
+              <span class="item-icon">📦</span> My Orders
+            </a>
+            <a routerLink="/returns" (click)="closeUserMenu(); mobileMenuOpen = false" class="dropdown-item">
+              <span class="item-icon">🔄</span> Returns & Refunds
+            </a>
+            <a routerLink="/wishlist" (click)="closeUserMenu(); mobileMenuOpen = false" class="dropdown-item">
+              <span class="item-icon">❤️</span> My Wishlist
+            </a>
+            <a routerLink="/profile" [queryParams]="{tab: 'security'}" (click)="closeUserMenu(); mobileMenuOpen = false" class="dropdown-item">
+              <span class="item-icon">🛡️</span> Security & Password
+            </a>
+            <ng-container *ngIf="authService.isAdmin()">
+              <div class="dropdown-divider"></div>
+              <a routerLink="/admin" (click)="closeUserMenu(); mobileMenuOpen = false" class="dropdown-item admin-item">
+                <span class="item-icon">⚡</span> Admin Dashboard
+              </a>
+            </ng-container>
+            <div class="dropdown-divider"></div>
+            <button (click)="logout()" class="dropdown-item logout-item">
+              <span class="item-icon">🚪</span> Logout
+            </button>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-template #guestNav>
+        <a routerLink="/cart" class="icon-link hide-mobile" (click)="mobileMenuOpen = false">
+          🛒 Cart <span class="nav-count" *ngIf="cartService.itemCount() > 0">{{ cartService.itemCount() }}</span>
+        </a>
+        <div class="guest-mobile-card hide-desktop">
+          <div class="guest-mobile-title">Welcome to EntityKart</div>
+          <p class="guest-mobile-sub">Sign in to track orders, manage wishlist, and view your profile.</p>
+          <div class="guest-mobile-actions">
+            <a routerLink="/login" class="btn btn-sm btn-primary" (click)="mobileMenuOpen = false">Sign In</a>
+            <a routerLink="/register" class="btn btn-sm btn-secondary" (click)="mobileMenuOpen = false">Register</a>
+          </div>
+        </div>
+        <a routerLink="/login" class="btn btn-sm btn-secondary hide-mobile" (click)="mobileMenuOpen = false">Sign In</a>
+        <a routerLink="/register" class="btn btn-sm btn-primary hide-mobile" (click)="mobileMenuOpen = false">Register</a>
+      </ng-template>
+    </div>
+
+    <!-- Mobile Navigation Tools (Bell Icon + Hamburger Menu) -->
+    <div class="mobile-nav-tools">
+      <div class="notif-bell-container mobile-bell-header" *ngIf="authService.isLoggedIn()">
+        <button class="notif-bell-btn" (click)="toggleNotifPanel($event)" [class.has-unread]="notificationService.unreadCount() > 0" aria-label="Notifications" title="Notifications">
+          🔔
+          <span class="notif-badge" *ngIf="notificationService.unreadCount() > 0">{{ notificationService.unreadCount() }}</span>
+        </button>
+      </div>
+
+      <button class="mobile-toggle" (click)="toggleMobileMenu()" aria-label="Toggle mobile menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 🔔 Universal Notification Dropdown Panel (Desktop & Mobile) -->
+  <div class="notif-backdrop" *ngIf="notifPanelOpen" (click)="closeNotifPanel($event)"></div>
+  <div class="notif-panel" *ngIf="notifPanelOpen" (click)="$event.stopPropagation()">
+    <div class="notif-panel-header">
+      <div class="flex-center gap-2">
+        <span>🔔 Notifications</span>
+        <span class="notif-panel-count" *ngIf="notificationService.unreadCount() > 0">
+          {{ notificationService.unreadCount() }}
+        </span>
+      </div>
+      <div class="notif-header-actions">
+        <button class="btn-text-mark-read" 
+                *ngIf="notificationService.unreadCount() > 0" 
+                (click)="notificationService.markAllRead()"
+                title="Mark all as read">
+          ✓ Mark all read
+        </button>
+        <button class="notif-close-btn" (click)="closeNotifPanel($event)" aria-label="Close notification panel">✕</button>
+      </div>
+    </div>
+
+    <div class="notif-list" *ngIf="notificationService.notifications().length === 0">
+      <div class="notif-empty">
+        <span>🎉</span>
+        <p>You're all caught up!</p>
+        <small>Real-time delivery, security, and order updates will appear here.</small>
+      </div>
+    </div>
+
+    <div class="notif-list" *ngIf="notificationService.notifications().length > 0">
+      <div *ngFor="let n of visibleNotifications" 
+           class="notif-item" 
+           [class.unread]="!n.isRead"
+           (click)="onNotificationClick(n)">
+        <div class="notif-icon">{{ getNotifIcon(n.notificationType) }}</div>
+        <div class="notif-body">
+          <div class="notif-title">{{ n.title }}</div>
+          <div class="notif-msg">{{ n.message }}</div>
+          <div class="notif-footer-row">
+            <span class="notif-type-tag">{{ n.notificationType }}</span>
+            <span class="notif-time">{{ n.createdAt | date:'MMM d, h:mm a' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notif-panel-footer" *ngIf="notificationService.notifications().length > 0">
+      <button class="footer-history-toggle" 
+              *ngIf="notificationService.notifications().length > 10" 
+              (click)="toggleAllNotifs($event)">
+        {{ showAllNotifs ? '▲ Show Recent (10)' : '📜 View All (' + notificationService.notifications().length + ' History)' }}
+      </button>
+      <button class="footer-history-orders" (click)="goToOrderHistory($event)">
+        📦 View Order History →
+      </button>
+    </div>
+  </div>
+
+</header>
+
+<!-- 📱 Dedicated Mobile Bottom Navigation Bar (Thumb Ergonomics) -->
+<nav class="mobile-bottom-bar" *ngIf="!selectedNotifForModal" aria-label="Mobile Navigation">
+  <!-- Admin Bottom Navigation (Active when on /admin) -->
+  <ng-container *ngIf="isAdminRoute(); else consumerBottomBar">
+    <div class="admin-bottom-nav-scroll">
+      <a (click)="onAdminTabClick('stats', $event)" 
+         [class.active]="currentAdminTab() === 'stats'" 
+         class="bottom-nav-item">
+        <span class="bottom-nav-icon">📊</span>
+        <span class="bottom-nav-label">Dashboard</span>
+      </a>
+      <a (click)="onAdminTabClick('products', $event)" 
+         [class.active]="currentAdminTab() === 'products'" 
+         class="bottom-nav-item">
+        <span class="bottom-nav-icon">📦</span>
+        <span class="bottom-nav-label">Products</span>
+      </a>
+      <a (click)="onAdminTabClick('orders', $event)" 
+         [class.active]="currentAdminTab() === 'orders'" 
+         class="bottom-nav-item">
+        <span class="bottom-nav-icon">🛍️</span>
+        <span class="bottom-nav-label">Orders</span>
+      </a>
+      <a (click)="onAdminTabClick('categories', $event)" 
+         [class.active]="currentAdminTab() === 'categories'" 
+         class="bottom-nav-item">
+        <span class="bottom-nav-icon">🏷️</span>
+        <span class="bottom-nav-label">Categories</span>
+      </a>
+      <a (click)="onAdminTabClick('returns', $event)" 
+         [class.active]="currentAdminTab() === 'returns'" 
+         class="bottom-nav-item">
+        <span class="bottom-nav-icon">🔄</span>
+        <span class="bottom-nav-label">Returns</span>
+      </a>
+      <a (click)="onAdminTabClick('users', $event)" 
+         [class.active]="currentAdminTab() === 'users'" 
+         class="bottom-nav-item">
+        <span class="bottom-nav-icon">👥</span>
+        <span class="bottom-nav-label">Users</span>
+      </a>
+      <a (click)="onAdminTabClick('reviews', $event)" 
+         [class.active]="currentAdminTab() === 'reviews'" 
+         class="bottom-nav-item">
+        <span class="bottom-nav-icon">⭐</span>
+        <span class="bottom-nav-label">Reviews</span>
+      </a>
+      <a (click)="onExitStore($event)" class="bottom-nav-item bottom-nav-exit" title="Exit to Store">
+        <span class="bottom-nav-icon">🏪</span>
+        <span class="bottom-nav-label">Store</span>
+      </a>
+    </div>
+  </ng-container>
+
+  <!-- Consumer Bottom Navigation (Default) -->
+  <ng-template #consumerBottomBar>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="bottom-nav-item">
+      <span class="bottom-nav-icon">🏠</span>
+      <span class="bottom-nav-label">Home</span>
+    </a>
+    <a routerLink="/products" routerLinkActive="active" class="bottom-nav-item">
+      <span class="bottom-nav-icon">🛍️</span>
+      <span class="bottom-nav-label">Catalog</span>
+    </a>
+    <a routerLink="/cart" routerLinkActive="active" class="bottom-nav-item bottom-nav-cart">
+      <div class="cart-icon-wrapper">
+        <span class="bottom-nav-icon">🛒</span>
+        <span class="bottom-nav-badge" *ngIf="cartService.itemCount() > 0">{{ cartService.itemCount() }}</span>
+      </div>
+      <span class="bottom-nav-label">Cart</span>
+    </a>
+    <a routerLink="/wishlist" routerLinkActive="active" class="bottom-nav-item">
+      <span class="bottom-nav-icon">❤️</span>
+      <span class="bottom-nav-label">Wishlist</span>
+    </a>
+    <a [routerLink]="authService.isLoggedIn() ? '/profile' : '/login'" routerLinkActive="active" class="bottom-nav-item">
+      <span class="bottom-nav-icon">
+        <img *ngIf="authService.currentUser()?.profilePicURL && !avatarLoadFailed" 
+             [src]="authService.currentUser()?.profilePicURL" 
+             alt="Profile" 
+             class="bottom-nav-avatar" 
+             (error)="onAvatarError()" />
+        <span *ngIf="!authService.currentUser()?.profilePicURL || avatarLoadFailed">👤</span>
+      </span>
+      <span class="bottom-nav-label">{{ authService.isLoggedIn() ? 'Profile' : 'Sign In' }}</span>
+    </a>
+  </ng-template>
+</nav>
+
+<!-- ========================================================= -->
+  <!-- UNIVERSAL NOTIFICATION DETAILS POP-UP MODAL               -->
+  <!-- ========================================================= -->
+  <div class="notif-modal-backdrop" *ngIf="selectedNotifForModal" (click)="closeNotifModal($event)">
+    <div class="notif-modal-card" [ngClass]="getModalThemeClass(selectedNotifForModal.notificationType)" (click)="$event.stopPropagation()">
+      <!-- Top Holographic Glow Line -->
+      <div class="modal-glow-line"></div>
+
+      <!-- Modal Header -->
+      <div class="modal-card-header">
+        <div class="modal-header-left">
+          <div class="modal-icon-badge">
+            {{ getNotifIcon(selectedNotifForModal.notificationType) }}
+          </div>
+          <div class="modal-header-text">
+            <div class="modal-kicker-row">
+              <span class="modal-kicker-tag">{{ getModalCategory(selectedNotifForModal.notificationType) }}</span>
+              <span class="modal-type-badge">{{ selectedNotifForModal.notificationType }}</span>
+              <span class="modal-read-status" [class.unread]="!selectedNotifForModal.isRead">
+                {{ selectedNotifForModal.isRead ? '● Read' : '● New' }}
+              </span>
+            </div>
+            <h3 class="modal-title">{{ selectedNotifForModal.title }}</h3>
+            <span class="modal-timestamp">🕒 {{ selectedNotifForModal.createdAt | date:'EEEE, MMM d, y, h:mm:ss a' }}</span>
+          </div>
+        </div>
+        <button class="modal-close-btn" (click)="closeNotifModal($event)" aria-label="Close modal">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-card-body">
+        <!-- Status Alert Banner (Tailored for EVERY Notification Type) -->
+        <div class="notif-alert-banner alert-failed" *ngIf="selectedNotifForModal.notificationType === 'PAYMENT_FAILED'">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-content">
+            <strong>Payment Incomplete / Attention Required</strong>
+            <p>{{ selectedNotifForModal.failureReason || 'Your transaction could not be settled. Don\'t worry! Your cart and order items are reserved for 60 minutes.' }}</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-success" *ngIf="selectedNotifForModal.notificationType === 'PAYMENT_SUCCESS'">
+          <div class="alert-icon">💳</div>
+          <div class="alert-content">
+            <strong>Payment Verified & Settled</strong>
+            <p>100% 256-Bit SSL Encrypted transaction verified. Official tax invoice generated.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-order" *ngIf="selectedNotifForModal.notificationType.includes('ORDER')">
+          <div class="alert-icon">📦</div>
+          <div class="alert-content">
+            <strong>Order Status: {{ selectedNotifForModal.notificationType.replace('ORDER_', '') }}</strong>
+            <p>EntityKart Express fulfillment & warehouse logistics active.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-security" *ngIf="selectedNotifForModal.notificationType === 'PASSWORD_RESET' || selectedNotifForModal.notificationType === 'SECURITY_ALERT'">
+          <div class="alert-icon">🛡️</div>
+          <div class="alert-content">
+            <strong>Account Security Advisory</strong>
+            <p>Security activity logged. Protected by 256-Bit SSL encryption & active session guard.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-return" *ngIf="selectedNotifForModal.notificationType.includes('RETURN') || selectedNotifForModal.notificationType.includes('REFUND')">
+          <div class="alert-icon">🔄</div>
+          <div class="alert-content">
+            <strong>Reverse Logistics & Refund Status</strong>
+            <p>Return inspection and reverse logistics tracking in progress.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-welcome" *ngIf="selectedNotifForModal.notificationType === 'WELCOME'">
+          <div class="alert-icon">🌟</div>
+          <div class="alert-content">
+            <strong>VIP Elite Membership Active</strong>
+            <p>Welcome to EntityKart VIP Elite! Priority shipping and exclusive member perks unlocked.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-cart" *ngIf="selectedNotifForModal.notificationType === 'CART'">
+          <div class="alert-icon">🛒</div>
+          <div class="alert-content">
+            <strong>Cart Reminder — Items Waiting</strong>
+            <p>You have items in your cart. Complete your purchase to lock in pricing and availability.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-wishlist" *ngIf="selectedNotifForModal.notificationType === 'WISHLIST'">
+          <div class="alert-icon">❤️</div>
+          <div class="alert-content">
+            <strong>Wishlist Update / Price Alert</strong>
+            <p>Your wishlist has an update — price drop, back-in-stock, or new recommendation.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-message" *ngIf="selectedNotifForModal.notificationType === 'IN_APP' || selectedNotifForModal.notificationType === 'SMS' || selectedNotifForModal.notificationType === 'EMAIL'">
+          <div class="alert-icon">📲</div>
+          <div class="alert-content">
+            <strong>Official EntityKart Message</strong>
+            <p>This is an official communication dispatched via EntityKart secure relay.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-system" *ngIf="selectedNotifForModal.notificationType === 'SYSTEM' || selectedNotifForModal.notificationType === 'GENERAL'">
+          <div class="alert-icon">⚙️</div>
+          <div class="alert-content">
+            <strong>System / Platform Notice</strong>
+            <p>An official system update or platform notice has been issued for your account.</p>
+          </div>
+        </div>
+
+        <div class="notif-alert-banner alert-default" *ngIf="!hasSpecificBanner(selectedNotifForModal.notificationType)">
+          <div class="alert-icon">🔔</div>
+          <div class="alert-content">
+            <strong>EntityKart Priority Notification</strong>
+            <p>Account notice & update delivered directly to your feed.</p>
+          </div>
+        </div>
+
+        <!-- Universal Metadata Cards Grid (Active for ALL notification types - High Visibility) -->
+        <div class="modal-meta-grid">
+          <div class="meta-card">
+            <span class="meta-label">Customer ID</span>
+            <span class="meta-value highlight">#CUST-{{ selectedNotifForModal.userId }}</span>
+          </div>
+
+          <div class="meta-card" *ngIf="selectedNotifForModal.customerName || authService.currentUser()?.name">
+            <span class="meta-label">Account Holder</span>
+            <span class="meta-value">{{ selectedNotifForModal.customerName || authService.currentUser()?.name }}</span>
+          </div>
+
+          <div class="meta-card" *ngIf="selectedNotifForModal.customerEmail || authService.currentUser()?.email">
+            <span class="meta-label">Registered Email</span>
+            <span class="meta-value" style="font-size: 0.8rem;">{{ selectedNotifForModal.customerEmail || authService.currentUser()?.email }}</span>
+          </div>
+
+          <div class="meta-card" *ngIf="selectedNotifForModal.orderId">
+            <span class="meta-label">Order Reference</span>
+            <span class="meta-value highlight">#EK-{{ selectedNotifForModal.orderId }}</span>
+          </div>
+
+          <div class="meta-card" *ngIf="selectedNotifForModal.amount">
+            <span class="meta-label">Total Amount</span>
+            <span class="meta-value amount">₹{{ selectedNotifForModal.amount | number:'1.2-2' }}</span>
+          </div>
+
+          <div class="meta-card" *ngIf="selectedNotifForModal.paymentMode">
+            <span class="meta-label">Payment Method</span>
+            <span class="meta-value">{{ selectedNotifForModal.paymentMode }}</span>
+          </div>
+
+          <div class="meta-card" *ngIf="selectedNotifForModal.paymentStatus">
+            <span class="meta-label">Payment Status</span>
+            <span class="meta-value status-pill" [ngClass]="'status-' + selectedNotifForModal.paymentStatus.toLowerCase()">
+              {{ selectedNotifForModal.paymentStatus }}
+            </span>
+          </div>
+
+          <div class="meta-card" *ngIf="selectedNotifForModal.transactionRef">
+            <span class="meta-label">Transaction Ref</span>
+            <span class="meta-value ref">{{ selectedNotifForModal.transactionRef }}</span>
+          </div>
+        </div>
+
+        <!-- Ordered Items Section (With Real Product Images) -->
+        <div class="modal-items-section" *ngIf="selectedNotifForModal.items && selectedNotifForModal.items.length > 0">
+          <h4 class="section-title">📦 Package Items ({{ selectedNotifForModal.items.length }})</h4>
+          <div class="items-list">
+            <div class="item-card-wrapper" *ngFor="let item of selectedNotifForModal.items; let idx = index">
+              <div class="item-package-badge">
+                🛍️ Package Item {{ idx + 1 }} of {{ selectedNotifForModal.items.length }}
+              </div>
+              <div class="item-row">
+                <img [src]="item.imageUrl || 'https://res.cloudinary.com/dcnoffp8x/image/upload/v1789141969/entitykart_product_aurora_headphones.jpg'" 
+                     alt="{{ item.productName }}" class="item-thumb" />
+                <div class="item-details">
+                  <span class="item-name">{{ item.productName }}</span>
+                  <div class="item-sub">
+                    <span class="item-brand" *ngIf="item.brand">{{ item.brand }}</span>
+                    <span class="item-qty">Quantity: {{ item.quantity }} Unit(s)</span>
+                    <span class="item-price">Price: ₹{{ item.price | number:'1.2-2' }} each</span>
+                  </div>
+                  <div class="item-warranty-badge">
+                    🛡️ 1-Year Comprehensive Manufacturer Warranty
+                  </div>
+                </div>
+                <div class="item-subtotal">
+                  ₹{{ (item.subtotal || (item.price * item.quantity)) | number:'1.2-2' }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official Order Specifications & Tax Breakdown Card (Image 1 & 2 Exact Match) -->
+        <div class="order-specs-dossier-card" *ngIf="selectedNotifForModal.notificationType?.includes('ORDER') || selectedNotifForModal.orderId">
+          <div class="dossier-header-bar">
+            <div class="dossier-header-title">
+              <span class="dossier-clip-icon">📋</span>
+              <strong>ORDER SPECIFICATIONS & TAX BREAKDOWN</strong>
+            </div>
+            <span class="dossier-ref-tag">#{{ selectedNotifForModal.orderId }}</span>
+          </div>
+
+          <div class="dossier-specs-body">
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Customer ID:</span>
+              <span class="spec-val highlight">#CUST-{{ selectedNotifForModal.userId || 1 }}</span>
+            </div>
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Customer Name:</span>
+              <span class="spec-val bold">{{ selectedNotifForModal.customerName || authService.currentUser()?.name || 'MD SADIQUE AMIN' }}</span>
+            </div>
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Order Reference:</span>
+              <span class="spec-val bold">#{{ selectedNotifForModal.orderId }}</span>
+            </div>
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Order Date:</span>
+              <span class="spec-val">{{ selectedNotifForModal.createdAt | date:'dd MMM yyyy, hh:mm a' }} IST</span>
+            </div>
+
+            <!-- Single Item or Package Items list -->
+            <ng-container *ngIf="selectedNotifForModal.items && selectedNotifForModal.items.length > 0">
+              <div class="spec-entry-line" *ngFor="let it of selectedNotifForModal.items; let i = index">
+                <span class="spec-dot">•</span>
+                <span class="spec-label" *ngIf="selectedNotifForModal.items.length > 1">Package Item {{ i + 1 }} of {{ selectedNotifForModal.items.length }}:</span>
+                <span class="spec-label" *ngIf="selectedNotifForModal.items.length <= 1">Item:</span>
+                <span class="spec-val bold">{{ it.productName }} ({{ it.quantity }} Unit(s))</span>
+              </div>
+            </ng-container>
+            <div class="spec-entry-line" *ngIf="!selectedNotifForModal.items || selectedNotifForModal.items.length === 0">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Item:</span>
+              <span class="spec-val bold">EntityKart Selected Item</span>
+            </div>
+
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Warranty:</span>
+              <span class="spec-val">1-Year Comprehensive Manufacturer Warranty</span>
+            </div>
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Payment Mode:</span>
+              <span class="spec-val">{{ selectedNotifForModal.paymentMode || 'Razorpay Secure Gateway (UPI/Cards)' }}</span>
+            </div>
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Payment Status:</span>
+              <span class="spec-val status-verified">● {{ selectedNotifForModal.paymentStatus || 'PAID & VERIFIED' }}</span>
+            </div>
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">Item Total:</span>
+              <span class="spec-val">₹{{ getItemBaseTotal(selectedNotifForModal.amount) | number:'1.2-2' }}</span>
+            </div>
+            <div class="spec-entry-line">
+              <span class="spec-dot">•</span>
+              <span class="spec-label">IGST (18%):</span>
+              <span class="spec-val">₹{{ getIgst(selectedNotifForModal.amount) | number:'1.2-2' }}</span>
+            </div>
+            <div class="spec-entry-line highlight-payable">
+              <span class="spec-dot">•</span>
+              <span class="spec-label bold">Net Payable:</span>
+              <span class="spec-val bold amount-large">₹{{ (selectedNotifForModal.amount || 0) | number:'1.2-2' }}</span>
+            </div>
+          </div>
+
+          <!-- Delivery Address -->
+          <div class="dossier-address-block">
+            <div class="addr-title">📍 Delivery Address:</div>
+            <div class="addr-content">{{ selectedNotifForModal.deliveryAddress || 'MD SADIQUE AMIN, MG Road, Tech Park, Patna, Bihar - 800001' }}</div>
+          </div>
+
+          <!-- User requirement: "Invoice Download link isko ek hi bar karna hai. wo bhi last me ok." -->
+          <div class="dossier-actions-bottom">
+            <div class="dossier-action-link invoice-link">
+              <span class="action-icon">📄</span>
+              <div class="action-text">
+                <span class="action-title">Download GST Tax Invoice:</span>
+                <a href="https://entitykart.com/invoices/INV-{{ selectedNotifForModal.orderId }}.pdf" target="_blank" class="live-link" (click)="$event.stopPropagation()">
+                  https://entitykart.com/invoices/INV-{{ selectedNotifForModal.orderId }}.pdf
+                </a>
+              </div>
+            </div>
+
+            <div class="dossier-action-link track-link">
+              <span class="action-icon">📍</span>
+              <div class="action-text">
+                <span class="action-title">Track Order Live:</span>
+                <a (click)="handleNotifAction('/orders')" class="live-link clickable">
+                  https://entitykart.com/orders/{{ selectedNotifForModal.orderId }}
+                </a>
+              </div>
+            </div>
+
+            <div class="dossier-closing-note">
+              ✨ Thank you for choosing 🛍️ Entitykart!
+            </div>
+          </div>
+        </div>
+
+        <!-- Non-Order Delivery Address Section (for any other type that provides address) -->
+        <div class="modal-address-section" *ngIf="selectedNotifForModal.deliveryAddress && !selectedNotifForModal.notificationType?.includes('ORDER') && !selectedNotifForModal.orderId">
+          <h4 class="section-title">📍 Shipping Destination</h4>
+          <div class="address-box">
+            <span>{{ selectedNotifForModal.deliveryAddress }}</span>
+          </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- NUMBERED & POINTS-WISE STRUCTURED DETAILS (100% FULL DOSSIER)     -->
+        <!-- ================================================================= -->
+        <div class="notif-structured-container">
+          <div class="structured-bar-header">
+            <div class="bar-title">
+              <span class="bar-icon">📋</span>
+              <strong>OFFICIAL SPECIFICATIONS & NUMBERED DOSSIER</strong>
+            </div>
+            <span class="bar-count-badge">{{ getNumberedPoints(selectedNotifForModal).length }} Verified Points</span>
+          </div>
+
+          <div class="structured-cards-list">
+            <div class="point-card-row" *ngFor="let pt of getNumberedPoints(selectedNotifForModal)">
+              <!-- Number Badge Column -->
+              <div class="point-num-column">
+                <div class="point-num-badge">{{ pt.index < 10 ? '0' + pt.index : pt.index }}</div>
+              </div>
+
+              <!-- Content Column -->
+              <div class="point-content-column">
+                <div class="point-header-row">
+                  <span class="point-title">
+                    <span class="point-icon" *ngIf="pt.icon">{{ pt.icon }}</span>
+                    {{ pt.title }}
+                  </span>
+                  <span class="point-tag-pill" *ngIf="pt.tag">{{ pt.tag }}</span>
+                </div>
+
+                <ul class="point-bullets-list">
+                  <li class="bullet-item" *ngFor="let bullet of pt.bullets">
+                    <span class="bullet-glow-dot"></span>
+                    <div class="bullet-text-content">
+                      <ng-container *ngIf="formatBulletKey(bullet) as key">
+                        <strong class="bullet-key">{{ key }}</strong>
+                        <span class="bullet-val"> {{ formatBulletVal(bullet) }}</span>
+                      </ng-container>
+                      <ng-container *ngIf="!formatBulletKey(bullet)">
+                        <span class="bullet-val">{{ bullet }}</span>
+                      </ng-container>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer Action Row -->
+      <div class="modal-card-footer">
+        <!-- Close Button Always Available -->
+        <button class="btn btn-secondary btn-modal-close" (click)="closeNotifModal($event)">
+          Close
+        </button>
+
+        <!-- Payment Failed: Retry Payment / Checkout -->
+        <button class="btn btn-primary btn-retry-pay" 
+                *ngIf="selectedNotifForModal.notificationType === 'PAYMENT_FAILED'"
+                (click)="handleNotifAction('/checkout')">
+          🔄 Retry Payment / Go to Checkout →
+        </button>
+
+        <!-- Order Notifications: User requested: "order ka conecpt waise hi rakhna bas usko pop up page ke last me see more me dal kar rakhna" -->
+        <button class="btn btn-primary btn-see-more-order"
+                *ngIf="selectedNotifForModal.notificationType.includes('ORDER') || selectedNotifForModal.orderId"
+                (click)="handleNotifAction('/orders')">
+          📦 See More / View Complete Order Tracking →
+        </button>
+
+        <!-- Security / Profile Action -->
+        <button class="btn btn-primary btn-security-act"
+                *ngIf="selectedNotifForModal.notificationType === 'PASSWORD_RESET' || selectedNotifForModal.notificationType === 'SECURITY_ALERT'"
+                (click)="handleNotifAction('/profile')">
+          🛡️ Manage Security in Profile →
+        </button>
+
+        <!-- Returns Action -->
+        <button class="btn btn-primary btn-returns-act"
+                *ngIf="selectedNotifForModal.notificationType.includes('RETURN') || selectedNotifForModal.notificationType.includes('REFUND')"
+                (click)="handleNotifAction('/returns')">
+          🔄 View Returns & Refunds →
+        </button>
+
+        <!-- Welcome / Shop Action -->
+        <button class="btn btn-primary btn-see-more-order"
+                *ngIf="selectedNotifForModal.notificationType === 'WELCOME' || selectedNotifForModal.notificationType.includes('PROMO')"
+                (click)="handleNotifAction('/products')">
+          🛍️ Explore Trending Products →
+        </button>
+      </div>
+    </div>
+  </div>

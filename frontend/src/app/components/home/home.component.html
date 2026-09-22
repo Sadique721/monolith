@@ -1,0 +1,124 @@
+<div class="home-page">
+
+  <!-- Toast Notification -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <!-- Hero Carousel Banner -->
+  <section class="hero-section">
+    <div class="hero-slider">
+      <div 
+        *ngFor="let banner of heroBanners; let i = index" 
+        class="hero-slide" 
+        [class.active]="i === activeSlide"
+        [style.backgroundImage]="'linear-gradient(to right, rgba(15,23,42,0.85), rgba(15,23,42,0.4)), url(' + banner.image + ')'"
+      >
+        <div class="container hero-content">
+          <span class="badge badge-warning">FEATURED COLLECTION</span>
+          <h1>{{ banner.title }}</h1>
+          <p>{{ banner.subtitle }}</p>
+          <a [routerLink]="['/products']" [queryParams]="{categoryId: banner.catId}" class="btn btn-primary btn-lg">
+            Shop Collection Now →
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="hero-dots">
+      <span *ngFor="let banner of heroBanners; let i = index" [class.active]="i === activeSlide" (click)="activeSlide = i"></span>
+    </div>
+  </section>
+
+  <!-- Categories Section -->
+  <section class="section container">
+    <div class="section-header">
+      <div>
+        <h2>Explore Collections & Categories</h2>
+        <p class="section-subtitle">Browse handpicked products across our verified department catalog</p>
+      </div>
+      <a routerLink="/products" class="see-all">View All Catalog →</a>
+    </div>
+
+    <div class="category-grid" *ngIf="categories.length > 0">
+      <div 
+        *ngFor="let cat of categories" 
+        class="category-card"
+        [style.background]="getCategoryMeta(cat.categoryName).gradient"
+        [routerLink]="['/products']" 
+        [queryParams]="{categoryId: cat.categoryId}"
+      >
+        <div class="category-card-top">
+          <span class="category-badge" [style.color]="getCategoryMeta(cat.categoryName).accentColor" [style.borderColor]="getCategoryMeta(cat.categoryName).iconBorder">{{ getCategoryMeta(cat.categoryName).badge }}</span>
+          <span class="category-count-pill">{{ getCategoryMeta(cat.categoryName).itemCount }}</span>
+        </div>
+        <div class="category-icon-wrapper" [style.background]="getCategoryMeta(cat.categoryName).iconBg" [style.boxShadow]="getCategoryMeta(cat.categoryName).iconShadow" [style.border]="'1.5px solid ' + getCategoryMeta(cat.categoryName).iconBorder">
+          <span class="category-icon">{{ getCategoryMeta(cat.categoryName).icon }}</span>
+        </div>
+        <h3 class="category-title">{{ cat.categoryName }}</h3>
+        <p class="category-subname">{{ getCategoryMeta(cat.categoryName).subName }}</p>
+        <span class="category-explore-link" [style.color]="getCategoryMeta(cat.categoryName).accentColor">Browse Items →</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Products Section -->
+  <section class="section container">
+    <div class="section-header">
+      <h2>New Arrivals & Trending</h2>
+      <a routerLink="/products" class="see-all">Explore All →</a>
+    </div>
+
+    <div *ngIf="loading" class="text-center py-8">Loading products from database...</div>
+
+    <div class="grid grid-cols-4" *ngIf="!loading && featuredProducts.length > 0">
+      <div *ngFor="let product of featuredProducts" class="product-card" [routerLink]="['/product', product.productId]">
+          <div class="product-img-wrapper">
+            <img [src]="product.mainImageURL" [alt]="product.productName" (error)="$any($event.target).src='/images/banner_hero_electronics.jpg'" />
+            <button class="wishlist-btn" 
+                    [class.in-wishlist]="wishlistService.isInWishlist(product.productId)"
+                    (click)="toggleWishlist(product, $event)"
+                    [title]="wishlistService.isInWishlist(product.productId) ? 'Remove from wishlist' : 'Add to wishlist'">
+              <span *ngIf="wishlistService.isInWishlist(product.productId)">❤️</span>
+              <span *ngIf="!wishlistService.isInWishlist(product.productId)">🤍</span>
+            </button>
+          </div>
+        <div class="product-info">
+          <span class="brand-tag">{{ product.brand }}</span>
+          <h3 class="product-title">{{ product.productName }}</h3>
+          <div class="price-row">
+            <span class="price">₹{{ product.price | number:'1.2-2' }}</span>
+            <span class="mrp" *ngIf="product.mrp > product.price">₹{{ product.mrp | number:'1.2-2' }}</span>
+          </div>
+          <button class="btn btn-sm btn-primary w-full mt-2" (click)="addToCart(product, $event)">🛒 Add to Cart</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Value Propositions / Trust Badges -->
+  <section class="trust-section">
+    <div class="container grid grid-cols-4">
+      <div class="trust-box">
+        <div class="trust-icon">⚡</div>
+        <h4>Express Delivery</h4>
+        <p>Swift 2-4 day dispatch across India</p>
+      </div>
+      <div class="trust-box">
+        <div class="trust-icon">🔒</div>
+        <h4>100% Secure Checkout</h4>
+        <p>Encrypted UPI, Cards & NetBanking</p>
+      </div>
+      <div class="trust-box">
+        <div class="trust-icon">🔄</div>
+        <h4>7-Day Returns</h4>
+        <p>Hassle-free return policy</p>
+      </div>
+      <div class="trust-box">
+        <div class="trust-icon">🎧</div>
+        <h4>24/7 Dedicated Support</h4>
+        <p>Support at your service</p>
+      </div>
+    </div>
+  </section>
+
+</div>

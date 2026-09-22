@@ -29,6 +29,18 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        log.warn("AccessDenied: {}", ex.getMessage());
+        return buildError(HttpStatus.FORBIDDEN, "Access Denied: You do not have sufficient permissions to perform this action.");
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
+        log.warn("IllegalArgument: {}", ex.getMessage());
+        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(ValidationException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(ValidationException ex) {
         log.warn("ValidationException: {}", ex.getMessage());
@@ -99,6 +111,27 @@ public class GlobalExceptionHandler {
         }
 
         return buildError(status, message != null ? message : "An unexpected error occurred");
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
+        log.error("DataIntegrityViolationException: {}", ex.getMessage());
+        return buildError(HttpStatus.CONFLICT, "Database constraint conflict or duplicate entry.");
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleMaxUploadSize(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        log.warn("MaxUploadSizeExceededException: {}", ex.getMessage());
+        return buildError(HttpStatus.PAYLOAD_TOO_LARGE, "Uploaded file exceeds maximum allowed size (10MB).");
+    }
+
+    @ExceptionHandler(org.springframework.transaction.TransactionException.class)
+    public ResponseEntity<Map<String, Object>> handleTransactionException(org.springframework.transaction.TransactionException ex) {
+        log.error("TransactionException (Rollback executed): {}", ex.getMessage());
+        String msg = (ex.getRootCause() != null && ex.getRootCause().getMessage() != null)
+                ? ex.getRootCause().getMessage()
+                : (ex.getMessage() != null ? ex.getMessage() : "Transaction error");
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "Transaction rolled back due to error: " + msg);
     }
 
     @ExceptionHandler(Exception.class)

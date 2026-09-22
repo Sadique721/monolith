@@ -8,6 +8,7 @@ import { OrderService } from '../../services/order.service';
 import { AuthService } from '../../services/auth.service';
 import { PaymentService } from '../../services/payment.service';
 import { ProductService } from '../../services/product.service';
+import { NotificationService } from '../../services/notification.service';
 import { Cart } from '../../models/cart.model';
 import { Address } from '../../models/user.model';
 
@@ -25,6 +26,7 @@ export class CheckoutComponent implements OnInit {
   authService = inject(AuthService);
   paymentService = inject(PaymentService);
   productService = inject(ProductService);
+  notificationService = inject(NotificationService);
   router = inject(Router);
   route = inject(ActivatedRoute);
 
@@ -61,8 +63,19 @@ export class CheckoutComponent implements OnInit {
   rzpAmount = 0;
   rzpSelectedTab: 'UPI' | 'CARD' | 'NETBANKING' = 'UPI';
   rzpSelectedUpiApp = 'gpay';
-  rzpUpiId = '';
+  rzpUpiId = 'success@razorpay';
   rzpProcessingPayment = false;
+
+  // Razorpay Test / Autofill Presets State
+  rzpSelectedTestCardType: 'visa' | 'mastercard' | 'rupay' = 'visa';
+  rzpCardData = {
+    cardNumber: '4111 1111 1111 1111',
+    cardHolder: 'MD SADIQUE AMIN',
+    expiryMonth: '12',
+    expiryYear: '2030',
+    cvv: '123'
+  };
+  rzpSelectedBank = 'HDFC Bank';
 
   // Authorize.Net Card Data
   cardData = {
@@ -281,8 +294,16 @@ export class CheckoutComponent implements OnInit {
 
   private handlePostOrderCartCleanup(): void {
     if (this.selectedProductIds.length > 0) {
-      // Unselected items remain in the database cart, refresh client state
-      this.cartService.getCart().subscribe();
+      const cartItemCount = this.cart?.items?.length || 0;
+      if (cartItemCount > 0 && this.selectedProductIds.length >= cartItemCount) {
+        this.cartService.clearCart().subscribe();
+      } else {
+        // Remove each checked-out product from customer cart
+        this.selectedProductIds.forEach(pId => {
+          this.cartService.removeItem(pId).subscribe();
+        });
+        setTimeout(() => this.cartService.getCart().subscribe(), 300);
+      }
     } else {
       // Entire cart was checked out
       this.cartService.clearCart().subscribe();
@@ -313,6 +334,7 @@ export class CheckoutComponent implements OnInit {
         if (!this.isBuyNow) {
           this.handlePostOrderCartCleanup();
         }
+        this.notificationService.loadNotifications().subscribe({ error: () => {} });
         this.showToast('🎉 Order placed successfully with Cash on Delivery!');
         this.router.navigate(['/orders']);
       },
@@ -377,6 +399,7 @@ export class CheckoutComponent implements OnInit {
             if (!this.isBuyNow) {
               this.handlePostOrderCartCleanup();
             }
+            this.notificationService.loadNotifications().subscribe({ error: () => {} });
             this.showToast('🎉 Payment Approved via Authorize.Net! Order confirmed.');
             this.router.navigate(['/orders']);
           },
@@ -421,6 +444,7 @@ export class CheckoutComponent implements OnInit {
         if (!this.isBuyNow) {
           this.handlePostOrderCartCleanup();
         }
+        this.notificationService.loadNotifications().subscribe({ error: () => {} });
         this.showToast('🎉 Order placed via UPI! Payment verification underway.');
         this.router.navigate(['/orders']);
       },
@@ -461,8 +485,13 @@ export class CheckoutComponent implements OnInit {
                            (rzpOrder.keyId && (rzpOrder.keyId.includes('dummy') || rzpOrder.keyId.trim() === '')) ||
                            (rzpOrderId && rzpOrderId.startsWith('order_mock_'));
 
-            // Always open the instant in-app Razorpay modal for mock/simulation
-            if (isMock) {
+            const isSandbox = isMock || !rzpOrder.keyId ||
+                              rzpOrder.keyId.startsWith('rzp_test_') ||
+                              rzpOrder.keyId.includes('dummy') ||
+                              rzpOrder.keyId.includes('placeholder');
+
+            // Open the custom in-app Razorpay modal with 1-Click Test features
+            if (isSandbox) {
               this.openRazorpayModal(orderId, rzpOrderId, totalAmount);
               return;
             }
@@ -493,6 +522,7 @@ export class CheckoutComponent implements OnInit {
                       if (!this.isBuyNow) {
                         this.handlePostOrderCartCleanup();
                       }
+                      this.notificationService.loadNotifications().subscribe({ error: () => {} });
                       this.showToast('🎉 Razorpay Payment Verified! Order confirmed.');
                       this.router.navigate(['/orders']);
                     },
@@ -542,12 +572,71 @@ export class CheckoutComponent implements OnInit {
     });
   }
 
+  autofillRazorpayCard(type: 'visa' | 'mastercard' | 'rupay' = this.rzpSelectedTestCardType): void {
+    this.rzpSelectedTestCardType = type;
+    const name = this.authService.currentUser()?.name || 'MD SADIQUE AMIN';
+    if (type === 'visa') {
+      this.rzpCardData = {
+        cardNumber: '4111 1111 1111 1111',
+        cardHolder: name,
+        expiryMonth: '12',
+        expiryYear: '2030',
+        cvv: '123'
+      };
+      this.showToast('⚡ VISA (Success) Test Card filled: 4111 1111 1111 1111 (12/30, CVV: 123)');
+    } else if (type === 'mastercard') {
+      this.rzpCardData = {
+        cardNumber: '5123 4567 8901 2345',
+        cardHolder: name,
+        expiryMonth: '12',
+        expiryYear: '2030',
+        cvv: '123'
+      };
+      this.showToast('⚡ Mastercard (Success) Test Card filled: 5123 4567 8901 2345 (12/30, CVV: 123)');
+    } else if (type === 'rupay') {
+      this.rzpCardData = {
+        cardNumber: '5085 0500 0000 0000',
+        cardHolder: name,
+        expiryMonth: '10',
+        expiryYear: '2029',
+        cvv: '123'
+      };
+      this.showToast('⚡ RuPay Domestic Card filled: 5085 0500 0000 0000 (10/29, CVV: 123)');
+    }
+  }
+
+  autofillRazorpayUpi(status: 'success' | 'failure' = 'success'): void {
+    this.rzpSelectedUpiApp = 'gpay';
+    if (status === 'success') {
+      this.rzpUpiId = 'success@razorpay';
+      this.showToast('⚡ Razorpay Test UPI filled: success@razorpay (Instant Success)');
+    } else {
+      this.rzpUpiId = 'failure@razorpay';
+      this.showToast('⚠️ Razorpay Test UPI filled: failure@razorpay (Simulated Failure)', true);
+    }
+  }
+
+  selectRazorpayBank(bank: string): void {
+    this.rzpSelectedBank = bank;
+    this.showToast(`🏦 Test Bank selected: ${bank}`);
+  }
+
+  autofillRazorpayBank(bank: string = 'HDFC Bank'): void {
+    this.selectRazorpayBank(bank);
+    this.showToast(`⚡ 1-Click NetBanking selected: ${bank}`);
+  }
+
   openRazorpayModal(orderId: number, rzpOrderId: string, totalAmount: number): void {
     this.rzpCreatedOrderId = orderId;
     this.rzpApiOrderId = rzpOrderId;
     this.rzpAmount = totalAmount;
     this.showRazorpayModal = true;
     this.processingRazorpay = false;
+    if (!this.rzpUpiId) {
+      this.rzpUpiId = 'success@razorpay';
+    }
+    const name = this.authService.currentUser()?.name || 'MD SADIQUE AMIN';
+    this.rzpCardData.cardHolder = name;
   }
 
   closeRazorpayModal(): void {
@@ -561,12 +650,16 @@ export class CheckoutComponent implements OnInit {
     this.rzpProcessingPayment = true;
     const currentUser = this.authService.currentUser();
 
+    // Support simulated failure testing if user picked failure@razorpay
+    const isFailureSimulation = (this.rzpSelectedTab === 'UPI' && this.rzpUpiId === 'failure@razorpay');
+    const signature = isFailureSimulation ? 'simulated_invalid_signature' : 'mock_signature';
+
     this.paymentService.verifyRazorpayPayment({
       orderId: this.rzpCreatedOrderId,
       amount: this.rzpAmount,
       razorpayOrderId: this.rzpApiOrderId || `order_mock_${this.rzpCreatedOrderId}`,
       razorpayPaymentId: 'pay_' + Math.random().toString(36).substring(2, 12),
-      razorpaySignature: 'mock_signature',
+      razorpaySignature: signature,
       customerEmail: currentUser?.email,
       customerName: currentUser?.name
     }).subscribe({
@@ -576,13 +669,16 @@ export class CheckoutComponent implements OnInit {
         if (!this.isBuyNow) {
           this.handlePostOrderCartCleanup();
         }
+        this.notificationService.loadNotifications().subscribe({ error: () => {} });
         this.showToast('🎉 Razorpay Payment Verified! Order confirmed.');
         this.router.navigate(['/orders']);
       },
       error: (err) => {
         this.rzpProcessingPayment = false;
-        this.showToast(err.error?.message || 'Payment verification failed. Please check your orders.', true);
-        this.router.navigate(['/orders']);
+        this.showToast(err.error?.error || err.error?.message || 'Payment verification failed (Simulated test failure).', true);
+        if (!isFailureSimulation) {
+          this.router.navigate(['/orders']);
+        }
       }
     });
   }

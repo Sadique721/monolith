@@ -1,0 +1,602 @@
+<div class="container section">
+
+  <!-- Toast Notification -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-8">Loading product details from database...</div>
+
+  <div *ngIf="!loading && errorMsg" class="empty-catalog glass-card">
+    <h2>Error</h2>
+    <p>{{ errorMsg }}</p>
+    <a routerLink="/products" class="btn btn-primary mt-4">Back to Catalog</a>
+  </div>
+
+  <div *ngIf="!loading && product" class="detail-container">
+    
+    <!-- Top Details Layout -->
+    <div class="detail-grid glass-card">
+      <div class="detail-image-box">
+        <div class="main-image-container">
+          <img [src]="selectedImageUrl || product.mainImageURL" [alt]="product.productName" (error)="$any($event.target).src='/images/banner_hero_electronics.jpg'" />
+        </div>
+        <!-- Multi-image Gallery Thumbnails -->
+        <div class="gallery-thumbs" *ngIf="product.images && product.images.length > 1">
+          <div *ngFor="let img of product.images" 
+               class="thumb-box"
+               [class.active-thumb]="(selectedImageUrl || product.mainImageURL) === img.imageUrl"
+               (click)="selectImage(img.imageUrl)">
+            <img [src]="img.imageUrl" [alt]="product.productName" />
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-content">
+        <span class="badge badge-info">{{ product.brand }}</span>
+        <h1 class="detail-title">{{ product.productName }}</h1>
+        <p class="sku-text">SKU: {{ product.sku }} | Category: {{ product.categoryName || 'General' }}</p>
+
+        <div class="price-section">
+          <span class="current-price">₹{{ (selectedVariant?.price || product.price + (selectedVariant?.priceDelta || 0)) | number:'1.2-2' }}</span>
+          <span class="mrp-price" *ngIf="(selectedVariant?.mrp || product.mrp) > (selectedVariant?.price || product.price)">₹{{ (selectedVariant?.mrp || product.mrp) | number:'1.2-2' }}</span>
+          <span class="badge badge-success" *ngIf="product.discountPercent">Save {{ product.discountPercent }}%</span>
+        </div>
+
+        <!-- Product Variants Selection (Color / Size / Storage) -->
+        <div class="variants-picker mt-3 mb-2" *ngIf="product.variants && product.variants.length > 0">
+          <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2">
+            <span>{{ selectedVariant ? (selectedVariant.variantType || 'Option') : 'Option' }}: </span>
+            <span class="text-primary font-bold">{{ selectedVariant?.variantName || selectedVariant?.variantValue }}</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button *ngFor="let v of product.variants" 
+                    type="button"
+                    class="btn btn-sm variant-btn"
+                    [class.btn-primary]="selectedVariant?.variantId === v.variantId"
+                    [class.btn-secondary]="selectedVariant?.variantId !== v.variantId"
+                    (click)="selectVariant(v)">
+              {{ v.variantName || v.variantValue }}
+              <span *ngIf="v.price && v.price !== product.price" class="text-xs opacity-80">(₹{{ v.price | number:'1.0-0' }})</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stock-status">
+          <span class="badge badge-success" *ngIf="product.stockQuantity > 0">In Stock ({{ product.stockQuantity }} available)</span>
+          <span class="badge badge-danger" *ngIf="product.stockQuantity <= 0">Out of Stock</span>
+        </div>
+
+        <p class="description">{{ product.description }}</p>
+
+        <div class="purchase-actions" *ngIf="product.stockQuantity > 0">
+          <div class="qty-selector">
+            <button (click)="quantity = quantity > 1 ? quantity - 1 : 1">-</button>
+            <input type="number" [(ngModel)]="quantity" min="1" [max]="product.stockQuantity" />
+            <button (click)="quantity = quantity < product.stockQuantity ? quantity + 1 : product.stockQuantity">+</button>
+          </div>
+          <button class="btn btn-primary btn-lg" (click)="addToCart()">🛒 Add to Cart</button>
+          <button class="btn btn-buy-now btn-lg" (click)="openBuyNowModal()">⚡ Buy Now</button>
+          <button class="btn btn-secondary btn-lg" (click)="toggleWishlist()">❤️ Wishlist</button>
+        </div>
+
+        <!-- Indian Pincode Serviceability & Delivery Estimate -->
+        <div class="pincode-card mt-4 p-3 rounded-lg border border-border/50 bg-surface/60">
+          <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 flex items-center gap-1">
+            <span>📍 Check Delivery & COD Availability:</span>
+          </div>
+          <div class="flex items-center gap-2 max-w-sm">
+            <input type="text" 
+                   [(ngModel)]="pincodeInput" 
+                   maxlength="6" 
+                   placeholder="Enter 6-digit PIN" 
+                   class="form-control text-sm py-1 px-3 rounded"
+                   (keyup.enter)="checkPincode()" />
+            <button class="btn btn-sm btn-primary shrink-0" 
+                    [disabled]="checkingPincode || !pincodeInput" 
+                    (click)="checkPincode()">
+              {{ checkingPincode ? 'Checking...' : 'Check' }}
+            </button>
+          </div>
+          <div *ngIf="pincodeResult" class="mt-2 text-xs">
+            <div *ngIf="pincodeResult.serviceable" class="text-emerald-400 font-medium">
+              <div>✅ {{ pincodeResult.deliveryPromise }}</div>
+              <div class="text-muted text-[11px] mt-0.5">{{ pincodeResult.city }}, {{ pincodeResult.state }} • {{ pincodeResult.message }}</div>
+            </div>
+            <div *ngIf="!pincodeResult.serviceable" class="text-rose-400 font-medium">
+              ❌ {{ pincodeResult.message }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Available Payment Methods Preview -->
+        <div class="payment-trust-badge mt-4 p-3 rounded-lg border border-border/40 bg-surface/50">
+          <div class="text-xs font-semibold text-muted uppercase tracking-wider mb-2 flex items-center gap-1">
+            <span>🛡️ All Payment Methods Accepted & Tested:</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+              💵 Cash on Delivery
+            </span>
+            <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-medium">
+              💳 Visa / Master / RuPay
+            </span>
+            <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-violet-500/10 text-violet-400 border border-violet-500/20 font-medium">
+              ⚡ Instant UPI (GPay / PhonePe)
+            </span>
+            <span class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
+              🛡️ Razorpay Gateway
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reviews Section -->
+    <div class="reviews-section glass-card mt-8">
+      <h2>Customer Reviews & Ratings ({{ reviews.length }})</h2>
+
+      <!-- Submit Review Form -->
+      <div class="add-review-box mt-4" *ngIf="authService.isLoggedIn(); else loginForReview">
+        <h4>Write a Verified Review</h4>
+        <div class="rating-select form-group">
+          <label>Rating:</label>
+          <select [(ngModel)]="newRating" class="form-control" style="max-width: 150px;">
+            <option [ngValue]="5">5 Stars - Excellent</option>
+            <option [ngValue]="4">4 Stars - Good</option>
+            <option [ngValue]="3">3 Stars - Average</option>
+            <option [ngValue]="2">2 Stars - Poor</option>
+            <option [ngValue]="1">1 Star - Terrible</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Your Review Comment:</label>
+          <textarea [(ngModel)]="newComment" rows="3" class="form-control" placeholder="Share your experience with this item..."></textarea>
+        </div>
+        <button class="btn btn-primary" [disabled]="submittingReview || !newComment.trim()" (click)="submitReview()">
+          Submit Review
+        </button>
+      </div>
+
+      <ng-template #loginForReview>
+        <div class="alert alert-info mt-4">
+          Please <a routerLink="/login">sign in</a> to leave a product review.
+        </div>
+      </ng-template>
+
+      <!-- Review List -->
+      <div class="review-list mt-6">
+        <div *ngIf="reviews.length === 0" class="text-muted">No reviews submitted yet. Be the first to review!</div>
+
+        <div *ngFor="let rev of reviews" class="review-card">
+          <div class="review-header">
+            <strong>{{ rev.userName || rev.customerName || 'Customer' }}</strong>
+            <span class="stars">⭐ {{ rev.rating }}/5</span>
+          </div>
+          <p class="review-comment">{{ rev.comment }}</p>
+          <span class="review-date">{{ rev.createdAt | date:'mediumDate' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Direct Purchase (⚡ Buy Now) Modal -->
+    <div class="modal-backdrop" *ngIf="showBuyNowModal" (click)="closeBuyNowModal()">
+      <div class="modal-dialog glass-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="flex items-center gap-2">
+            <span class="buy-now-tag">⚡ INSTANT DIRECT CHECKOUT</span>
+            <h2>Direct Purchase</h2>
+          </div>
+          <button class="modal-close" (click)="closeBuyNowModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="direct-buy-notice mb-4">
+            <span>💡 <strong>Cart Safe:</strong> Purchasing directly creates an immediate order for this item only. Any items in your shopping cart remain completely untouched and preserved!</span>
+          </div>
+
+          <!-- Product Preview Row -->
+          <div class="buy-now-item-preview flex items-center gap-4 p-3 mb-4">
+            <img [src]="product.mainImageURL" [alt]="product.productName" class="buy-now-thumb" (error)="$any($event.target).src='/images/banner_hero_electronics.jpg'" />
+            <div class="flex-1">
+              <h4 class="font-bold text-base mb-1">{{ product.productName }}</h4>
+              <p class="text-sm text-muted">Unit Price: ₹{{ product.price | number:'1.2-2' }} &bull; Qty: <strong>{{ quantity }}</strong></p>
+            </div>
+            <div class="text-right">
+              <span class="text-lg font-bold text-primary">₹{{ buyNowSubtotal | number:'1.2-2' }}</span>
+            </div>
+          </div>
+
+          <!-- Step 1: Delivery Address -->
+          <div class="section-block mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="font-semibold text-sm">📍 Delivery Address</h4>
+              <button class="btn btn-xs btn-outline" (click)="showNewAddressForm = !showNewAddressForm">
+                {{ showNewAddressForm ? 'Cancel New Address' : '+ New Address' }}
+              </button>
+            </div>
+
+            <!-- New Address Inline Form -->
+            <div *ngIf="showNewAddressForm" class="new-address-box p-3 mb-3">
+              <div class="form-row-2">
+                <input type="text" [(ngModel)]="newAddress.fullName" placeholder="Full Name *" class="form-control mb-2" />
+                <input type="text" [(ngModel)]="newAddress.phone" placeholder="Phone Number *" class="form-control mb-2" />
+              </div>
+              <input type="text" [(ngModel)]="newAddress.streetAddress" placeholder="Street Address *" class="form-control mb-2" />
+              <div class="form-row-3">
+                <input type="text" [(ngModel)]="newAddress.city" placeholder="City *" class="form-control mb-2" />
+                <input type="text" [(ngModel)]="newAddress.state" placeholder="State *" class="form-control mb-2" />
+                <input type="text" [(ngModel)]="newAddress.zipCode" placeholder="PIN Code *" class="form-control mb-2" />
+              </div>
+              <button class="btn btn-sm btn-primary" (click)="saveNewAddress()">Save & Use This Address</button>
+            </div>
+
+            <!-- Existing Addresses Radio List -->
+            <div *ngIf="addresses.length === 0 && !showNewAddressForm" class="alert alert-warning text-xs">
+              No saved addresses found. Please click "+ New Address" above to enter delivery details.
+            </div>
+
+            <div class="address-select-list" *ngIf="addresses.length > 0">
+              <label 
+                *ngFor="let addr of addresses" 
+                class="address-item-label" 
+                [class.selected]="selectedAddressId === addr.id"
+              >
+                <input type="radio" name="buyNowAddr" [value]="addr.id" [checked]="selectedAddressId === addr.id" (change)="selectedAddressId = addr.id!" />
+                <div class="address-item-content">
+                  <div class="font-semibold text-xs">{{ addr.fullName }} &bull; {{ addr.phone }}</div>
+                  <div class="text-xs text-muted">{{ addr.streetAddress }}, {{ addr.city }}, {{ addr.state }} - {{ addr.zipCode }}</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Step 2: Payment Rail Selection -->
+          <div class="section-block mb-4">
+            <h4 class="font-semibold text-sm mb-2">💳 Payment Method</h4>
+            <div class="payment-grid-compact">
+              <label class="payment-method-chip" [class.selected]="buyNowPaymentMethod === 'COD'" (click)="selectPaymentMethod('COD')">
+                <input type="radio" name="buyNowPay" value="COD" [(ngModel)]="buyNowPaymentMethod" />
+                <span>💵 Cash on Delivery</span>
+              </label>
+              <label class="payment-method-chip" [class.selected]="buyNowPaymentMethod === 'CARD'" (click)="selectPaymentMethod('CARD')">
+                <input type="radio" name="buyNowPay" value="CARD" [(ngModel)]="buyNowPaymentMethod" />
+                <span>💳 Card (AuthNet)</span>
+              </label>
+              <label class="payment-method-chip" [class.selected]="buyNowPaymentMethod === 'UPI'" (click)="selectPaymentMethod('UPI')">
+                <input type="radio" name="buyNowPay" value="UPI" [(ngModel)]="buyNowPaymentMethod" />
+                <span>⚡ Instant UPI</span>
+              </label>
+              <label class="payment-method-chip" [class.selected]="buyNowPaymentMethod === 'RAZORPAY'" (click)="selectPaymentMethod('RAZORPAY')">
+                <input type="radio" name="buyNowPay" value="RAZORPAY" [(ngModel)]="buyNowPaymentMethod" />
+                <span>🛡️ Razorpay</span>
+              </label>
+            </div>
+
+            <!-- Dynamic Payment Helper & Instant Trigger -->
+            <div class="payment-method-hint-box mt-3 p-3 rounded" [ngSwitch]="buyNowPaymentMethod">
+              <div *ngSwitchCase="'CARD'" class="flex items-center justify-between text-xs">
+                <div>
+                  <strong class="text-primary">💳 Authorize.Net 3D Card Gateway:</strong>
+                  <p class="text-muted text-2xs mt-0.5">Secure 256-bit card checkout with 1-click test card autofill.</p>
+                </div>
+                <button type="button" class="btn btn-xs btn-primary font-bold" (click)="showCardModal = true">
+                  Open Card Popup
+                </button>
+              </div>
+
+              <div *ngSwitchCase="'UPI'" class="flex items-center justify-between text-xs">
+                <div>
+                  <strong class="text-success">⚡ Instant UPI QR Scanner:</strong>
+                  <p class="text-muted text-2xs mt-0.5">Scan QR or copy 9318302850@apl to pay from any UPI app.</p>
+                </div>
+                <button type="button" class="btn btn-xs btn-success font-bold" (click)="showUpiModal = true">
+                  Open UPI Scanner
+                </button>
+              </div>
+
+              <div *ngSwitchCase="'RAZORPAY'" class="flex items-center justify-between text-xs">
+                <div>
+                  <strong class="text-indigo font-bold">🛡️ Razorpay Official Checkout:</strong>
+                  <p class="text-muted text-2xs mt-0.5">Standard Razorpay popup with UPI, Cards, NetBanking & Wallets.</p>
+                </div>
+                <button type="button" class="btn btn-xs btn-primary font-bold" (click)="launchBuyNowRazorpayCheckout()" [disabled]="processingRazorpay || !selectedAddressId">
+                  Launch Razorpay
+                </button>
+              </div>
+
+              <div *ngSwitchDefault class="text-xs">
+                <strong class="text-warning">💵 Cash on Delivery:</strong>
+                <p class="text-muted text-2xs mt-0.5">Pay in cash directly upon physical delivery at your doorstep.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Coupon Code -->
+          <div class="section-block mb-4">
+            <div class="coupon-box-compact flex gap-2">
+              <input type="text" [(ngModel)]="buyNowCouponCode" placeholder="Enter coupon (SAVE10, FLAT100, ENTITYKART20)" class="form-control text-xs uppercase" [disabled]="couponApplied" />
+              <button *ngIf="!couponApplied" class="btn btn-sm btn-outline" (click)="applyBuyNowCoupon()">Apply</button>
+              <button *ngIf="couponApplied" class="btn btn-sm btn-secondary" (click)="couponApplied = false; couponDiscount = 0; buyNowCouponCode = ''">Remove</button>
+            </div>
+            <div *ngIf="couponError" class="text-danger text-xs mt-1">{{ couponError }}</div>
+            <div *ngIf="couponApplied" class="text-success text-xs mt-1">✓ Coupon applied! You save ₹{{ couponDiscount }}</div>
+          </div>
+
+          <!-- Price Breakdown -->
+          <div class="price-summary-compact p-3 rounded mb-4">
+            <div class="flex justify-between text-xs mb-1">
+              <span>Items Subtotal ({{ quantity }} qty):</span>
+              <span>₹{{ buyNowSubtotal | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between text-xs mb-1 text-success" *ngIf="couponDiscount > 0">
+              <span>Coupon Discount:</span>
+              <span>-₹{{ couponDiscount | number:'1.2-2' }}</span>
+            </div>
+            <div class="flex justify-between text-xs mb-1">
+              <span>Estimated Delivery:</span>
+              <span class="text-success font-semibold">FREE</span>
+            </div>
+            <div class="flex justify-between text-sm font-bold border-top pt-2 mt-1">
+              <span>Total Payable:</span>
+              <span class="text-primary text-base">₹{{ buyNowTotal | number:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer flex items-center justify-between">
+          <button class="btn btn-outline" (click)="closeBuyNowModal()" [disabled]="submittingBuyNow || processingRazorpay">Cancel</button>
+          <button class="btn btn-buy-now btn-lg" (click)="executeBuyNow()" [disabled]="submittingBuyNow || processingRazorpay || !selectedAddressId">
+            <span *ngIf="submittingBuyNow">Processing Direct Order...</span>
+            <span *ngIf="processingRazorpay">Launching Razorpay Modal...</span>
+            <span *ngIf="!submittingBuyNow && !processingRazorpay">
+              <ng-container [ngSwitch]="buyNowPaymentMethod">
+                <span *ngSwitchCase="'CARD'">💳 Pay ₹{{ buyNowTotal | number:'1.2-2' }} with Card (Authorize.Net)</span>
+                <span *ngSwitchCase="'UPI'">⚡ Open UPI QR Payment Scanner</span>
+                <span *ngSwitchCase="'RAZORPAY'">🚀 Proceed to Razorpay Checkout</span>
+                <span *ngSwitchDefault>💵 Confirm Cash on Delivery (₹{{ buyNowTotal | number:'1.2-2' }})</span>
+              </ng-container>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         1. AUTHORIZE.NET 3D HOLOGRAPHIC CARD POPUP MODAL (DIRECT BUY)
+         ========================================================================= -->
+    <div class="modal-backdrop modal-backdrop-topmost" *ngIf="showCardModal" (click)="showCardModal = false">
+      <div class="modal-card-holo-container" (click)="$event.stopPropagation()">
+        <div class="modal-top-glow-bar"></div>
+
+        <div class="modal-header-flex">
+          <div class="modal-title-group">
+            <span class="modal-kicker">AUTHORIZE.NET GATEWAY</span>
+            <h3>Secure Card Checkout</h3>
+          </div>
+          <button class="modal-close-btn" (click)="showCardModal = false">✕</button>
+        </div>
+
+        <!-- 3D Holographic Card Visual Preview -->
+        <div class="holo-card-stage">
+          <div class="holo-credit-card">
+            <div class="card-chip-row">
+              <div class="emv-chip"></div>
+              <div class="contactless-wave">📶</div>
+              <div class="card-network-badge">VISA / MC</div>
+            </div>
+            <div class="holo-card-number">{{ formattedCardNumber }}</div>
+            <div class="holo-card-bottom">
+              <div class="holo-meta">
+                <span class="holo-label">CARD HOLDER</span>
+                <span class="holo-value">{{ (cardData.cardHolder || 'CUSTOMER NAME') | uppercase }}</span>
+              </div>
+              <div class="holo-meta">
+                <span class="holo-label">EXPIRES</span>
+                <span class="holo-value">{{ cardData.expiryMonth }}/{{ cardData.expiryYear ? cardData.expiryYear.slice(-2) : '28' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1-Click Autofill Helper Button -->
+        <div class="autofill-test-row">
+          <button type="button" class="btn-autofill-test" (click)="autofillTestCard()">
+            <span>⚡ 1-Click Autofill Test Card (4111...1111)</span>
+          </button>
+        </div>
+
+        <!-- Card Input Form -->
+        <form (ngSubmit)="submitBuyNowCardPayment()" class="card-entry-form mt-4">
+          <div *ngIf="cardError" class="alert alert-danger mb-3">
+            <span>⚠️</span> {{ cardError }}
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="font-xs font-semibold block mb-1">Card Number</label>
+            <input 
+              type="text" 
+              [value]="cardData.cardNumber"
+              (input)="formatCardInput($event)"
+              maxlength="19"
+              class="form-control card-num-input" 
+              placeholder="16-digit card number" 
+              required />
+          </div>
+
+          <div class="form-group mb-3">
+            <label class="font-xs font-semibold block mb-1">Cardholder Name</label>
+            <input 
+              type="text" 
+              [(ngModel)]="cardData.cardHolder" 
+              name="cardHolder"
+              class="form-control" 
+              placeholder="Name on card" 
+              required />
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mb-4">
+            <div class="form-group">
+              <label class="font-xs font-semibold block mb-1">Month</label>
+              <select [(ngModel)]="cardData.expiryMonth" name="expiryMonth" class="form-control">
+                <option *ngFor="let m of ['01','02','03','04','05','06','07','08','09','10','11','12']" [value]="m">{{ m }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="font-xs font-semibold block mb-1">Year</label>
+              <select [(ngModel)]="cardData.expiryYear" name="expiryYear" class="form-control">
+                <option *ngFor="let y of ['2025','2026','2027','2028','2029','2030','2031']" [value]="y">{{ y }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="font-xs font-semibold block mb-1">CVV</label>
+              <input 
+                type="password" 
+                [(ngModel)]="cardData.cvv" 
+                name="cvv" 
+                maxlength="4" 
+                class="form-control text-center font-bold" 
+                placeholder="123" 
+                required />
+            </div>
+          </div>
+
+          <div class="modal-footer-flex mt-6">
+            <button type="button" class="btn btn-secondary" (click)="showCardModal = false" [disabled]="processingCard">
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary btn-pay-now" [disabled]="processingCard">
+              <span *ngIf="!processingCard">Pay ₹{{ buyNowTotal | number:'1.2-2' }} Now</span>
+              <span *ngIf="processingCard">Processing Authorize.Net...</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         2. ULTRA PRO MAX INSTANT UPI / QR CODE POPUP MODAL (DIRECT BUY)
+         ========================================================================= -->
+    <div class="modal-backdrop modal-backdrop-topmost" *ngIf="showUpiModal" (click)="showUpiModal = false">
+      <div class="modal-upi-popup-container" (click)="$event.stopPropagation()">
+        <div class="upi-modal-top-glow"></div>
+
+        <div class="modal-header-flex">
+          <div class="modal-title-group">
+            <span class="modal-kicker-upi">⚡ INSTANT UPI SCANNER</span>
+            <h3>Scan & Pay via UPI</h3>
+          </div>
+          <button class="modal-close-btn" (click)="showUpiModal = false">✕</button>
+        </div>
+
+        <div class="upi-amount-hero">
+          <span class="upi-amount-label">Payable Amount:</span>
+          <strong class="upi-amount-val">₹{{ buyNowTotal | number:'1.2-2' }}</strong>
+        </div>
+
+        <div class="upi-modal-content-grid">
+          <!-- High-Definition QR Code Frame -->
+          <div class="upi-modal-qr-frame">
+            <div class="qr-glow-wrapper">
+              <img src="/images/upi_qr_code.png" alt="UPI QR Code" class="upi-modal-qr-image" />
+            </div>
+            <div class="upi-scan-pill mt-2">
+              <span>📷</span> Scan with Any UPI App
+            </div>
+          </div>
+
+          <!-- Details Column -->
+          <div class="upi-modal-info-details">
+            <div class="payee-row">
+              <span class="upi-label">Verified Payee:</span>
+              <strong class="payee-name">Md Sadique Amin</strong>
+            </div>
+
+            <!-- UPI ID with Copy button -->
+            <div class="upi-copy-field">
+              <div class="field-meta">
+                <span class="upi-label">UPI ID</span>
+                <strong class="field-val">9318302850&#64;apl</strong>
+              </div>
+              <button type="button" class="btn-copy-upi" (click)="copyToClipboard('9318302850@apl', 'UPI ID')">
+                <span>📋</span> Copy ID
+              </button>
+            </div>
+
+            <!-- UPI Number with Copy button -->
+            <div class="upi-copy-field">
+              <div class="field-meta">
+                <span class="upi-label">UPI Number</span>
+                <strong class="field-val">9318302850</strong>
+              </div>
+              <button type="button" class="btn-copy-upi" (click)="copyToClipboard('9318302850', 'UPI Number')">
+                <span>📋</span> Copy No
+              </button>
+            </div>
+
+            <!-- Supported Apps Matrix -->
+            <div class="supported-apps-row">
+              <span class="app-chip gpay">
+                <svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:middle; margin-right:4px; display:inline-block;">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/>
+                  <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                </svg>
+                Google Pay
+              </span>
+              <span class="app-chip phonepe">
+                <svg viewBox="0 0 32 32" width="14" height="14" style="vertical-align:middle; margin-right:4px; display:inline-block;">
+                  <rect width="32" height="32" rx="6" fill="#5f259f"/>
+                  <path fill="#ffffff" d="M19.8 8h-5.2c-3.1 0-5.4 2.2-5.4 5.2 0 3 2.3 5.2 5.4 5.2h1.6v5.8c0 .5.4.8.8.8h1.6c.5 0 .8-.4.8-.8v-5.8h.4c3.1 0 5.4-2.2 5.4-5.2s-2.3-5.2-5.4-5.2zm0 7.6h-2v-4.8h2c1.4 0 2.4.9 2.4 2.4s-1 2.4-2.4 2.4z"/>
+                </svg>
+                PhonePe
+              </span>
+              <span class="app-chip paytm">
+                <svg viewBox="0 0 42 16" width="22" height="11" style="vertical-align:middle; margin-right:4px; display:inline-block;">
+                  <rect width="42" height="16" rx="3" fill="#ffffff"/>
+                  <path fill="#002e6e" d="M3.2 3.5h3.2c2.1 0 3.3 1 3.3 2.6 0 1.6-1.2 2.6-3.3 2.6H4.8v3.8H3.2V3.5z"/>
+                  <path fill="#00b9f5" d="M28.5 3.8h4.4v1.5h-1.4v7.2h-1.6V5.3h-1.4V3.8z"/>
+                </svg>
+                Paytm
+              </span>
+              <span class="app-chip amz">Amazon Pay</span>
+              <span class="app-chip bhim">
+                <svg viewBox="0 0 32 32" width="14" height="14" style="vertical-align:middle; margin-right:4px; display:inline-block;">
+                  <rect width="32" height="32" rx="6" fill="#1e293b"/>
+                  <path fill="#009A44" d="M9 23l5-9-5-9h5l5 9-5 9z"/>
+                  <path fill="#FF7900" d="M15 23l5-9-5-9h5l5 9-5 9z"/>
+                </svg>
+                BHIM
+              </span>
+            </div>
+
+            <!-- UTR Input -->
+            <div class="utr-input-group mt-2">
+              <label for="buyNowUpiModalUtr" class="utr-label">UPI Reference / 12-Digit UTR (Optional)</label>
+              <input 
+                type="text" 
+                id="buyNowUpiModalUtr"
+                [(ngModel)]="upiUtrNumber" 
+                placeholder="e.g. 4235XXXXXXXX (from banking app)" 
+                maxlength="20"
+                class="utr-input"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer-flex mt-6">
+          <button type="button" class="btn btn-secondary" (click)="showUpiModal = false">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-primary btn-pay-now" (click)="confirmBuyNowUpiPayment()" [disabled]="submittingBuyNow">
+            <span *ngIf="!submittingBuyNow">✅ I Have Completed Payment (Place Order)</span>
+            <span *ngIf="submittingBuyNow">Confirming Order...</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

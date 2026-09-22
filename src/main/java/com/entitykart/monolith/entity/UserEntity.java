@@ -42,7 +42,11 @@ public class UserEntity {
     private LocalDateTime resetTokenExpiry;
 
     private String gender;
+
+    @Column(unique = true)
     private String contactNum;
+
+    @Column(name = "profile_picurl", columnDefinition = "MEDIUMTEXT")
     private String profilePicURL;
 
     @Column(nullable = false, updatable = false)

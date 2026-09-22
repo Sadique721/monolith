@@ -37,17 +37,19 @@ public class PaymentService {
     private final OrderService orderService;
     private final UserService userService;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.entitykart.monolith.repository.OrderItemRepository orderItemRepository;
+    private final com.entitykart.monolith.repository.CartRepository cartRepository;
 
-    @Value("${authorize.net.api-login-id}")
+    @Value("${authorize.net.api-login-id:${authorize-net.api-login-id:89g9AHbvJ}}")
     private String apiLoginId;
 
-    @Value("${authorize.net.transaction-key}")
+    @Value("${authorize.net.transaction-key:${authorize-net.transaction-key:3d7G3BsP98qjbJ6r}}")
     private String transactionKey;
 
-    @Value("${authorize.net.environment:sandbox}")
+    @Value("${authorize.net.environment:${authorize-net.environment:sandbox}}")
     private String environment;
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public PaymentEntity checkAndCreateInitialPayment(PaymentRequest request) {
         paymentRepository.findByOrderId(request.getOrderId())
                 .filter(p -> p.getPaymentStatus() == PaymentEntity.PaymentStatus.SUCCESS)
@@ -67,7 +69,7 @@ public class PaymentService {
         return payment;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public PaymentEntity updatePaymentStatusAndPublish(Long paymentId, PaymentEntity.PaymentStatus status, String transId, String responseText, String customerEmail, String customerName) {
         PaymentEntity payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new RuntimeException("Payment record not found: " + paymentId));
@@ -80,6 +82,7 @@ public class PaymentService {
         return saveAndPublish(payment, customerEmail, customerName);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public PaymentEntity processCardPayment(PaymentRequest request) {
         boolean isMockMode = "test".equalsIgnoreCase(environment)
                 || "mock".equalsIgnoreCase(environment)
@@ -157,11 +160,13 @@ public class PaymentService {
     @Transactional
     public PaymentEntity processOfflinePayment(Long orderId, Double amount, String paymentMode,
                                                 String customerEmail, String customerName) {
-        paymentRepository.findByOrderId(orderId)
-                .filter(p -> p.getPaymentStatus() == PaymentEntity.PaymentStatus.SUCCESS)
-                .ifPresent(p -> {
-                    throw new RuntimeException("Payment has already been successfully processed for order " + orderId);
-                });
+        if (!"REFUND".equalsIgnoreCase(paymentMode)) {
+            paymentRepository.findByOrderId(orderId)
+                    .filter(p -> p.getPaymentStatus() == PaymentEntity.PaymentStatus.SUCCESS)
+                    .ifPresent(p -> {
+                        throw new RuntimeException("Payment has already been successfully processed for order " + orderId);
+                    });
+        }
 
         PaymentEntity payment = new PaymentEntity();
         payment.setOrderId(orderId);
@@ -175,6 +180,7 @@ public class PaymentService {
             case "WALLET":      prefix = "WLT_";  break;
             case "EMI":         prefix = "EMI_";  break;
             case "COD":         prefix = "COD_PENDING_" + orderId + "_"; break;
+            case "REFUND":      prefix = "REF_";  break;
             default:            prefix = "OFFLINE_"; break;
         }
         payment.setTransactionRef(prefix + System.currentTimeMillis());
@@ -252,7 +258,7 @@ public class PaymentService {
         return saveAndPublish(payment, customerEmail, customerName);
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public PaymentEntity processRazorpayPayment(Long orderId, Double amount, String razorpayOrderId, String razorpayPaymentId,
                                                 String customerEmail, String customerName) {
         paymentRepository.findByOrderId(orderId)
@@ -268,7 +274,7 @@ public class PaymentService {
         });
 
         payment.setAmount(amount);
-        payment.setPaymentMode(PaymentEntity.PaymentMode.UPI);
+        payment.setPaymentMode(PaymentEntity.PaymentMode.RAZORPAY);
         payment.setGatewayTransactionId(razorpayPaymentId);
         payment.setTransactionRef(razorpayOrderId != null ? razorpayOrderId : "RZP_" + System.currentTimeMillis());
         payment.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
@@ -318,9 +324,11 @@ public class PaymentService {
 
         String resolvedEmail = customerEmail;
         String resolvedName = customerName;
+        Long resolvedCustomerId = null;
         try {
             OrderDTO order = orderService.getOrder(saved.getOrderId());
             if (order != null && order.getCustomerId() != null) {
+                resolvedCustomerId = order.getCustomerId();
                 UserDTO userInfo = userService.getUserById(order.getCustomerId());
                 if (userInfo != null && userInfo.getEmail() != null && !userInfo.getEmail().isBlank()) {
                     resolvedEmail = userInfo.getEmail();
@@ -333,6 +341,7 @@ public class PaymentService {
 
         PaymentProcessedEvent event = new PaymentProcessedEvent();
         event.setOrderId(saved.getOrderId());
+        event.setCustomerId(resolvedCustomerId);
         event.setStatus(saved.getPaymentStatus() == PaymentEntity.PaymentStatus.SUCCESS ? "SUCCESS" : "FAILED");
         event.setTransactionRef(saved.getTransactionRef());
         event.setCustomerEmail(resolvedEmail);
@@ -341,6 +350,7 @@ public class PaymentService {
 
         if (saved.getPaymentStatus() == PaymentEntity.PaymentStatus.SUCCESS) {
             orderService.updatePaymentStatus(saved.getOrderId(), "PAID");
+            cleanupCustomerCartForOrder(saved.getOrderId(), resolvedCustomerId);
         } else if (saved.getPaymentStatus() == PaymentEntity.PaymentStatus.FAILED) {
             orderService.updatePaymentStatus(saved.getOrderId(), "UNPAID");
         }
@@ -353,6 +363,31 @@ public class PaymentService {
         }
         
         return saved;
+    }
+
+    private void cleanupCustomerCartForOrder(Long orderId, Long customerId) {
+        try {
+            if (customerId == null && orderId != null) {
+                OrderDTO o = orderService.getOrder(orderId);
+                if (o != null) {
+                    customerId = o.getCustomerId();
+                }
+            }
+            if (customerId != null && orderId != null) {
+                List<com.entitykart.monolith.entity.OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+                if (items != null && !items.isEmpty()) {
+                    for (com.entitykart.monolith.entity.OrderItemEntity item : items) {
+                        if (item.getProductId() != null) {
+                            cartRepository.deleteByCustomerIdAndProductId(customerId, item.getProductId());
+                        }
+                    }
+                    log.info("Successfully cleaned up {} cart items for customer {} after successful payment for order {}",
+                            items.size(), customerId, orderId);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Non-fatal cart cleanup warning for order {}: {}", orderId, e.getMessage());
+        }
     }
 
     private void configureAuthorizeNet() {

@@ -217,6 +217,60 @@ public class AdminExportController {
         writeResponse(response, wb, "wishlist.xlsx");
     }
 
+    // ==================== CSV EXPORTS ====================
+
+    private String escapeCsv(Object val) {
+        if (val == null) return "";
+        String s = val.toString().replace("\"", "\"\"");
+        if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
+            return "\"" + s + "\"";
+        }
+        return s;
+    }
+
+    @GetMapping("/orders/csv")
+    public void exportOrdersToCsv(HttpServletResponse response) throws IOException {
+        List<OrderDTO> list = orderService.getAllOrders(org.springframework.data.domain.Pageable.unpaged()).getContent();
+        response.setContentType("text/csv");
+        response.setHeader("Content-Disposition", "attachment; filename=orders.csv");
+        try (PrintWriter writer = response.getWriter()) {
+            writer.println("Order ID,Customer ID,Address ID,Total Amount,Order Status,Payment Status,Order Date,Created At");
+            for (OrderDTO o : list) {
+                writer.printf("%d,%s,%s,%.2f,%s,%s,%s,%s%n",
+                        o.getOrderId(),
+                        o.getCustomerId() != null ? o.getCustomerId() : "",
+                        o.getAddressId() != null ? o.getAddressId() : "",
+                        o.getTotalAmount(),
+                        escapeCsv(o.getOrderStatus()),
+                        escapeCsv(o.getPaymentStatus()),
+                        escapeCsv(o.getOrderDate() != null ? o.getOrderDate().toString() : ""),
+                        escapeCsv(o.getCreatedAt() != null ? o.getCreatedAt().toString() : ""));
+            }
+        }
+    }
+
+    @GetMapping("/products/csv")
+    public void exportProductsToCsv(HttpServletResponse response) throws IOException {
+        List<ProductDTO> list = productService.getAllProducts();
+        response.setContentType("text/csv");
+        response.setHeader("Content-Disposition", "attachment; filename=products.csv");
+        try (PrintWriter writer = response.getWriter()) {
+            writer.println("Product ID,Name,Brand,Price,MRP,Stock,SKU,Category ID,SubCategory ID");
+            for (ProductDTO p : list) {
+                writer.printf("%d,%s,%s,%.2f,%.2f,%d,%s,%s,%s%n",
+                        p.getProductId(),
+                        escapeCsv(p.getProductName()),
+                        escapeCsv(p.getBrand()),
+                        p.getPrice() != null ? p.getPrice().doubleValue() : 0.0,
+                        p.getMrp() != null ? p.getMrp().doubleValue() : 0.0,
+                        p.getStockQuantity(),
+                        escapeCsv(p.getSku()),
+                        p.getCategoryId() != null ? p.getCategoryId().toString() : "",
+                        p.getSubCategoryId() != null ? p.getSubCategoryId().toString() : "");
+            }
+        }
+    }
+
     // ==================== WORD EXPORTS ====================
 
     @GetMapping("/orders/word")

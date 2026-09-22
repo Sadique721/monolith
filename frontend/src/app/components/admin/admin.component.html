@@ -1,0 +1,2242 @@
+<div class="container section">
+
+  <!-- Toast Notification -->
+  <div class="toast-container" *ngIf="toastMessage">
+    <div class="toast toast-info">{{ toastMessage }}</div>
+  </div>
+
+  <div class="admin-header flex-between mb-6">
+    <div>
+      <h1>⚡ Admin Operations & Store Portal</h1>
+      <p class="text-muted">Direct Database Control & Real-Time Store Analytics</p>
+    </div>
+    <div class="flex-center gap-2">
+      <button class="btn btn-sm btn-secondary" (click)="exportCsv()">📊 Export CSV Report</button>
+    </div>
+  </div>
+
+  <!-- Admin Navigation Tabs -->
+  <div class="admin-tabs glass-card mb-6">
+    <button [class.active]="activeTab === 'stats'" (click)="activeTab = 'stats'">📈 Dashboard Overview</button>
+    <button [class.active]="activeTab === 'products'" (click)="activeTab = 'products'">📦 Products ({{ totalProductsCount || products.length }})</button>
+    <button [class.active]="activeTab === 'categories'" (click)="activeTab = 'categories'">📁 Categories ({{ categories.length }})</button>
+    <button [class.active]="activeTab === 'orders'" (click)="activeTab = 'orders'">🛒 Orders ({{ orders.length }})</button>
+    <button [class.active]="activeTab === 'returns'" (click)="activeTab = 'returns'">🔄 Returns ({{ returns.length }})</button>
+    <button [class.active]="activeTab === 'users'" (click)="activeTab = 'users'">👥 Users ({{ users.length }})</button>
+    <button [class.active]="activeTab === 'payments'" (click)="activeTab = 'payments'">💳 Payments ({{ payments.length }})</button>
+    <button [class.active]="activeTab === 'reviews'" (click)="activeTab = 'reviews'">⭐ Reviews ({{ reviews.length }})</button>
+  </div>
+
+  <!-- 1. Stats Overview Tab with Graphs & Pie Charts -->
+  <div *ngIf="activeTab === 'stats'">
+    <!-- 4 Key Metric Cards (Ultra-Premium Spacious Grid) -->
+    <div class="admin-stats-grid mb-8">
+      <div class="stat-card glass-card stat-sales">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule sales-capsule">💰</div>
+          <span class="stat-trend-chip trend-up">↑ +14.8% Live</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>₹{{ stats?.totalSales || 0 | number:'1.2-2' }}</h3>
+          <p class="stat-label">Total Gross Sales</p>
+        </div>
+        <div class="stat-bottom-bar">
+          <span class="stat-bar-fill bar-sales"></span>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card stat-orders">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule orders-capsule">🛍️</div>
+          <span class="stat-trend-chip trend-active">⚡ Real-time</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ stats?.totalOrders || orders.length || 0 }}</h3>
+          <p class="stat-label">Total Orders Placed</p>
+        </div>
+        <div class="stat-bottom-bar">
+          <span class="stat-bar-fill bar-orders"></span>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card stat-products">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule products-capsule">📦</div>
+          <span class="stat-trend-chip trend-catalog">12 Categories</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ stats?.totalProducts || products.length || 0 }}</h3>
+          <p class="stat-label">Database Products (₹30 Flat)</p>
+        </div>
+        <div class="stat-bottom-bar">
+          <span class="stat-bar-fill bar-products"></span>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card stat-users">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule users-capsule">👥</div>
+          <span class="stat-trend-chip trend-users">🛡️ Verified</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ stats?.totalUsers || users.length || 0 }}</h3>
+          <p class="stat-label">Registered Customers</p>
+        </div>
+        <div class="stat-bottom-bar">
+          <span class="stat-bar-fill bar-users"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row 1: Sales Trajectory & Inventory Valuation -->
+    <div class="admin-charts-grid mb-8">
+      <!-- Sales & Revenue Bar Graph -->
+      <div class="glass-card padding-lg chart-card">
+        <div class="flex-between mb-4">
+          <div>
+            <h3>📈 Sales & Revenue Trajectory</h3>
+            <p class="text-muted text-sm">7-Day Real-Time Store Performance & Order Volume</p>
+          </div>
+          <span class="badge badge-success">Live Sync</span>
+        </div>
+
+        <div class="bar-chart-container">
+          <div class="bar-chart-bars">
+            <div class="bar-col" *ngFor="let d of salesTrendData">
+              <div class="bar-wrapper">
+                <div class="bar-fill" [style.height.%]="d.heightPercent" [title]="d.day + ': ₹' + d.sales">
+                  <span class="bar-tooltip">₹{{ d.sales }}</span>
+                </div>
+              </div>
+              <span class="bar-label">{{ d.day }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-footer-stats flex-between mt-4 pt-3">
+          <div class="footer-stat-item">
+            <span class="text-muted text-xs">Average Order Value</span>
+            <strong>₹{{ ((stats?.totalSales || 0) / (orders.length || 1)) | number:'1.2-2' }}</strong>
+          </div>
+          <div class="footer-stat-item">
+            <span class="text-muted text-xs">Active Catalog Items</span>
+            <strong>{{ products.length }} Live SKU</strong>
+          </div>
+          <div class="footer-stat-item">
+            <span class="text-muted text-xs">Total Customers</span>
+            <strong>{{ users.length }} Accounts</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventory Health & Stock Valuation -->
+      <div class="glass-card padding-lg chart-card">
+        <div class="flex-between mb-3">
+          <div>
+            <h3>📦 Inventory Valuation & Health</h3>
+            <p class="text-muted text-sm">Real-time Stock Quantities & Total Catalog Capital Value</p>
+          </div>
+        </div>
+
+        <div class="inventory-headline-card mb-4">
+          <div class="headline-val-box">
+            <span class="text-muted text-xs">Total Stock Valuation</span>
+            <h2 class="valuation-number">₹{{ inventoryValuation | number:'1.2-2' }}</h2>
+          </div>
+          <div class="headline-status-tags">
+            <span class="badge badge-success">✓ {{ inStockCount }} In Stock</span>
+            <span class="badge badge-warning" *ngIf="lowStockCount > 0">⚠️ {{ lowStockCount }} Low Stock</span>
+            <span class="badge badge-danger" *ngIf="outOfStockCount > 0">✕ {{ outOfStockCount }} Depleted</span>
+          </div>
+        </div>
+
+        <!-- Inventory Stock Progress Bar -->
+        <div class="stock-progress-bar-wrapper mb-4">
+          <div class="stock-progress-bar">
+            <div class="progress-segment seg-in-stock" [style.width.%]="(inStockCount / (products.length || 1)) * 100" title="In Stock"></div>
+            <div class="progress-segment seg-low-stock" [style.width.%]="(lowStockCount / (products.length || 1)) * 100" title="Low Stock"></div>
+            <div class="progress-segment seg-out-stock" [style.width.%]="(outOfStockCount / (products.length || 1)) * 100" title="Out of Stock"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2: Order Fulfillment & Payment Gateways -->
+    <div class="admin-charts-grid mb-8">
+      <!-- Order Fulfillment Distribution -->
+      <div class="glass-card padding-lg chart-card">
+        <div class="flex-between mb-3">
+          <div>
+            <h3>🛍️ Order Fulfillment Status Breakdown</h3>
+            <p class="text-muted text-sm">Actual Real-Time Lifecycle of Placed Orders</p>
+          </div>
+          <span class="badge badge-info">{{ orders.length }} Total</span>
+        </div>
+
+        <!-- Donut Visual Breakdown for Orders -->
+        <div class="donut-chart-layout mb-4" *ngIf="orderChartData.length > 0">
+          <div class="donut-svg-wrapper">
+            <svg viewBox="0 0 200 200" class="donut-svg">
+              <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(226, 232, 240, 0.4)" stroke-width="26"></circle>
+              <circle *ngFor="let item of orderChartData"
+                      cx="100" cy="100" r="70"
+                      fill="none"
+                      [attr.stroke]="item.color"
+                      stroke-width="26"
+                      [attr.stroke-dasharray]="item.strokeDash"
+                      [attr.stroke-dashoffset]="item.offset"
+                      class="donut-segment">
+              </circle>
+            </svg>
+            <div class="donut-center-info">
+              <span class="donut-center-num">{{ orders.length }}</span>
+              <span class="donut-center-label">Orders</span>
+            </div>
+          </div>
+
+          <div class="donut-legend">
+            <div class="legend-row" *ngFor="let item of orderChartData">
+              <span class="legend-dot" [style.background-color]="item.color"></span>
+              <span class="legend-name">{{ item.status }}</span>
+              <span class="legend-count text-muted">{{ item.count }} orders</span>
+              <span class="legend-percent"><strong>{{ item.percentage }}%</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keep Existing Status Progress Bars Intact -->
+        <div class="status-breakdown-container">
+          <div class="status-row-item" *ngFor="let st of orderStatusBreakdown">
+            <div class="flex-between mb-1">
+              <span class="status-name-pill" [style.border-color]="st.color">
+                <span class="status-dot" [style.background-color]="st.color"></span>
+                <strong>{{ st.status }}</strong>
+              </span>
+              <span class="status-count-info">
+                <strong>{{ st.count }}</strong> orders <span class="text-muted">({{ st.percentage }}%)</span>
+              </span>
+            </div>
+            <div class="status-track">
+              <div class="status-bar-fill" [style.width.%]="st.percentage" [style.background-color]="st.color"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Gateway Share -->
+      <div class="glass-card padding-lg chart-card">
+        <div class="flex-between mb-3">
+          <div>
+            <h3>💳 Payment Gateways & Settlement Share</h3>
+            <p class="text-muted text-sm">Revenue Distribution by Payment Channel</p>
+          </div>
+          <span class="badge badge-success">{{ paymentMethodBreakdown.length }} Gateways</span>
+        </div>
+
+        <div class="donut-chart-layout">
+          <div class="donut-svg-wrapper">
+            <svg viewBox="0 0 200 200" class="donut-svg">
+              <circle cx="100" cy="100" r="70" fill="none" stroke="rgba(226, 232, 240, 0.4)" stroke-width="26"></circle>
+              <circle *ngFor="let item of paymentMethodBreakdown"
+                      cx="100" cy="100" r="70"
+                      fill="none"
+                      [attr.stroke]="item.color"
+                      stroke-width="26"
+                      [attr.stroke-dasharray]="item.strokeDash"
+                      [attr.stroke-dashoffset]="item.offset"
+                      class="donut-segment">
+              </circle>
+            </svg>
+            <div class="donut-center-info">
+              <span class="donut-center-num">{{ orders.length }}</span>
+              <span class="donut-center-label">Orders</span>
+            </div>
+          </div>
+
+          <div class="donut-legend">
+            <div class="legend-row" *ngFor="let item of paymentMethodBreakdown">
+              <span class="legend-dot" [style.background-color]="item.color"></span>
+              <span class="legend-name">{{ item.label }}</span>
+              <span class="legend-count text-muted">₹{{ item.totalAmount | number:'1.0-0' }} ({{ item.count }})</span>
+              <span class="legend-percent"><strong>{{ item.percentage }}%</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 2. Products Tab -->
+  <div *ngIf="activeTab === 'products'" class="glass-card padding-lg">
+    <div class="flex-between mb-4 flex-wrap gap-3">
+      <div>
+        <h3 class="flex-center gap-2" style="display:inline-flex;">
+          <span>📦 Catalog Products Directory</span>
+          <span class="badge badge-primary">{{ totalProductsCount || products.length }} Total</span>
+        </h3>
+        <p class="text-muted text-xs mt-1">Live Database Inventory with Instant Multi-Column Search, Real-Time Filtering & Pagination</p>
+      </div>
+      <button class="btn btn-sm btn-primary" (click)="showProductModal = true; editingProduct = {}">+ Add New Product</button>
+    </div>
+
+    <!-- Products Search & Filter Toolbar -->
+    <div class="admin-toolbar glass-card mb-4">
+      <div class="toolbar-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="prodSearch" 
+               (input)="onProdSearch()"
+               (keyup.enter)="onProdSearch()" 
+               placeholder="Search by title, brand, SKU or description..." 
+               class="toolbar-input" />
+        <button *ngIf="prodSearch" class="clear-btn" (click)="prodSearch = ''; onProdSearch()">✕</button>
+      </div>
+
+      <div class="toolbar-filter-group">
+        <select [(ngModel)]="prodCatFilter" (change)="onProdFilterChange()" class="toolbar-select">
+          <option [ngValue]="null">All Categories (12)</option>
+          <option *ngFor="let c of categories" [ngValue]="c.categoryId">{{ c.categoryName }} (ID: {{ c.categoryId }})</option>
+        </select>
+
+        <select [(ngModel)]="prodStockFilter" (change)="onProdFilterChange()" class="toolbar-select">
+          <option value="ALL">All Stock Levels</option>
+          <option value="IN_STOCK">In Stock (>10)</option>
+          <option value="LOW_STOCK">Low Stock (1-10)</option>
+          <option value="OUT_OF_STOCK">Out of Stock (0)</option>
+        </select>
+
+        <div class="page-size-selector">
+          <label class="text-xs text-muted">Show:</label>
+          <select [ngModel]="prodPageSize" (ngModelChange)="onProdPageSizeChange($event)" class="toolbar-select size-select">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products Table with Sortable Columns (Desktop View) -->
+    <div class="desktop-table-view table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="sortable-th" (click)="onProdSort('productId')">
+              <div class="th-content">
+                <span>ID</span>
+                <span class="sort-icon" [class.active-sort]="prodSortBy === 'productId'">
+                  {{ prodSortBy === 'productId' ? (prodSortDir === 'ASC' ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onProdSort('productName')">
+              <div class="th-content">
+                <span>Product Name</span>
+                <span class="sort-icon" [class.active-sort]="prodSortBy === 'productName'">
+                  {{ prodSortBy === 'productName' ? (prodSortDir === 'ASC' ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onProdSort('brand')">
+              <div class="th-content">
+                <span>Brand</span>
+                <span class="sort-icon" [class.active-sort]="prodSortBy === 'brand'">
+                  {{ prodSortBy === 'brand' ? (prodSortDir === 'ASC' ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onProdSort('price')">
+              <div class="th-content">
+                <span>Price</span>
+                <span class="sort-icon" [class.active-sort]="prodSortBy === 'price'">
+                  {{ prodSortBy === 'price' ? (prodSortDir === 'ASC' ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onProdSort('stockQuantity')">
+              <div class="th-content">
+                <span>Stock</span>
+                <span class="sort-icon" [class.active-sort]="prodSortBy === 'stockQuantity'">
+                  {{ prodSortBy === 'stockQuantity' ? (prodSortDir === 'ASC' ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Category</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading">
+            <td colspan="7" class="text-center p-6 text-muted">
+              <div class="spinner-sm mb-2"></div>
+              <span>Loading products from database...</span>
+            </td>
+          </tr>
+          <tr *ngIf="!loading && products.length === 0">
+            <td colspan="7" class="text-center p-6 text-muted">
+              <p>🔍 No products match the current search or filters.</p>
+              <button class="btn btn-xs btn-outline mt-2" (click)="prodSearch = ''; prodCatFilter = null; prodStockFilter = 'ALL'; onProdFilterChange()">Reset Filters</button>
+            </td>
+          </tr>
+          <tr *ngFor="let p of products">
+            <td><span class="id-tag">#{{ p.productId }}</span></td>
+            <td>
+              <div class="prod-details-meta">
+                <strong class="prod-name-text" title="{{ p.productName }}">{{ p.productName }}</strong>
+                <span class="text-muted text-xs" *ngIf="p.sku">SKU: {{ p.sku }}</span>
+              </div>
+            </td>
+            <td><span class="brand-badge">{{ p.brand || 'Generic' }}</span></td>
+            <td><strong class="price-text">₹{{ p.price | number:'1.2-2' }}</strong></td>
+            <td>
+              <span class="badge" [ngClass]="(p.stockQuantity || 0) > 10 ? 'badge-success' : ((p.stockQuantity || 0) > 0 ? 'badge-warning' : 'badge-danger')">
+                {{ p.stockQuantity || 0 }} units
+              </span>
+            </td>
+            <td>
+              <span class="cat-pill-badge" *ngIf="p.categoryName || p.categoryId">
+                {{ p.categoryName || ('Category #' + p.categoryId) }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons-group">
+                <button type="button" class="btn-icon btn-edit" (click)="editProduct(p); $event.stopPropagation()" title="Edit Product">✏️</button>
+                <button type="button" class="btn-icon btn-delete" (click)="deleteProduct(p.productId); $event.stopPropagation()" title="Delete Product">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Products Mobile Cards View (<= 768px) -->
+    <div class="mobile-cards-view">
+      <div *ngIf="loading" class="empty-state-card glass-card text-center p-6">
+        <div class="spinner-sm mb-2"></div>
+        <span>Loading products from database...</span>
+      </div>
+      <div *ngIf="!loading && products.length === 0" class="empty-state-card glass-card text-center p-6">
+        <p>🔍 No products match the current search or filters.</p>
+        <button class="btn btn-xs btn-outline mt-2" (click)="prodSearch = ''; prodCatFilter = null; prodStockFilter = 'ALL'; onProdFilterChange()">Reset Filters</button>
+      </div>
+      <div *ngFor="let p of products" class="admin-mobile-card glass-card">
+        <div class="card-header-flex">
+          <div class="card-id-badge">#{{ p.productId }}</div>
+          <span class="cat-pill-badge" *ngIf="p.categoryName || p.categoryId">
+            {{ p.categoryName || ('Category #' + p.categoryId) }}
+          </span>
+        </div>
+        <div class="mobile-card-body">
+          <div class="mobile-card-title-row">
+            <strong class="prod-name-text">{{ p.productName }}</strong>
+            <span class="brand-badge" *ngIf="p.brand">{{ p.brand }}</span>
+          </div>
+          <div class="text-xs text-muted" *ngIf="p.sku">SKU: {{ p.sku }}</div>
+          <div class="card-meta-row mt-2">
+            <span class="card-meta-label">Unit Price:</span>
+            <strong class="price-text font-lg">₹{{ p.price | number:'1.2-2' }}</strong>
+          </div>
+          <div class="card-meta-row mt-1">
+            <span class="card-meta-label">Inventory Status:</span>
+            <span class="badge" [ngClass]="(p.stockQuantity || 0) > 10 ? 'badge-success' : ((p.stockQuantity || 0) > 0 ? 'badge-warning' : 'badge-danger')">
+              {{ p.stockQuantity || 0 }} units in stock
+            </span>
+          </div>
+        </div>
+        <div class="card-actions-row">
+          <button type="button" class="btn btn-sm btn-outline" (click)="editProduct(p); $event.stopPropagation()">✏️ Edit</button>
+          <button type="button" class="btn btn-sm btn-danger" (click)="deleteProduct(p.productId); $event.stopPropagation()">🗑️ Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products Pagination Controls -->
+    <div class="pagination-footer flex-between mt-4" *ngIf="totalProductsCount > 0">
+      <div class="pagination-info text-muted text-xs">
+        Showing <strong>{{ ((prodCurrentPage - 1) * prodPageSize) + 1 }}</strong> to <strong>{{ Math.min(prodCurrentPage * prodPageSize, totalProductsCount) }}</strong> of <strong>{{ totalProductsCount }}</strong> products
+      </div>
+
+      <div class="pagination-controls">
+        <button class="page-btn page-nav" [disabled]="prodCurrentPage === 1" (click)="onProdPageChange(prodCurrentPage - 1)">
+          ‹ Prev
+        </button>
+
+        <ng-container *ngFor="let p of getPaginationPages(prodCurrentPage, totalProductsPages)">
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+          <button *ngIf="p !== '...'" 
+                  class="page-btn" 
+                  [class.active]="p === prodCurrentPage"
+                  (click)="onProdPageChange($any(p))">
+            {{ p }}
+          </button>
+        </ng-container>
+
+        <button class="page-btn page-nav" [disabled]="prodCurrentPage >= totalProductsPages" (click)="onProdPageChange(prodCurrentPage + 1)">
+          Next ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Categories & Subcategories Tab with Live Search & Clean 12 Categories -->
+  <div *ngIf="activeTab === 'categories'" class="grid grid-cols-2">
+    <!-- Left Column: Categories Management -->
+    <div class="glass-card padding-lg">
+      <div class="flex-between mb-3 flex-wrap gap-2">
+        <div>
+          <h3>📁 Categories Directory</h3>
+          <p class="text-muted text-xs">Direct Database Categories (All with Active Catalog Products)</p>
+        </div>
+        <span class="badge badge-primary">{{ filteredCategories.length }} of {{ categories.length }} Categories</span>
+      </div>
+
+      <!-- Category Search Bar -->
+      <div class="search-mini-box mb-3">
+        <span class="search-icon">🔍</span>
+        <input type="text" [(ngModel)]="catSearch" placeholder="Search category name or ID..." class="form-control form-control-sm" />
+        <button *ngIf="catSearch" class="clear-btn-sm" (click)="catSearch = ''">✕</button>
+      </div>
+
+      <!-- Create Category Form -->
+      <div class="create-box glass-card p-3 mb-4">
+        <h4 class="text-sm font-semibold mb-2">Create New Category</h4>
+        <div class="flex-center gap-2">
+          <input type="text" [(ngModel)]="newCatName" class="form-control" placeholder="e.g. Gaming Accessories" (keyup.enter)="addCategory()" />
+          <button class="btn btn-primary" (click)="addCategory()">+ Add</button>
+        </div>
+      </div>
+
+      <h4 class="mb-3 text-sm font-semibold">Existing Categories ({{ filteredCategories.length }}):</h4>
+      <div class="category-list-scroll">
+        <div *ngIf="filteredCategories.length === 0" class="text-center p-4 text-muted">
+          No categories match "{{ catSearch }}"
+        </div>
+        <div *ngFor="let c of filteredCategories" 
+             class="category-card-row"
+             [class.active-cat]="selectedCatForSub === c.categoryId"
+             (click)="onSelectCategoryForSub(c.categoryId)">
+          <div class="cat-card-info">
+            <span class="cat-id-badge">#{{ c.categoryId }}</span>
+            <strong class="cat-title">{{ c.categoryName }}</strong>
+          </div>
+          <div class="cat-card-actions" (click)="$event.stopPropagation()">
+            <button class="btn btn-xs btn-outline" 
+                    [class.btn-primary]="selectedCatForSub === c.categoryId"
+                    (click)="onSelectCategoryForSub(c.categoryId)">
+              📂 Subs
+            </button>
+            <button class="btn-icon btn-edit" 
+                    (click)="openEditCategory(c)" 
+                    title="Edit Category">
+              ✏️
+            </button>
+            <button class="btn-icon btn-delete" 
+                    (click)="promptDeleteCategory(c.categoryId, c.categoryName)" 
+                    title="Delete Category">
+              🗑️
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Subcategories Management -->
+    <div class="glass-card padding-lg">
+      <div class="flex-between mb-3 flex-wrap gap-2">
+        <div>
+          <h3>📂 Subcategories Manager</h3>
+          <p class="text-muted text-xs">Active Subcategories Linked to Parent Categories</p>
+        </div>
+        <span class="badge badge-info" *ngIf="selectedCatForSub">Category #{{ selectedCatForSub }}</span>
+      </div>
+
+      <!-- Subcategory Search Bar -->
+      <div class="search-mini-box mb-3" *ngIf="selectedCatForSub">
+        <span class="search-icon">🔍</span>
+        <input type="text" [(ngModel)]="subCatSearch" placeholder="Search subcategory in selected..." class="form-control form-control-sm" />
+        <button *ngIf="subCatSearch" class="clear-btn-sm" (click)="subCatSearch = ''">✕</button>
+      </div>
+
+      <!-- Create Subcategory Form -->
+      <div class="create-box glass-card p-3 mb-4">
+        <h4 class="text-sm font-semibold mb-2">Add Subcategory</h4>
+        <div class="form-group mb-2">
+          <label class="text-xs">Parent Category</label>
+          <select [ngModel]="selectedCatForSub" (ngModelChange)="onSelectCategoryForSub($event)" class="form-control">
+            <option [ngValue]="null">-- Select Parent Category --</option>
+            <option *ngFor="let c of categories" [value]="c.categoryId">{{ c.categoryName }} (ID: {{ c.categoryId }})</option>
+          </select>
+        </div>
+        <div class="flex-center gap-2">
+          <input type="text" [(ngModel)]="newSubChildName" class="form-control" placeholder="e.g. Mechanical Keyboards" (keyup.enter)="addSubCategory()" />
+          <button class="btn btn-primary" (click)="addSubCategory()" [disabled]="!selectedCatForSub">+ Add Subcategory</button>
+        </div>
+      </div>
+
+      <!-- Subcategories for Selected Category -->
+      <div *ngIf="selectedCatForSub">
+        <h4 class="mb-3 text-sm font-semibold">Subcategories ({{ filteredSubCategories.length }}):</h4>
+        <div *ngIf="loadingSubCats" class="text-center padding-md text-muted">
+          <div class="spinner-sm mb-2"></div>
+          Loading subcategories...
+        </div>
+        <div *ngIf="!loadingSubCats && filteredSubCategories.length === 0" class="empty-sub-card text-center p-4">
+          <p class="text-muted">No subcategories found{{ subCatSearch ? ' matching "' + subCatSearch + '"' : ' for this category yet' }}.</p>
+          <small class="text-muted">Type a name above and click "+ Add Subcategory" to create one.</small>
+        </div>
+        <div *ngIf="!loadingSubCats && filteredSubCategories.length > 0" class="subcategory-list-scroll">
+          <div *ngFor="let sub of filteredSubCategories" class="subcategory-card-row">
+            <div class="sub-card-info">
+              <span class="sub-id-badge">#{{ sub.subCategoryId }}</span>
+              <span class="sub-title"><strong>{{ sub.childCategory }}</strong></span>
+            </div>
+            <div class="flex-center gap-1">
+              <button class="btn-icon btn-edit" 
+                      (click)="openEditSubCategory(sub)" 
+                      title="Edit Subcategory">
+                ✏️
+              </button>
+              <button class="btn-icon btn-delete" 
+                      (click)="promptDeleteSubCategory(sub.subCategoryId, sub.childCategory)" 
+                      title="Delete Subcategory">
+                🗑️
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!selectedCatForSub" class="empty-select-prompt text-center p-6 glass-card">
+        <p class="text-muted">👈 Select a category from the left or choose from the dropdown above to view, manage, and delete its subcategories.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Orders Management Tab with Searching, Filtering, Sorting & Pagination -->
+  <div *ngIf="activeTab === 'orders'" class="glass-card padding-lg">
+    <div class="flex-between mb-4 flex-wrap gap-2">
+      <div>
+        <h3 class="flex-center gap-2" style="display:inline-flex;">
+          <span>🛒 Customer Orders Management</span>
+          <span class="badge badge-primary">{{ filteredOrders.length }} Orders</span>
+        </h3>
+        <p class="text-muted text-xs mt-1">Live Order Lifecycle, Real-Time Filtering, Column Sorting & Status Updates</p>
+      </div>
+    </div>
+
+    <!-- Operational Status Filter Pills (Image 3 Relocation with Real-Time Count Badges) -->
+    <div class="admin-status-pills-row mb-4">
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'ALL'" 
+              (click)="setOrderStatusFilter('ALL')">
+        <span class="pill-dot dot-all"></span>
+        <span class="pill-text">All Orders</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('ALL') }}</span>
+      </button>
+
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'PENDING_PAYMENT'" 
+              (click)="setOrderStatusFilter('PENDING_PAYMENT')">
+        <span class="pill-dot dot-pending"></span>
+        <span class="pill-text">⏳ Pending Payment</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('PENDING_PAYMENT') }}</span>
+      </button>
+
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'PLACED'" 
+              (click)="setOrderStatusFilter('PLACED')">
+        <span class="pill-dot dot-placed"></span>
+        <span class="pill-text">✅ Placed</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('PLACED') }}</span>
+      </button>
+
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'PROCESSING' || orderStatusFilter === 'IN_PROGRESS'" 
+              (click)="setOrderStatusFilter('PROCESSING')">
+        <span class="pill-dot dot-processing"></span>
+        <span class="pill-text">📦 In Progress</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('PROCESSING') }}</span>
+      </button>
+
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'SHIPPED'" 
+              (click)="setOrderStatusFilter('SHIPPED')">
+        <span class="pill-dot dot-shipped"></span>
+        <span class="pill-text">🚚 Shipped</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('SHIPPED') }}</span>
+      </button>
+
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'DELIVERED'" 
+              (click)="setOrderStatusFilter('DELIVERED')">
+        <span class="pill-dot dot-delivered"></span>
+        <span class="pill-text">📬 Delivered</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('DELIVERED') }}</span>
+      </button>
+
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'RETURNED'" 
+              (click)="setOrderStatusFilter('RETURNED')">
+        <span class="pill-dot dot-returned"></span>
+        <span class="pill-text">↩️ Returned</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('RETURNED') }}</span>
+      </button>
+
+      <button class="status-pill-btn" 
+              [class.active]="orderStatusFilter === 'CANCELLED'" 
+              (click)="setOrderStatusFilter('CANCELLED')">
+        <span class="pill-dot dot-cancelled"></span>
+        <span class="pill-text">❌ Cancelled</span>
+        <span class="pill-badge">{{ getOrderCountByStatus('CANCELLED') }}</span>
+      </button>
+    </div>
+
+    <!-- Orders Toolbar -->
+    <div class="admin-toolbar glass-card mb-4">
+      <div class="toolbar-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="orderSearch" 
+               (input)="orderCurrentPage = 1"
+               placeholder="Search by order ID, customer name, email, address, status, or amount..." 
+               class="toolbar-input" />
+        <button *ngIf="orderSearch" class="clear-btn" (click)="orderSearch = ''; orderCurrentPage = 1">✕</button>
+      </div>
+
+      <div class="toolbar-filter-group">
+        <select [(ngModel)]="orderStatusFilter" (change)="orderCurrentPage = 1" class="toolbar-select">
+          <option value="ALL">All Order Statuses</option>
+          <option value="PENDING_PAYMENT">⏳ PENDING PAYMENT (Awaiting Gateway)</option>
+          <option value="PLACED">✅ PLACED</option>
+          <option value="CONFIRMED">CONFIRMED</option>
+          <option value="PROCESSING">📦 PROCESSING / IN PROGRESS</option>
+          <option value="SHIPPED">🚚 SHIPPED</option>
+          <option value="DELIVERED">📬 DELIVERED</option>
+          <option value="RETURNED">↩️ RETURNED</option>
+          <option value="CANCELLED">❌ CANCELLED</option>
+        </select>
+
+        <div class="page-size-selector">
+          <label class="text-xs text-muted">Show:</label>
+          <select [(ngModel)]="orderPageSize" (change)="orderCurrentPage = 1" class="toolbar-select size-select">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Table with Sortable Columns & Complete Details (Desktop View) -->
+    <div class="desktop-table-view table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="sortable-th" (click)="onOrderSort('id')">
+              <div class="th-content">
+                <span>Order ID & Date</span>
+                <span class="sort-icon" [class.active-sort]="orderSortBy === 'id'">
+                  {{ orderSortBy === 'id' ? (orderSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onOrderSort('customer')">
+              <div class="th-content">
+                <span>Customer</span>
+                <span class="sort-icon" [class.active-sort]="orderSortBy === 'customer'">
+                  {{ orderSortBy === 'customer' ? (orderSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Shipping Address</th>
+            <th>Items</th>
+            <th class="sortable-th" (click)="onOrderSort('amount')">
+              <div class="th-content">
+                <span>Amount</span>
+                <span class="sort-icon" [class.active-sort]="orderSortBy === 'amount'">
+                  {{ orderSortBy === 'amount' ? (orderSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Payment</th>
+            <th class="sortable-th" (click)="onOrderSort('status')">
+              <div class="th-content">
+                <span>Order Status</span>
+                <span class="sort-icon" [class.active-sort]="orderSortBy === 'status'">
+                  {{ orderSortBy === 'status' ? (orderSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="filteredOrders.length === 0">
+            <td colspan="8" class="text-center p-6 text-muted">
+              <p>🔍 No orders match "{{ orderSearch }}" or selected status.</p>
+              <button class="btn btn-xs btn-outline mt-2" (click)="orderSearch = ''; orderStatusFilter = 'ALL'; orderCurrentPage = 1">Reset Filter</button>
+            </td>
+          </tr>
+          <tr *ngFor="let o of paginatedOrders">
+            <td>
+              <div class="order-id-group">
+                <span class="id-tag">#{{ o.orderId }}</span>
+                <span class="text-xs text-muted mt-1 block">{{ (o.orderDate || o.createdAt) | date:'mediumDate' }}</span>
+              </div>
+            </td>
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar-initial">{{ ((o.customerName || 'U').charAt(0)).toUpperCase() }}</div>
+                <div class="user-info-text">
+                  <span class="user-display-name"><strong>{{ o.customerName || ('Customer #' + (o.customerId || o.userId)) }}</strong></span>
+                  <span class="user-display-email text-xs text-muted" *ngIf="o.customerEmail">{{ o.customerEmail }}</span>
+                  <span class="user-display-phone text-xs text-muted" *ngIf="o.customerPhone && !o.customerEmail">{{ o.customerPhone }}</span>
+                  <span class="text-xs text-muted" *ngIf="!o.customerEmail && !o.customerPhone">ID: #{{ o.customerId || o.userId }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="address-cell-snippet" [title]="o.shippingAddress || 'Standard Delivery'">
+                <span class="address-text">{{ o.shippingAddress || 'Standard Shipping Address' }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="items-count-badge">📦 {{ o.items?.length || 1 }} item{{ (o.items?.length || 1) > 1 ? 's' : '' }}</span>
+            </td>
+            <td><strong class="price-text">₹{{ o.totalAmount | number:'1.2-2' }}</strong></td>
+            <td>
+              <div class="payment-cell-group">
+                <span class="pay-method-pill">{{ o.paymentMethod || 'COD' }}</span>
+                <span class="badge badge-xs mt-1" 
+                      [ngClass]="(o.paymentStatus === 'PAID' || (o.paymentMethod !== 'COD' && o.orderStatus !== 'PENDING_PAYMENT')) ? 'badge-success' : 'badge-warning'">
+                  {{ (o.paymentStatus === 'PAID' || (o.paymentMethod !== 'COD' && o.orderStatus !== 'PENDING_PAYMENT')) ? 'PAID' : 'PENDING' }}
+                </span>
+              </div>
+            </td>
+            <td>
+              <div class="status-manage-cell">
+                <span class="badge mb-1" 
+                      [ngClass]="{
+                        'badge-success': o.orderStatus === 'DELIVERED',
+                        'badge-primary': o.orderStatus === 'PLACED' || o.orderStatus === 'CONFIRMED',
+                        'badge-info': o.orderStatus === 'SHIPPED' || o.orderStatus === 'PROCESSING',
+                        'badge-warning': o.orderStatus === 'PENDING' || o.orderStatus === 'PENDING_PAYMENT',
+                        'badge-danger': o.orderStatus === 'CANCELLED',
+                        'badge-secondary': o.orderStatus === 'RETURNED'
+                      }">
+                  {{ o.orderStatus }}
+                </span>
+                <select [ngModel]="o.orderStatus" (change)="updateOrderStatus(o.orderId, $any($event.target).value)" class="form-control status-select">
+                  <option value="PENDING_PAYMENT">PENDING_PAYMENT</option>
+                  <option value="PLACED">PLACED</option>
+                  <option value="CONFIRMED">CONFIRMED</option>
+                  <option value="PROCESSING">PROCESSING</option>
+                  <option value="SHIPPED">SHIPPED</option>
+                  <option value="DELIVERED">DELIVERED</option>
+                  <option value="RETURNED">RETURNED</option>
+                  <option value="CANCELLED">CANCELLED</option>
+                </select>
+              </div>
+            </td>
+            <td>
+              <div class="table-actions-cell flex-center gap-1">
+                <button class="btn btn-xs btn-outline btn-detail-action" (click)="viewOrderDetails(o)" title="View Order Details">
+                  👁️ Details
+                </button>
+                <button class="btn btn-xs btn-secondary btn-invoice-action" (click)="downloadInvoice(o.orderId)" title="Download Invoice">
+                  📥
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Orders Mobile Cards View (<= 768px) -->
+    <div class="mobile-cards-view">
+      <div *ngIf="filteredOrders.length === 0" class="empty-state-card glass-card text-center p-6">
+        <p>🔍 No orders match "{{ orderSearch }}" or selected status.</p>
+        <button class="btn btn-xs btn-outline mt-2" (click)="orderSearch = ''; orderStatusFilter = 'ALL'; orderCurrentPage = 1">Reset Filter</button>
+      </div>
+      <div *ngFor="let o of paginatedOrders" class="admin-mobile-card glass-card">
+        <div class="card-header-flex">
+          <div class="card-id-badge">#ORD-{{ o.orderId }}</div>
+          <span class="badge" 
+                [ngClass]="{
+                  'badge-success': o.orderStatus === 'DELIVERED',
+                  'badge-primary': o.orderStatus === 'PLACED' || o.orderStatus === 'CONFIRMED',
+                  'badge-info': o.orderStatus === 'SHIPPED' || o.orderStatus === 'PROCESSING',
+                  'badge-warning': o.orderStatus === 'PENDING' || o.orderStatus === 'PENDING_PAYMENT',
+                  'badge-danger': o.orderStatus === 'CANCELLED',
+                  'badge-secondary': o.orderStatus === 'RETURNED'
+                }">
+            {{ o.orderStatus }}
+          </span>
+        </div>
+        <div class="mobile-card-body">
+          <div class="user-cell mb-2">
+            <div class="user-avatar-initial">{{ ((o.customerName || 'U').charAt(0)).toUpperCase() }}</div>
+            <div class="user-info-text">
+              <span class="user-display-name"><strong>{{ o.customerName || ('Customer #' + (o.customerId || o.userId)) }}</strong></span>
+              <span class="user-display-email text-xs text-muted block" *ngIf="o.customerEmail">{{ o.customerEmail }}</span>
+            </div>
+          </div>
+          <div class="card-meta-row">
+            <span class="card-meta-label">Order Date:</span>
+            <span class="card-meta-value">{{ (o.orderDate || o.createdAt) | date:'mediumDate' }}</span>
+          </div>
+          <div class="card-meta-row">
+            <span class="card-meta-label">Total Amount:</span>
+            <strong class="price-text">₹{{ o.totalAmount | number:'1.2-2' }}</strong>
+          </div>
+          <div class="card-meta-row">
+            <span class="card-meta-label">Payment Mode:</span>
+            <div class="flex-center gap-1">
+              <span class="pay-method-pill">{{ o.paymentMethod || 'COD' }}</span>
+              <span class="badge badge-xs" 
+                    [ngClass]="(o.paymentStatus === 'PAID' || (o.paymentMethod !== 'COD' && o.orderStatus !== 'PENDING_PAYMENT')) ? 'badge-success' : 'badge-warning'">
+                {{ (o.paymentStatus === 'PAID' || (o.paymentMethod !== 'COD' && o.orderStatus !== 'PENDING_PAYMENT')) ? 'PAID' : 'PENDING' }}
+              </span>
+            </div>
+          </div>
+          <div class="card-meta-row mt-2">
+            <span class="card-meta-label">Update Status:</span>
+            <select [ngModel]="o.orderStatus" (change)="updateOrderStatus(o.orderId, $any($event.target).value)" class="form-control status-select">
+              <option value="PENDING_PAYMENT">PENDING_PAYMENT</option>
+              <option value="PLACED">PLACED</option>
+              <option value="CONFIRMED">CONFIRMED</option>
+              <option value="PROCESSING">PROCESSING</option>
+              <option value="SHIPPED">SHIPPED</option>
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="RETURNED">RETURNED</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-actions-row">
+          <button class="btn btn-sm btn-outline" (click)="viewOrderDetails(o)">👁️ Details</button>
+          <button class="btn btn-sm btn-secondary" (click)="downloadInvoice(o.orderId)">📥 Invoice</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Pagination -->
+    <div class="pagination-footer flex-between mt-4" *ngIf="filteredOrders.length > 0">
+      <div class="pagination-info text-muted text-xs">
+        Showing <strong>{{ ((orderCurrentPage - 1) * orderPageSize) + 1 }}</strong> to <strong>{{ Math.min(orderCurrentPage * orderPageSize, filteredOrders.length) }}</strong> of <strong>{{ filteredOrders.length }}</strong> orders
+      </div>
+
+      <div class="pagination-controls" *ngIf="totalOrderPages > 1">
+        <button class="page-btn page-nav" [disabled]="orderCurrentPage === 1" (click)="orderCurrentPage = orderCurrentPage - 1">
+          ‹ Prev
+        </button>
+
+        <ng-container *ngFor="let p of getPaginationPages(orderCurrentPage, totalOrderPages)">
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+          <button *ngIf="p !== '...'" 
+                  class="page-btn" 
+                  [class.active]="p === orderCurrentPage"
+                  (click)="orderCurrentPage = $any(p)">
+            {{ p }}
+          </button>
+        </ng-container>
+
+        <button class="page-btn page-nav" [disabled]="orderCurrentPage >= totalOrderPages" (click)="orderCurrentPage = orderCurrentPage + 1">
+          Next ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Returns Tab with Searching, Filtering, Sorting & Pagination -->
+  <div *ngIf="activeTab === 'returns'" class="glass-card padding-lg">
+    <div class="flex-between mb-4 flex-wrap gap-2">
+      <div>
+        <h3 class="flex-center gap-2" style="display:inline-flex;">
+          <span>🔄 Customer Return Requests</span>
+          <span class="badge badge-warning">{{ filteredReturns.length }} Returns</span>
+        </h3>
+        <p class="text-muted text-xs mt-1">Review, Approve, or Reject Customer Return and RMA Submissions</p>
+      </div>
+    </div>
+
+    <!-- Returns Toolbar -->
+    <div class="admin-toolbar glass-card mb-4">
+      <div class="toolbar-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="returnSearch" 
+               (input)="returnCurrentPage = 1"
+               placeholder="Search by return ID, order ID, reason, comment, or status..." 
+               class="toolbar-input" />
+        <button *ngIf="returnSearch" class="clear-btn" (click)="returnSearch = ''; returnCurrentPage = 1">✕</button>
+      </div>
+
+      <div class="toolbar-filter-group">
+        <select [(ngModel)]="returnStatusFilter" (change)="returnCurrentPage = 1" class="toolbar-select">
+          <option value="ALL">All Return Statuses</option>
+          <option value="PENDING">PENDING</option>
+          <option value="APPROVED">APPROVED</option>
+          <option value="REJECTED">REJECTED</option>
+        </select>
+
+        <div class="page-size-selector">
+          <label class="text-xs text-muted">Show:</label>
+          <select [(ngModel)]="returnPageSize" (change)="returnCurrentPage = 1" class="toolbar-select size-select">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Returns Table with Sortable Columns (Desktop View) -->
+    <div class="desktop-table-view table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="sortable-th" (click)="onReturnSort('id')">
+              <div class="th-content">
+                <span>Return ID</span>
+                <span class="sort-icon" [class.active-sort]="returnSortBy === 'id'">
+                  {{ returnSortBy === 'id' ? (returnSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onReturnSort('order')">
+              <div class="th-content">
+                <span>Order ID</span>
+                <span class="sort-icon" [class.active-sort]="returnSortBy === 'order'">
+                  {{ returnSortBy === 'order' ? (returnSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Reason</th>
+            <th>Comment</th>
+            <th class="sortable-th" (click)="onReturnSort('status')">
+              <div class="th-content">
+                <span>Status</span>
+                <span class="sort-icon" [class.active-sort]="returnSortBy === 'status'">
+                  {{ returnSortBy === 'status' ? (returnSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="filteredReturns.length === 0">
+            <td colspan="6" class="text-center p-6 text-muted">
+              <p>🔍 No return requests found matching criteria.</p>
+              <button class="btn btn-xs btn-outline mt-2" (click)="returnSearch = ''; returnStatusFilter = 'ALL'; returnCurrentPage = 1">Reset Filter</button>
+            </td>
+          </tr>
+          <tr *ngFor="let r of paginatedReturns">
+            <td><strong class="id-tag">#RET-{{ r.returnId }}</strong></td>
+            <td><span class="id-tag">#{{ r.orderId }}</span></td>
+            <td><span class="reason-pill">{{ r.reason }}</span></td>
+            <td><span class="comment-text text-muted text-sm">{{ r.detailedComment || 'No comment provided' }}</span></td>
+            <td>
+              <span class="badge" 
+                    [ngClass]="{
+                      'badge-success': r.status === 'APPROVED' || r.status === 'REFUNDED' || r.status === 'COMPLETED',
+                      'badge-danger': r.status === 'REJECTED',
+                      'badge-warning': r.status === 'PENDING' || r.status === 'REQUESTED'
+                    }">
+                {{ r.status }}
+              </span>
+            </td>
+            <td>
+              <div class="action-buttons-group">
+                <button class="btn btn-xs btn-success" (click)="updateReturnStatus(r.returnId, 'APPROVED')" [disabled]="!canDecideReturn(r.status)">Approve</button>
+                <button class="btn btn-xs btn-danger" (click)="updateReturnStatus(r.returnId, 'REJECTED')" [disabled]="!canDecideReturn(r.status)">Reject</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Returns Mobile Cards View (<= 768px) -->
+    <div class="mobile-cards-view">
+      <div *ngIf="filteredReturns.length === 0" class="empty-state-card glass-card text-center p-6">
+        <p>🔍 No return requests found matching criteria.</p>
+        <button class="btn btn-xs btn-outline mt-2" (click)="returnSearch = ''; returnStatusFilter = 'ALL'; returnCurrentPage = 1">Reset Filter</button>
+      </div>
+      <div *ngFor="let r of paginatedReturns" class="admin-mobile-card glass-card">
+        <div class="card-header-flex">
+          <div class="card-id-badge">#RET-{{ r.returnId }}</div>
+          <span class="badge" 
+                [ngClass]="{
+                  'badge-success': r.status === 'APPROVED' || r.status === 'REFUNDED' || r.status === 'COMPLETED',
+                  'badge-danger': r.status === 'REJECTED',
+                  'badge-warning': r.status === 'PENDING' || r.status === 'REQUESTED'
+                }">
+            {{ r.status }}
+          </span>
+        </div>
+        <div class="mobile-card-body">
+          <div class="card-meta-row">
+            <span class="card-meta-label">Related Order:</span>
+            <span class="id-tag">#{{ r.orderId }}</span>
+          </div>
+          <div class="card-meta-row mt-1">
+            <span class="card-meta-label">Return Reason:</span>
+            <span class="reason-pill">{{ r.reason }}</span>
+          </div>
+          <div class="mt-2 text-xs text-muted" *ngIf="r.detailedComment">
+            <strong>Customer Note:</strong> {{ r.detailedComment }}
+          </div>
+        </div>
+        <div class="card-actions-row" *ngIf="canDecideReturn(r.status)">
+          <button class="btn btn-sm btn-success" (click)="updateReturnStatus(r.returnId, 'APPROVED')">✅ Approve</button>
+          <button class="btn btn-sm btn-danger" (click)="updateReturnStatus(r.returnId, 'REJECTED')">❌ Reject</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Returns Pagination -->
+    <div class="pagination-footer flex-between mt-4" *ngIf="filteredReturns.length > 0">
+      <div class="pagination-info text-muted text-xs">
+        Showing <strong>{{ ((returnCurrentPage - 1) * returnPageSize) + 1 }}</strong> to <strong>{{ Math.min(returnCurrentPage * returnPageSize, filteredReturns.length) }}</strong> of <strong>{{ filteredReturns.length }}</strong> returns
+      </div>
+
+      <div class="pagination-controls" *ngIf="totalReturnPages > 1">
+        <button class="page-btn page-nav" [disabled]="returnCurrentPage === 1" (click)="returnCurrentPage = returnCurrentPage - 1">
+          ‹ Prev
+        </button>
+
+        <ng-container *ngFor="let p of getPaginationPages(returnCurrentPage, totalReturnPages)">
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+          <button *ngIf="p !== '...'" 
+                  class="page-btn" 
+                  [class.active]="p === returnCurrentPage"
+                  (click)="returnCurrentPage = $any(p)">
+            {{ p }}
+          </button>
+        </ng-container>
+
+        <button class="page-btn page-nav" [disabled]="returnCurrentPage >= totalReturnPages" (click)="returnCurrentPage = returnCurrentPage + 1">
+          Next ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Users Tab with Searching, Filtering, Sorting & Pagination -->
+  <div *ngIf="activeTab === 'users'" class="glass-card padding-lg">
+    <div class="flex-between mb-4 flex-wrap gap-2">
+      <div>
+        <h3 class="flex-center gap-2" style="display:inline-flex;">
+          <span>👥 Registered User Accounts</span>
+          <span class="badge badge-info">{{ filteredUsers.length }} Accounts</span>
+        </h3>
+        <p class="text-muted text-xs mt-1">Manage Roles, Account Statuses, and Credentials</p>
+      </div>
+    </div>
+
+    <!-- Users Toolbar -->
+    <div class="admin-toolbar glass-card mb-4">
+      <div class="toolbar-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="userSearch" 
+               (input)="userCurrentPage = 1"
+               placeholder="Search by user ID, name, email, role, or phone..." 
+               class="toolbar-input" />
+        <button *ngIf="userSearch" class="clear-btn" (click)="userSearch = ''; userCurrentPage = 1">✕</button>
+      </div>
+
+      <div class="toolbar-filter-group">
+        <select [(ngModel)]="userRoleFilter" (change)="userCurrentPage = 1" class="toolbar-select">
+          <option value="ALL">All Roles</option>
+          <option value="ROLE_ADMIN">ROLE_ADMIN</option>
+          <option value="ROLE_CUSTOMER">ROLE_CUSTOMER</option>
+          <option value="ADMIN">ADMIN</option>
+          <option value="CUSTOMER">CUSTOMER</option>
+        </select>
+
+        <div class="page-size-selector">
+          <label class="text-xs text-muted">Show:</label>
+          <select [(ngModel)]="userPageSize" (change)="userCurrentPage = 1" class="toolbar-select size-select">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Table with Sortable Columns (Desktop View) -->
+    <div class="desktop-table-view table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="sortable-th" (click)="onUserSort('id')">
+              <div class="th-content">
+                <span>User ID</span>
+                <span class="sort-icon" [class.active-sort]="userSortBy === 'id'">
+                  {{ userSortBy === 'id' ? (userSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onUserSort('name')">
+              <div class="th-content">
+                <span>Name</span>
+                <span class="sort-icon" [class.active-sort]="userSortBy === 'name'">
+                  {{ userSortBy === 'name' ? (userSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onUserSort('email')">
+              <div class="th-content">
+                <span>Email</span>
+                <span class="sort-icon" [class.active-sort]="userSortBy === 'email'">
+                  {{ userSortBy === 'email' ? (userSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onUserSort('role')">
+              <div class="th-content">
+                <span>Role</span>
+                <span class="sort-icon" [class.active-sort]="userSortBy === 'role'">
+                  {{ userSortBy === 'role' ? (userSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="filteredUsers.length === 0">
+            <td colspan="6" class="text-center p-6 text-muted">
+              <p>🔍 No user accounts match "{{ userSearch }}" or selected role.</p>
+              <button class="btn btn-xs btn-outline mt-2" (click)="userSearch = ''; userRoleFilter = 'ALL'; userCurrentPage = 1">Reset Filter</button>
+            </td>
+          </tr>
+          <tr *ngFor="let u of paginatedUsers">
+            <td><span class="id-tag">#{{ u.id || u.userId }}</span></td>
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar-initial">{{ (u.name || 'U').charAt(0).toUpperCase() }}</div>
+                <div>
+                  <strong>{{ u.name }}</strong>
+                  <div class="text-xs text-muted" *ngIf="u.contactNum">{{ u.contactNum }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="email-text">{{ u.email }}</span></td>
+            <td>
+              <span class="badge" [ngClass]="(u.role || '').includes('ADMIN') ? 'badge-primary' : 'badge-info'">
+                {{ u.role }}
+              </span>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="u.active ? 'badge-success' : 'badge-danger'">
+                {{ u.active ? 'Active' : 'Disabled' }}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-xs" [ngClass]="u.active ? 'btn-danger' : 'btn-success'" (click)="toggleUser(u.id || u.userId || 0)">
+                {{ u.active ? 'Disable' : 'Enable' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Users Mobile Cards View (<= 768px) -->
+    <div class="mobile-cards-view">
+      <div *ngIf="filteredUsers.length === 0" class="empty-state-card glass-card text-center p-6">
+        <p>🔍 No user accounts match "{{ userSearch }}" or selected role.</p>
+        <button class="btn btn-xs btn-outline mt-2" (click)="userSearch = ''; userRoleFilter = 'ALL'; userCurrentPage = 1">Reset Filter</button>
+      </div>
+      <div *ngFor="let u of paginatedUsers" class="admin-mobile-card glass-card">
+        <div class="card-header-flex">
+          <div class="user-cell">
+            <div class="user-avatar-initial">{{ (u.name || 'U').charAt(0).toUpperCase() }}</div>
+            <div>
+              <strong>{{ u.name }}</strong>
+              <span class="text-xs text-muted block">#{{ u.id || u.userId }}</span>
+            </div>
+          </div>
+          <span class="badge" [ngClass]="u.active ? 'badge-success' : 'badge-danger'">
+            {{ u.active ? 'Active' : 'Disabled' }}
+          </span>
+        </div>
+        <div class="mobile-card-body">
+          <div class="card-meta-row">
+            <span class="card-meta-label">Email:</span>
+            <span class="email-text text-xs">{{ u.email }}</span>
+          </div>
+          <div class="card-meta-row" *ngIf="u.contactNum">
+            <span class="card-meta-label">Phone:</span>
+            <span class="card-meta-value text-xs">{{ u.contactNum }}</span>
+          </div>
+          <div class="card-meta-row">
+            <span class="card-meta-label">Account Role:</span>
+            <span class="badge" [ngClass]="(u.role || '').includes('ADMIN') ? 'badge-primary' : 'badge-info'">
+              {{ u.role }}
+            </span>
+          </div>
+        </div>
+        <div class="card-actions-row">
+          <button class="btn btn-sm" [ngClass]="u.active ? 'btn-danger' : 'btn-success'" (click)="toggleUser(u.id || u.userId || 0)">
+            {{ u.active ? '🚫 Disable Account' : '✅ Enable Account' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Pagination -->
+    <div class="pagination-footer flex-between mt-4" *ngIf="filteredUsers.length > 0">
+      <div class="pagination-info text-muted text-xs">
+        Showing <strong>{{ ((userCurrentPage - 1) * userPageSize) + 1 }}</strong> to <strong>{{ Math.min(userCurrentPage * userPageSize, filteredUsers.length) }}</strong> of <strong>{{ filteredUsers.length }}</strong> accounts
+      </div>
+
+      <div class="pagination-controls" *ngIf="totalUserPages > 1">
+        <button class="page-btn page-nav" [disabled]="userCurrentPage === 1" (click)="userCurrentPage = userCurrentPage - 1">
+          ‹ Prev
+        </button>
+
+        <ng-container *ngFor="let p of getPaginationPages(userCurrentPage, totalUserPages)">
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+          <button *ngIf="p !== '...'" 
+                  class="page-btn" 
+                  [class.active]="p === userCurrentPage"
+                  (click)="userCurrentPage = $any(p)">
+            {{ p }}
+          </button>
+        </ng-container>
+
+        <button class="page-btn page-nav" [disabled]="userCurrentPage >= totalUserPages" (click)="userCurrentPage = userCurrentPage + 1">
+          Next ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Payments Management Tab with Searching, Filtering, Sorting & Pagination -->
+  <div *ngIf="activeTab === 'payments'" class="glass-card padding-lg">
+    <div class="flex-between mb-4 flex-wrap gap-2">
+      <div>
+        <h3 class="flex-center gap-2" style="display:inline-flex;">
+          <span>💳 Transaction & Payment Ledger</span>
+          <span class="badge badge-success">{{ filteredPayments.length }} Transactions</span>
+        </h3>
+        <p class="text-muted text-xs mt-1">Audit Trail for Authorize.Net, Razorpay, UPI, and Cash on Delivery</p>
+      </div>
+    </div>
+
+    <!-- Payment KPI Cards -->
+    <div class="admin-stats-grid mb-6" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">💰</div>
+          <span class="stat-trend-chip trend-up">Captured Volume</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>₹{{ totalPaymentVolume | number:'1.2-2' }}</h3>
+          <p class="stat-label">Total Transacted Value</p>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">✅</div>
+          <span class="stat-trend-chip trend-active">Settled</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ successfulPaymentsCount }}</h3>
+          <p class="stat-label">Successful Transactions</p>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">⏳</div>
+          <span class="stat-trend-chip">Pending/Failed</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ pendingFailedPaymentsCount }}</h3>
+          <p class="stat-label">Pending / Attention</p>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(6, 182, 212, 0.1); color: #06b6d4;">📊</div>
+          <span class="stat-trend-chip">All Modes</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ payments.length }}</h3>
+          <p class="stat-label">Total Payment Records</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payments Toolbar -->
+    <div class="admin-toolbar glass-card mb-4">
+      <div class="toolbar-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="paymentSearch" 
+               (input)="paymentCurrentPage = 1"
+               placeholder="Search by payment ID, order ID, gateway ref, method, or status..." 
+               class="toolbar-input" />
+        <button *ngIf="paymentSearch" class="clear-btn" (click)="paymentSearch = ''; paymentCurrentPage = 1">✕</button>
+      </div>
+
+      <div class="toolbar-filter-group">
+        <select [(ngModel)]="paymentStatusFilter" (change)="paymentCurrentPage = 1" class="toolbar-select">
+          <option value="ALL">All Payment Statuses</option>
+          <option value="SUCCESS">✅ SUCCESS / PAID</option>
+          <option value="PENDING">⏳ PENDING</option>
+          <option value="FAILED">❌ FAILED</option>
+        </select>
+
+        <select [(ngModel)]="paymentMethodFilter" (change)="paymentCurrentPage = 1" class="toolbar-select">
+          <option value="ALL">All Payment Methods</option>
+          <option value="CARD">💳 Credit/Debit Card</option>
+          <option value="COD">💵 Cash on Delivery</option>
+          <option value="RAZORPAY">⚡ Razorpay</option>
+          <option value="UPI">📱 UPI</option>
+        </select>
+
+        <div class="page-size-selector">
+          <label class="text-xs text-muted">Show:</label>
+          <select [(ngModel)]="paymentPageSize" (change)="paymentCurrentPage = 1" class="toolbar-select size-select">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payments Table (Desktop View) -->
+    <div class="desktop-table-view table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="sortable-th" (click)="onPaymentSort('id')">
+              <div class="th-content">
+                <span>Payment ID</span>
+                <span class="sort-icon" [class.active-sort]="paymentSortBy === 'id'">
+                  {{ paymentSortBy === 'id' ? (paymentSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onPaymentSort('order')">
+              <div class="th-content">
+                <span>Order ID</span>
+                <span class="sort-icon" [class.active-sort]="paymentSortBy === 'order'">
+                  {{ paymentSortBy === 'order' ? (paymentSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Gateway / Ref ID</th>
+            <th>Method</th>
+            <th class="sortable-th" (click)="onPaymentSort('amount')">
+              <div class="th-content">
+                <span>Amount</span>
+                <span class="sort-icon" [class.active-sort]="paymentSortBy === 'amount'">
+                  {{ paymentSortBy === 'amount' ? (paymentSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th class="sortable-th" (click)="onPaymentSort('status')">
+              <div class="th-content">
+                <span>Payment Status</span>
+                <span class="sort-icon" [class.active-sort]="paymentSortBy === 'status'">
+                  {{ paymentSortBy === 'status' ? (paymentSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Date & Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="filteredPayments.length === 0">
+            <td colspan="7" class="text-center p-6 text-muted">
+              <p>🔍 No payments match "{{ paymentSearch }}" or selected filters.</p>
+              <button class="btn btn-xs btn-outline mt-2" (click)="paymentSearch = ''; paymentStatusFilter = 'ALL'; paymentMethodFilter = 'ALL'; paymentCurrentPage = 1">Reset Filter</button>
+            </td>
+          </tr>
+          <tr *ngFor="let p of paginatedPayments">
+            <td><span class="id-tag">#PAY-{{ p.paymentId || p.id }}</span></td>
+            <td>
+              <span class="badge badge-outline">#ORD-{{ p.orderId }}</span>
+            </td>
+            <td>
+              <div class="user-cell" *ngIf="p.customerName || p.customerEmail">
+                <div class="user-avatar-initial" style="width:26px;height:26px;font-size:0.7rem;">{{ ((p.customerName || 'U').charAt(0)).toUpperCase() }}</div>
+                <div>
+                  <strong class="text-xs">{{ p.customerName || 'Customer' }}</strong>
+                  <span class="text-xs text-muted block" *ngIf="p.customerEmail">{{ p.customerEmail }}</span>
+                </div>
+              </div>
+              <span class="code-snippet" *ngIf="!p.customerName && !p.customerEmail">{{ p.transactionRef || p.transactionReference || p.transactionId || 'TXN-DIRECT-' + (p.paymentId || p.id) }}</span>
+            </td>
+            <td>
+              <span class="pay-method-pill">{{ p.paymentMode || p.paymentMethod || p.method || 'COD' }}</span>
+            </td>
+            <td><strong class="price-text">₹{{ (p.amount || 0) | number:'1.2-2' }}</strong></td>
+            <td>
+              <span class="badge" 
+                    [ngClass]="{
+                      'badge-success': (p.paymentStatus || p.status) === 'SUCCESS' || (p.paymentStatus || p.status) === 'PAID',
+                      'badge-warning': (p.paymentStatus || p.status) === 'PENDING',
+                      'badge-danger': (p.paymentStatus || p.status) === 'FAILED'
+                    }">
+                {{ p.paymentStatus || p.status || 'SUCCESS' }}
+              </span>
+            </td>
+            <td>
+              <span class="text-xs text-muted">{{ (p.paymentDate || p.createdAt || p.timestamp) | date:'medium' }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Payments Mobile Cards View (<= 768px) -->
+    <div class="mobile-cards-view">
+      <div *ngIf="filteredPayments.length === 0" class="empty-state-card glass-card text-center p-6">
+        <p>🔍 No payments match "{{ paymentSearch }}" or selected filters.</p>
+        <button class="btn btn-xs btn-outline mt-2" (click)="paymentSearch = ''; paymentStatusFilter = 'ALL'; paymentMethodFilter = 'ALL'; paymentCurrentPage = 1">Reset Filter</button>
+      </div>
+      <div *ngFor="let p of paginatedPayments" class="admin-mobile-card glass-card">
+        <div class="card-header-flex">
+          <div class="card-id-badge">#PAY-{{ p.paymentId || p.id }}</div>
+          <span class="badge" 
+                [ngClass]="{
+                  'badge-success': (p.paymentStatus || p.status) === 'SUCCESS' || (p.paymentStatus || p.status) === 'PAID',
+                  'badge-warning': (p.paymentStatus || p.status) === 'PENDING',
+                  'badge-danger': (p.paymentStatus || p.status) === 'FAILED'
+                }">
+            {{ p.paymentStatus || p.status || 'SUCCESS' }}
+          </span>
+        </div>
+        <div class="mobile-card-body">
+          <div class="card-meta-row">
+            <span class="card-meta-label">Order Reference:</span>
+            <span class="badge badge-outline">#ORD-{{ p.orderId }}</span>
+          </div>
+          <div class="card-meta-row" *ngIf="p.customerName || p.customerEmail">
+            <span class="card-meta-label">Customer:</span>
+            <span class="card-meta-value text-xs">{{ p.customerName || p.customerEmail }}</span>
+          </div>
+          <div class="card-meta-row">
+            <span class="card-meta-label">Amount:</span>
+            <strong class="price-text font-lg">₹{{ (p.amount || 0) | number:'1.2-2' }}</strong>
+          </div>
+          <div class="card-meta-row">
+            <span class="card-meta-label">Method / Gateway:</span>
+            <span class="pay-method-pill">{{ p.paymentMode || p.paymentMethod || p.method || 'COD' }}</span>
+          </div>
+          <div class="card-meta-row text-xs text-muted" *ngIf="p.transactionRef || p.transactionReference">
+            <span class="card-meta-label">Ref ID:</span>
+            <span class="code-snippet text-xs">{{ p.transactionRef || p.transactionReference }}</span>
+          </div>
+          <div class="card-meta-row text-xs text-muted mt-1">
+            <span class="card-meta-label">Date & Time:</span>
+            <span>{{ (p.paymentDate || p.createdAt || p.timestamp) | date:'medium' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payments Pagination -->
+    <div class="pagination-footer flex-between mt-4" *ngIf="filteredPayments.length > 0">
+      <div class="pagination-info text-muted text-xs">
+        Showing <strong>{{ ((paymentCurrentPage - 1) * paymentPageSize) + 1 }}</strong> to <strong>{{ Math.min(paymentCurrentPage * paymentPageSize, filteredPayments.length) }}</strong> of <strong>{{ filteredPayments.length }}</strong> payments
+      </div>
+
+      <div class="pagination-controls" *ngIf="totalPaymentPages > 1">
+        <button class="page-btn page-nav" [disabled]="paymentCurrentPage === 1" (click)="paymentCurrentPage = paymentCurrentPage - 1">
+          ‹ Prev
+        </button>
+
+        <ng-container *ngFor="let p of getPaginationPages(paymentCurrentPage, totalPaymentPages)">
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+          <button *ngIf="p !== '...'" 
+                  class="page-btn" 
+                  [class.active]="p === paymentCurrentPage"
+                  (click)="paymentCurrentPage = $any(p)">
+            {{ p }}
+          </button>
+        </ng-container>
+
+        <button class="page-btn page-nav" [disabled]="paymentCurrentPage >= totalPaymentPages" (click)="paymentCurrentPage = paymentCurrentPage + 1">
+          Next ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Reviews & Moderation Tab -->
+  <div *ngIf="activeTab === 'reviews'" class="glass-card padding-lg">
+    <div class="flex-between mb-4 flex-wrap gap-2">
+      <div>
+        <h3 class="flex-center gap-2" style="display:inline-flex;">
+          <span>⭐ Product Reviews & Moderation</span>
+          <span class="badge badge-warning">{{ filteredReviews.length }} Reviews</span>
+        </h3>
+        <p class="text-muted text-xs mt-1">Monitor Customer Feedback, Star Ratings, and Moderate User Testimonials</p>
+      </div>
+    </div>
+
+    <!-- Reviews KPI Cards -->
+    <div class="admin-stats-grid mb-6" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">⭐</div>
+          <span class="stat-trend-chip trend-active">Satisfaction</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ averageStoreRating }} / 5.0</h3>
+          <p class="stat-label">Average Store Rating</p>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">📝</div>
+          <span class="stat-trend-chip">Total Submissions</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ reviews.length }}</h3>
+          <p class="stat-label">Total Verified Reviews</p>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">🌟</div>
+          <span class="stat-trend-chip trend-up">Top Rated</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ getRatingCount(5) }}</h3>
+          <p class="stat-label">5-Star Testimonials</p>
+        </div>
+      </div>
+
+      <div class="stat-card glass-card">
+        <div class="stat-top-row">
+          <div class="stat-icon-capsule" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">⚠️</div>
+          <span class="stat-trend-chip">Requires Attention</span>
+        </div>
+        <div class="stat-value-group">
+          <h3>{{ getRatingCount(1) + getRatingCount(2) }}</h3>
+          <p class="stat-label">Critical (1 & 2 Stars)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reviews Toolbar -->
+    <div class="admin-toolbar glass-card mb-4">
+      <div class="toolbar-search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" 
+               [(ngModel)]="reviewSearch" 
+               (input)="reviewCurrentPage = 1"
+               placeholder="Search by review ID, product name, reviewer name, or comment..." 
+               class="toolbar-input" />
+        <button *ngIf="reviewSearch" class="clear-btn" (click)="reviewSearch = ''; reviewCurrentPage = 1">✕</button>
+      </div>
+
+      <div class="toolbar-filter-group">
+        <select [(ngModel)]="reviewRatingFilter" (change)="reviewCurrentPage = 1" class="toolbar-select">
+          <option value="ALL">All Star Ratings</option>
+          <option value="5">⭐⭐⭐⭐⭐ 5 Stars Only</option>
+          <option value="4">⭐⭐⭐⭐ 4 Stars Only</option>
+          <option value="3">⭐⭐⭐ 3 Stars Only</option>
+          <option value="2">⭐⭐ 2 Stars Only</option>
+          <option value="1">⭐ 1 Star Only</option>
+        </select>
+
+        <div class="page-size-selector">
+          <label class="text-xs text-muted">Show:</label>
+          <select [(ngModel)]="reviewPageSize" (change)="reviewCurrentPage = 1" class="toolbar-select size-select">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reviews Table (Desktop View) -->
+    <div class="desktop-table-view table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Review ID</th>
+            <th class="sortable-th" (click)="onReviewSort('product')">
+              <div class="th-content">
+                <span>Product</span>
+                <span class="sort-icon" [class.active-sort]="reviewSortBy === 'product'">
+                  {{ reviewSortBy === 'product' ? (reviewSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Reviewer</th>
+            <th class="sortable-th" (click)="onReviewSort('rating')">
+              <div class="th-content">
+                <span>Rating</span>
+                <span class="sort-icon" [class.active-sort]="reviewSortBy === 'rating'">
+                  {{ reviewSortBy === 'rating' ? (reviewSortAsc ? '▲' : '▼') : '↕' }}
+                </span>
+              </div>
+            </th>
+            <th>Comment / Feedback</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="filteredReviews.length === 0">
+            <td colspan="7" class="text-center p-6 text-muted">
+              <p>🔍 No customer reviews match "{{ reviewSearch }}" or selected rating.</p>
+              <button class="btn btn-xs btn-outline mt-2" (click)="reviewSearch = ''; reviewRatingFilter = 'ALL'; reviewCurrentPage = 1">Reset Filter</button>
+            </td>
+          </tr>
+          <tr *ngFor="let r of paginatedReviews">
+            <td><span class="id-tag">#REV-{{ r.reviewId || r.id }}</span></td>
+            <td>
+              <div class="review-product-cell">
+                <strong>{{ r.productName || ('Product #' + r.productId) }}</strong>
+                <span class="text-xs text-muted block">ID: #{{ r.productId }}</span>
+              </div>
+            </td>
+            <td>
+              <div class="user-cell">
+                <div class="user-avatar-initial">{{ ((r.customerName || r.userName || 'U').charAt(0)).toUpperCase() }}</div>
+                <span>{{ r.customerName || r.userName || ('User #' + (r.userId || r.customerId || 'Anon')) }}</span>
+              </div>
+            </td>
+            <td>
+              <div class="star-rating-cell" [title]="(r.rating || 5) + ' stars'">
+                <span class="stars-gold">{{ '★'.repeat(r.rating || 5) }}{{ '☆'.repeat(5 - (r.rating || 5)) }}</span>
+                <span class="rating-num-pill">{{ r.rating || 5 }}/5</span>
+              </div>
+            </td>
+            <td>
+              <p class="review-comment-text">{{ r.comment || 'No written comment provided.' }}</p>
+            </td>
+            <td>
+              <span class="text-xs text-muted">{{ (r.createdAt || r.reviewDate) | date:'mediumDate' }}</span>
+            </td>
+            <td>
+              <button class="btn btn-xs btn-danger" (click)="deleteReview(r.reviewId || r.id)" title="Delete/Moderate Review">
+                🗑️ Delete
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Reviews Mobile Cards View (<= 768px) -->
+    <div class="mobile-cards-view">
+      <div *ngIf="filteredReviews.length === 0" class="empty-state-card glass-card text-center p-6">
+        <p>🔍 No customer reviews match "{{ reviewSearch }}" or selected rating.</p>
+        <button class="btn btn-xs btn-outline mt-2" (click)="reviewSearch = ''; reviewRatingFilter = 'ALL'; reviewCurrentPage = 1">Reset Filter</button>
+      </div>
+      <div *ngFor="let r of paginatedReviews" class="admin-mobile-card glass-card">
+        <div class="card-header-flex">
+          <div class="card-id-badge">#REV-{{ r.reviewId || r.id }}</div>
+          <div class="star-rating-cell">
+            <span class="stars-gold">{{ '★'.repeat(r.rating || 5) }}{{ '☆'.repeat(5 - (r.rating || 5)) }}</span>
+            <span class="rating-num-pill">{{ r.rating || 5 }}/5</span>
+          </div>
+        </div>
+        <div class="mobile-card-body">
+          <div class="mb-1">
+            <strong>{{ r.productName || ('Product #' + r.productId) }}</strong>
+          </div>
+          <div class="user-cell mb-2">
+            <div class="user-avatar-initial" style="width:24px;height:24px;font-size:0.7rem;">{{ ((r.customerName || r.userName || 'U').charAt(0)).toUpperCase() }}</div>
+            <span class="text-xs text-muted">{{ r.customerName || r.userName || ('User #' + (r.userId || r.customerId || 'Anon')) }}</span>
+          </div>
+          <div class="review-quote-bubble">
+            "{{ r.comment || 'No written comment provided.' }}"
+          </div>
+          <div class="text-xs text-muted mt-2" *ngIf="r.createdAt || r.reviewDate">
+            {{ (r.createdAt || r.reviewDate) | date:'mediumDate' }}
+          </div>
+        </div>
+        <div class="card-actions-row">
+          <button class="btn btn-sm btn-danger" (click)="deleteReview(r.reviewId || r.id)">🗑️ Delete Review</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reviews Pagination -->
+    <div class="pagination-footer flex-between mt-4" *ngIf="filteredReviews.length > 0">
+      <div class="pagination-info text-muted text-xs">
+        Showing <strong>{{ ((reviewCurrentPage - 1) * reviewPageSize) + 1 }}</strong> to <strong>{{ Math.min(reviewCurrentPage * reviewPageSize, filteredReviews.length) }}</strong> of <strong>{{ filteredReviews.length }}</strong> reviews
+      </div>
+
+      <div class="pagination-controls" *ngIf="totalReviewPages > 1">
+        <button class="page-btn page-nav" [disabled]="reviewCurrentPage === 1" (click)="reviewCurrentPage = reviewCurrentPage - 1">
+          ‹ Prev
+        </button>
+
+        <ng-container *ngFor="let p of getPaginationPages(reviewCurrentPage, totalReviewPages)">
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+          <button *ngIf="p !== '...'" 
+                  class="page-btn" 
+                  [class.active]="p === reviewCurrentPage"
+                  (click)="reviewCurrentPage = $any(p)">
+            {{ p }}
+          </button>
+        </ng-container>
+
+        <button class="page-btn page-nav" [disabled]="reviewCurrentPage >= totalReviewPages" (click)="reviewCurrentPage = reviewCurrentPage + 1">
+          Next ›
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Admin Order Inspection Modal -->
+  <div class="modal-backdrop" *ngIf="showOrderDetailModal && selectedAdminOrder" (click)="closeOrderDetailModal()">
+    <div class="modal-content modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-between mb-4">
+        <div>
+          <h2>📦 Order Inspection #{{ selectedAdminOrder.orderId }}</h2>
+          <p class="text-muted text-xs mt-1">Placed on {{ (selectedAdminOrder.orderDate || selectedAdminOrder.createdAt) | date:'medium' }}</p>
+        </div>
+        <button class="btn btn-xs btn-outline" (click)="closeOrderDetailModal()">✕</button>
+      </div>
+
+      <div class="order-detail-grid grid grid-cols-2 gap-4 mb-4">
+        <!-- Customer Details Box -->
+        <div class="detail-box glass-card p-3">
+          <h4 class="text-sm font-semibold mb-2">👤 Customer Details</h4>
+          <p><strong>Name:</strong> {{ selectedAdminOrder.customerName || ('Customer #' + (selectedAdminOrder.customerId || selectedAdminOrder.userId)) }}</p>
+          <p *ngIf="selectedAdminOrder.customerEmail"><strong>Email:</strong> {{ selectedAdminOrder.customerEmail }}</p>
+          <p *ngIf="selectedAdminOrder.customerPhone"><strong>Phone:</strong> {{ selectedAdminOrder.customerPhone }}</p>
+          <p><strong>Customer ID:</strong> #{{ selectedAdminOrder.customerId || selectedAdminOrder.userId }}</p>
+        </div>
+
+        <!-- Shipping & Delivery Box -->
+        <div class="detail-box glass-card p-3">
+          <h4 class="text-sm font-semibold mb-2">🚚 Delivery Information</h4>
+          <p><strong>Address:</strong> {{ selectedAdminOrder.shippingAddress || 'Standard Delivery Address' }}</p>
+          <p *ngIf="selectedAdminOrder.trackingNumber"><strong>Tracking #:</strong> {{ selectedAdminOrder.trackingNumber }}</p>
+          <p><strong>Current Status:</strong> <span class="badge badge-primary">{{ selectedAdminOrder.orderStatus }}</span></p>
+        </div>
+      </div>
+
+      <!-- Items Breakdown Table -->
+      <h4 class="text-sm font-semibold mb-2">🛍️ Order Items ({{ selectedAdminOrder.items?.length || 1 }})</h4>
+      <div class="table-responsive mb-4">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Price</th>
+              <th>Qty</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of selectedAdminOrder.items || []">
+              <td>
+                <div class="flex-center gap-2" style="justify-content: flex-start;">
+                  <img *ngIf="item.productImageURL" [src]="item.productImageURL" class="product-thumb-mini" alt="" />
+                  <div>
+                    <strong>{{ item.productName || ('Product #' + item.productId) }}</strong>
+                    <span class="text-xs text-muted block">ID: #{{ item.productId }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>₹{{ item.price | number:'1.2-2' }}</td>
+              <td>{{ item.quantity }}</td>
+              <td><strong class="price-text">₹{{ ((item.price || 0) * (item.quantity || 1)) | number:'1.2-2' }}</strong></td>
+            </tr>
+            <tr *ngIf="!selectedAdminOrder.items || selectedAdminOrder.items.length === 0">
+              <td colspan="4" class="text-center text-muted p-4">
+                Total Order Value: ₹{{ selectedAdminOrder.totalAmount | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Financial Summary & Lifecycle Update -->
+      <div class="flex-between flex-wrap gap-4 p-4 glass-card">
+        <div>
+          <span class="text-muted text-xs block">Payment Mode & Status</span>
+          <span class="pay-method-pill">{{ selectedAdminOrder.paymentMethod || 'COD' }}</span>
+          <span class="badge badge-success ml-2" *ngIf="selectedAdminOrder.paymentStatus === 'PAID'">PAID</span>
+          <span class="badge badge-warning ml-2" *ngIf="selectedAdminOrder.paymentStatus !== 'PAID'">PENDING</span>
+        </div>
+
+        <div class="flex-center gap-2">
+          <label class="text-xs font-semibold">Change Lifecycle Status:</label>
+          <select [ngModel]="selectedAdminOrder.orderStatus" 
+                  (change)="updateOrderStatus(selectedAdminOrder.orderId, $any($event.target).value)" 
+                  class="form-control status-select">
+            <option value="PENDING_PAYMENT">PENDING_PAYMENT</option>
+            <option value="PLACED">PLACED</option>
+            <option value="CONFIRMED">CONFIRMED</option>
+            <option value="PROCESSING">PROCESSING</option>
+            <option value="SHIPPED">SHIPPED</option>
+            <option value="DELIVERED">DELIVERED</option>
+            <option value="RETURNED">RETURNED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+          <button class="btn btn-sm btn-secondary" (click)="downloadInvoice(selectedAdminOrder.orderId)">
+            📥 Download Invoice
+          </button>
+        </div>
+
+        <div class="text-right">
+          <span class="text-xs text-muted block">Grand Total</span>
+          <h2 class="price-text">₹{{ selectedAdminOrder.totalAmount | number:'1.2-2' }}</h2>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Product Modal -->
+  <div class="modal-backdrop" *ngIf="showProductModal">
+    <div class="modal-content">
+      <h2>{{ editingProduct.productId ? 'Edit Product' : 'Add New Product' }}</h2>
+      <div class="form-group mt-4">
+        <label>Product Name</label>
+        <input type="text" [(ngModel)]="editingProduct.productName" class="form-control" />
+      </div>
+      <div class="grid grid-cols-2">
+        <div class="form-group">
+          <label>Brand</label>
+          <input type="text" [(ngModel)]="editingProduct.brand" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>SKU</label>
+          <input type="text" [(ngModel)]="editingProduct.sku" class="form-control" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2">
+        <div class="form-group">
+          <label>Category</label>
+          <select [(ngModel)]="editingProduct.categoryId" (ngModelChange)="onModalCategoryChange()" class="form-control">
+            <option [ngValue]="undefined">-- Select Category --</option>
+            <option *ngFor="let cat of categories" [ngValue]="cat.categoryId">{{ cat.categoryName }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Subcategory</label>
+          <select [(ngModel)]="editingProduct.subCategoryId" class="form-control">
+            <option [ngValue]="undefined">-- Select Subcategory --</option>
+            <option *ngFor="let sub of modalSubCategories" [ngValue]="sub.subCategoryId">{{ sub.childCategory }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-3">
+        <div class="form-group">
+          <label>Price (₹)</label>
+          <input type="number" [(ngModel)]="editingProduct.price" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>MRP (₹)</label>
+          <input type="number" [(ngModel)]="editingProduct.mrp" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Stock Qty</label>
+          <input type="number" [(ngModel)]="editingProduct.stockQuantity" class="form-control" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display: flex; justify-content: space-between; align-items: center;">
+          <span>Product Image</span>
+          <span style="font-size: 0.75rem; color: #6366f1; font-weight: 600;">☁️ Cloudinary Direct CDN</span>
+        </label>
+        
+        <div class="cloudinary-upload-container">
+          <!-- Thumbnail preview if image exists -->
+          <div *ngIf="editingProduct.mainImageURL" class="image-preview-box mb-3">
+            <img [src]="editingProduct.mainImageURL" alt="Product Image" class="preview-thumbnail" />
+            <div class="preview-actions">
+              <span class="badge badge-success" style="width: fit-content;">Active CDN Image</span>
+              <button type="button" class="btn btn-sm btn-danger" (click)="removeProductImage()" style="width: fit-content;">Remove Image</button>
+            </div>
+          </div>
+
+          <!-- Direct Upload Dropzone -->
+          <div class="upload-dropzone" [class.uploading]="uploadingProductImage">
+            <input 
+              type="file" 
+              accept="image/*" 
+              id="adminProductImgUpload" 
+              class="hidden-file-input" 
+              (change)="onProductImageFileSelected($event)" 
+              [disabled]="uploadingProductImage" />
+            
+            <label for="adminProductImgUpload" class="dropzone-label">
+              <div *ngIf="!uploadingProductImage">
+                <div class="upload-icon">📸</div>
+                <div class="upload-text">Click to choose image or drag & drop</div>
+                <div class="upload-subtext">Automatically uploads to Cloudinary storage</div>
+              </div>
+              <div *ngIf="uploadingProductImage">
+                <div class="spinner-sm" style="margin-bottom: 0.5rem;"></div>
+                <div class="upload-text" style="color: #6366f1;">Uploading to Cloudinary...</div>
+              </div>
+            </label>
+          </div>
+
+          <div *ngIf="imageUploadError" class="text-danger font-sm mt-1">
+            ⚠️ {{ imageUploadError }}
+          </div>
+
+          <!-- Direct link fallback -->
+          <div style="margin-top: 0.5rem;">
+            <input 
+              type="text" 
+              [(ngModel)]="editingProduct.mainImageURL" 
+              class="form-control" 
+              placeholder="Or enter direct image URL" 
+              style="font-size: 0.8rem; padding: 0.4rem 0.6rem;" />
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea [(ngModel)]="editingProduct.description" rows="3" class="form-control"></textarea>
+      </div>
+      <div class="flex-end gap-2 mt-6">
+        <button class="btn btn-secondary" (click)="showProductModal = false">Cancel</button>
+        <button class="btn btn-primary" (click)="saveProduct()">Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Category Confirmation Modal -->
+  <div class="modal-backdrop delete-modal-backdrop" *ngIf="categoryToDelete" (click)="categoryToDelete = null">
+    <div class="delete-modal-card" (click)="$event.stopPropagation()">
+      <div class="delete-modal-top-accent"></div>
+      
+      <div class="delete-modal-header">
+        <div class="delete-header-left">
+          <div class="delete-icon-badge">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          </div>
+          <div class="delete-title-group">
+            <h3 class="delete-modal-title">Delete Category</h3>
+            <span class="delete-modal-subtitle">Permanent Deletion Warning</span>
+          </div>
+        </div>
+        <button type="button" class="delete-close-btn" (click)="categoryToDelete = null" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="delete-modal-body">
+        <p class="delete-confirm-text">
+          Are you sure you want to permanently delete category
+          <span class="delete-target-pill">
+            <span class="pill-glow-dot"></span>
+            <strong>{{ categoryToDelete.name }}</strong>
+            <span class="pill-target-id">#{{ categoryToDelete.id }}</span>
+          </span>?
+        </p>
+
+        <div class="delete-warning-banner">
+          <div class="warning-banner-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div class="warning-banner-content">
+            <h4 class="warning-banner-title">Cascade Deletion Alert</h4>
+            <p class="warning-banner-desc">All child subcategories and associated items belonging to this category will also be deleted immediately. This action cannot be undone.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="delete-modal-footer">
+        <button type="button" class="btn-modal-cancel" (click)="categoryToDelete = null">
+          Cancel
+        </button>
+        <button type="button" class="btn-modal-delete" (click)="confirmDeleteCategory()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>Yes, Delete Category</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Subcategory Confirmation Modal -->
+  <div class="modal-backdrop delete-modal-backdrop" *ngIf="subCategoryToDelete" (click)="subCategoryToDelete = null">
+    <div class="delete-modal-card" (click)="$event.stopPropagation()">
+      <div class="delete-modal-top-accent"></div>
+      
+      <div class="delete-modal-header">
+        <div class="delete-header-left">
+          <div class="delete-icon-badge">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          </div>
+          <div class="delete-title-group">
+            <h3 class="delete-modal-title">Delete Subcategory</h3>
+            <span class="delete-modal-subtitle">Permanent Deletion Warning</span>
+          </div>
+        </div>
+        <button type="button" class="delete-close-btn" (click)="subCategoryToDelete = null" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="delete-modal-body">
+        <p class="delete-confirm-text">
+          Are you sure you want to permanently delete subcategory
+          <span class="delete-target-pill">
+            <span class="pill-glow-dot"></span>
+            <strong>{{ subCategoryToDelete.name }}</strong>
+            <span class="pill-target-id">#{{ subCategoryToDelete.subId }}</span>
+          </span>?
+        </p>
+
+        <div class="delete-warning-banner delete-warning-banner-sub">
+          <div class="warning-banner-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div class="warning-banner-content">
+            <h4 class="warning-banner-title">Permanent Action</h4>
+            <p class="warning-banner-desc">This subcategory will be removed from navigation and category trees. This action cannot be reversed.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="delete-modal-footer">
+        <button type="button" class="btn-modal-cancel" (click)="subCategoryToDelete = null">
+          Cancel
+        </button>
+        <button type="button" class="btn-modal-delete" (click)="confirmDeleteSubCategory()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>Yes, Delete Subcategory</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Category Modal -->
+  <div class="modal-backdrop delete-modal-backdrop" *ngIf="editingCategory" (click)="cancelEditCategory()">
+    <div class="delete-modal-card glass-card" (click)="$event.stopPropagation()">
+      <div class="delete-modal-header">
+        <div class="delete-header-content">
+          <div class="delete-icon-badge edit-icon-badge">
+            <span style="font-size: 20px;">✏️</span>
+          </div>
+          <div class="delete-title-group">
+            <h3 class="delete-modal-title">Edit Category</h3>
+            <span class="delete-modal-subtitle">Update details for Category #{{ editingCategory.id }}</span>
+          </div>
+        </div>
+        <button type="button" class="delete-close-btn" (click)="cancelEditCategory()" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="delete-modal-body">
+        <div class="form-group mb-3">
+          <label class="form-label text-sm font-semibold mb-1">Category Name</label>
+          <input type="text" [(ngModel)]="editingCategory.name" class="form-control" placeholder="Category Name" (keyup.enter)="saveCategoryEdit()" />
+        </div>
+      </div>
+
+      <div class="delete-modal-footer">
+        <button type="button" class="btn-modal-cancel" (click)="cancelEditCategory()">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary px-4" (click)="saveCategoryEdit()" [disabled]="savingCategory || !editingCategory.name.trim()">
+          <span *ngIf="!savingCategory">💾 Save Changes</span>
+          <span *ngIf="savingCategory">⏳ Saving...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Subcategory Modal -->
+  <div class="modal-backdrop delete-modal-backdrop" *ngIf="editingSubCategory" (click)="cancelEditSubCategory()">
+    <div class="delete-modal-card glass-card" (click)="$event.stopPropagation()">
+      <div class="delete-modal-header">
+        <div class="delete-header-content">
+          <div class="delete-icon-badge edit-icon-badge">
+            <span style="font-size: 20px;">✏️</span>
+          </div>
+          <div class="delete-title-group">
+            <h3 class="delete-modal-title">Edit Subcategory</h3>
+            <span class="delete-modal-subtitle">Update details for Subcategory #{{ editingSubCategory.subId }}</span>
+          </div>
+        </div>
+        <button type="button" class="delete-close-btn" (click)="cancelEditSubCategory()" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="delete-modal-body">
+        <div class="form-group mb-3">
+          <label class="form-label text-sm font-semibold mb-1">Subcategory Name</label>
+          <input type="text" [(ngModel)]="editingSubCategory.name" class="form-control" placeholder="Subcategory Name" (keyup.enter)="saveSubCategoryEdit()" />
+        </div>
+      </div>
+
+      <div class="delete-modal-footer">
+        <button type="button" class="btn-modal-cancel" (click)="cancelEditSubCategory()">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary px-4" (click)="saveSubCategoryEdit()" [disabled]="savingSubCategory || !editingSubCategory.name.trim()">
+          <span *ngIf="!savingSubCategory">💾 Save Changes</span>
+          <span *ngIf="savingSubCategory">⏳ Saving...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

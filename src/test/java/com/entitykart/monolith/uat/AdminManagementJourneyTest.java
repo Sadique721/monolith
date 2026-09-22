@@ -35,8 +35,8 @@ public class AdminManagementJourneyTest {
     void testAdminWorkflow() throws Exception {
         // Step 1: Admin Login
         LoginRequest loginReq = new LoginRequest();
-        loginReq.setEmail("admin@entitykart.com");
-        loginReq.setPassword("Sadique@123");
+        loginReq.setEmail("entitykart@gmail.com");
+        loginReq.setPassword("Amin@123");
 
         MvcResult loginResult = mockMvc.perform(post("/api/users/login")
                 .contentType(MediaType.APPLICATION_JSON)

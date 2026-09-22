@@ -26,10 +26,26 @@ public class ReturnController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @GetMapping
+    public ResponseEntity<List<ReturnResponse>> getReturns(
+            @RequestHeader(value = "X-Customer-Id", required = false) Long customerId,
+            @RequestParam(value = "customerId", required = false) Long paramCustomerId) {
+        Long targetId = customerId != null ? customerId : paramCustomerId;
+        if (targetId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(returnService.getReturnsByCustomer(targetId));
+    }
+
     @GetMapping("/my")
     public ResponseEntity<List<ReturnResponse>> getMyReturns(
-            @RequestHeader("X-Customer-Id") Long customerId) {
-        return ResponseEntity.ok(returnService.getReturnsByCustomer(customerId));
+            @RequestHeader(value = "X-Customer-Id", required = false) Long customerId,
+            @RequestParam(value = "customerId", required = false) Long paramCustomerId) {
+        Long targetId = customerId != null ? customerId : paramCustomerId;
+        if (targetId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(returnService.getReturnsByCustomer(targetId));
     }
 
     @GetMapping("/{returnId}")

@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PaymentProcessedEvent {
     private Long orderId;
+    private Long customerId;
     private String status;
     private String transactionRef;
     private String customerEmail;

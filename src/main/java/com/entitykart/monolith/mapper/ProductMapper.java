@@ -26,6 +26,7 @@ public class ProductMapper {
         dto.setSellerId(entity.getSellerId());
         dto.setStatus(entity.getStatus());
         dto.setCreatedAt(entity.getCreatedAt());
+        dto.setDiscountPercent(entity.getDiscountPercent());
         return dto;
     }
 

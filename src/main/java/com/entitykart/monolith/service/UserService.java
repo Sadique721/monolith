@@ -34,6 +34,7 @@ public class UserService {
     private final JwtService jwtService;
     private final UserMapper userMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final NotificationService notificationService;
 
     private final java.util.concurrent.ConcurrentHashMap<String, FailedLoginAttempts> failedAttempts = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -46,13 +47,27 @@ public class UserService {
     private void checkBruteForceLock(String email) {
         FailedLoginAttempts attempts = failedAttempts.get(email.toLowerCase());
         if (attempts != null && attempts.lockedUntil != null && attempts.lockedUntil.isAfter(LocalDateTime.now())) {
+            long remainingMins = java.time.Duration.between(LocalDateTime.now(), attempts.lockedUntil).toMinutes();
             throw new RuntimeException("Account temporarily locked due to multiple failed login attempts. Try again in " 
-                + java.time.Duration.between(LocalDateTime.now(), attempts.lockedUntil).toMinutes() + " minutes.");
+                + (remainingMins <= 0 ? 1 : remainingMins) + " minute" + (remainingMins == 1 ? "" : "s") + ".");
         }
     }
 
-    private void recordLoginSuccess(String email) {
-        failedAttempts.remove(email.toLowerCase());
+    public void recordLoginSuccess(String email) {
+        if (email != null) {
+            failedAttempts.remove(email.trim().toLowerCase());
+        }
+    }
+
+    public void clearAllFailedAttempts() {
+        failedAttempts.clear();
+        log.info("All in-memory failed login attempts cleared.");
+    }
+
+    public void resetBruteForceLock(String email) {
+        if (email != null) {
+            failedAttempts.remove(email.trim().toLowerCase());
+        }
     }
 
     private void recordLoginFailure(String email) {
@@ -70,9 +85,9 @@ public class UserService {
                 v.lastAttempt = LocalDateTime.now();
             }
 
-            if (v.count >= 5) {
-                v.lockedUntil = LocalDateTime.now().plusMinutes(30);
-                log.warn("Account {} locked due to 5 failed login attempts.", k);
+            if (v.count >= 10) {
+                v.lockedUntil = LocalDateTime.now().plusMinutes(15);
+                log.warn("Account {} locked due to 10 failed login attempts.", k);
             }
             return v;
         });
@@ -80,8 +95,23 @@ public class UserService {
 
     @Transactional
     public UserDTO register(UserDTO dto) {
+        if (dto.getEmail() == null || dto.getEmail().isBlank()) {
+            throw new RuntimeException("Email is required");
+        }
+
         if (userRepository.existsByEmail(dto.getEmail())) {
             throw new RuntimeException("User already exists with email: " + dto.getEmail());
+        }
+
+        String cleanContact = null;
+        if (dto.getContactNum() != null && !dto.getContactNum().trim().isEmpty()) {
+            cleanContact = dto.getContactNum().trim().replaceAll("[^0-9]", "");
+            if (cleanContact.length() > 10) {
+                cleanContact = cleanContact.substring(cleanContact.length() - 10);
+            }
+            if (userRepository.existsByContactNum(cleanContact) || userRepository.existsByContactNum(dto.getContactNum().trim())) {
+                throw new RuntimeException("User already exists with phone number: " + dto.getContactNum());
+            }
         }
 
         if (dto.getPassword() == null || dto.getPassword().trim().isEmpty()) {
@@ -97,7 +127,7 @@ public class UserService {
         user.setRole("USER");
         user.setActive(true);
         user.setGender(dto.getGender());
-        user.setContactNum(dto.getContactNum());
+        user.setContactNum(cleanContact != null ? cleanContact : dto.getContactNum());
         user.setProfilePicURL(dto.getProfilePicURL());
 
         UserEntity saved = userRepository.save(user);
@@ -106,7 +136,8 @@ public class UserService {
                 saved.getId(),
                 saved.getName(),
                 saved.getEmail(),
-                saved.getRole());
+                saved.getRole(),
+                saved.getProfilePicURL());
         try {
             eventPublisher.publishEvent(event);
             log.info("UserCreatedEvent published via ApplicationEventPublisher for userId={}", saved.getId());
@@ -118,70 +149,148 @@ public class UserService {
     }
 
     public LoginResponse login(LoginRequest request) {
-        checkBruteForceLock(request.getEmail());
+        String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        String password = request.getPassword() != null ? request.getPassword().trim() : "";
+
+        checkBruteForceLock(email);
 
         UserEntity user;
         try {
-            user = userRepository.findByEmail(request.getEmail())
-                    .orElseThrow(() -> new RuntimeException("Invalid email or password"));
+            user = userRepository.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("No account found with this email address."));
 
             if (!user.isActive()) {
-                throw new RuntimeException("User account is inactive");
+                throw new RuntimeException("User account is inactive. Please contact customer support.");
             }
 
-            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-                throw new RuntimeException("Invalid email or password");
+            if (!passwordEncoder.matches(password, user.getPassword())) {
+                throw new RuntimeException("Incorrect password. Please verify your password.");
             }
         } catch (Exception e) {
-            recordLoginFailure(request.getEmail());
+            recordLoginFailure(email);
             throw e;
         }
 
-        recordLoginSuccess(request.getEmail());
+        recordLoginSuccess(email);
         String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
 
         return new LoginResponse(token, user.getId(), user.getName(), user.getEmail(), user.getRole(), user.getProfilePicURL(), jwtService.getExpiration());
     }
 
     @Transactional
-    public void forgotPassword(String email) {
-        var optUser = userRepository.findByEmail(email);
-        if (optUser.isEmpty()) {
-            log.warn("Forgot-password request for unregistered email: {}", email);
-            return;
+    public LoginResponse loginOrRegisterWithGoogle(String email, String name, String pictureUrl) {
+        String cleanEmail = email != null ? email.trim().toLowerCase() : "";
+        if (cleanEmail.isBlank()) {
+            throw new RuntimeException("Email is required for Google login");
         }
 
-        UserEntity user = optUser.get();
-        String rawToken = UUID.randomUUID().toString();
-        String hashedToken = HashUtils.sha256(rawToken);
-        
+        UserEntity user = userRepository.findByEmail(cleanEmail).orElse(null);
+        if (user == null) {
+            user = new UserEntity();
+            user.setEmail(cleanEmail);
+            user.setName(name != null && !name.isBlank() ? name.trim() : cleanEmail.split("@")[0]);
+            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString() + "!EntityKart2026"));
+            user.setRole("USER");
+            user.setActive(true);
+            user.setProfilePicURL(pictureUrl != null ? pictureUrl : "");
+            user = userRepository.save(user);
+
+            try {
+                UserCreatedEvent event = new UserCreatedEvent(
+                        user.getId(),
+                        user.getName(),
+                        user.getEmail(),
+                        user.getRole(),
+                        user.getProfilePicURL());
+                eventPublisher.publishEvent(event);
+                log.info("New Google user registered & UserCreatedEvent published for email={}", cleanEmail);
+            } catch (Exception e) {
+                log.warn("Could not publish UserCreatedEvent for Google user: {}", e.getMessage());
+            }
+        } else {
+            if (!user.isActive()) {
+                throw new RuntimeException("User account is inactive. Please contact support.");
+            }
+            if ((user.getProfilePicURL() == null || user.getProfilePicURL().isBlank()) && pictureUrl != null && !pictureUrl.isBlank()) {
+                user.setProfilePicURL(pictureUrl);
+                user = userRepository.save(user);
+            }
+        }
+
+        resetBruteForceLock(cleanEmail);
+        String token = jwtService.generateToken(user.getId(), user.getEmail(), user.getRole());
+        return new LoginResponse(token, user.getId(), user.getName(), user.getEmail(), user.getRole(), user.getProfilePicURL(), jwtService.getExpiration());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void forgotPassword(String identifier) {
+        forgotPassword(identifier, "EMAIL");
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void forgotPassword(String identifier, String channel) {
+        if (identifier == null || identifier.isBlank()) {
+            throw new RuntimeException("Email or phone number is required");
+        }
+
+        String target = identifier.trim();
+        UserEntity user = null;
+        if (target.contains("@")) {
+            user = userRepository.findByEmail(target).orElse(null);
+        } else {
+            user = userRepository.findByContactNum(target).orElse(null);
+            if (user == null) {
+                String digits = target.replaceAll("[^0-9]", "");
+                String last10 = digits.length() > 10 ? digits.substring(digits.length() - 10) : digits;
+                user = userRepository.findByContactNum(last10).orElse(null);
+            }
+            if (user == null) {
+                user = userRepository.findAllByContactNum(target).stream().findFirst().orElse(null);
+            }
+        }
+
+        if (user == null) {
+            log.warn("Forgot-password request for unknown user identifier: {}", identifier);
+            if (target.contains("@")) {
+                throw new RuntimeException("No account found with this email address.");
+            } else {
+                throw new RuntimeException("No account found with this phone number.");
+            }
+        }
+
+        // Generate clean 6-digit numeric OTP
+        String otp = String.format("%06d", new java.util.Random().nextInt(900000) + 100000);
+        String hashedToken = HashUtils.sha256(otp);
+
         user.setResetToken(hashedToken);
         user.setResetTokenExpiry(LocalDateTime.now().plusMinutes(15));
         userRepository.save(user);
 
-        PasswordResetEvent event = new PasswordResetEvent(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                rawToken
-        );
+        String phone = user.getContactNum() != null && !user.getContactNum().isBlank() ? user.getContactNum() : (target != null && target.matches(".*\\d{10}.*") ? target : null);
+        String channelUpper = (channel != null && !channel.isBlank()) ? channel.toUpperCase() : "ALL";
 
-        try {
-            eventPublisher.publishEvent(event);
-            log.info("Password reset event published via ApplicationEventPublisher for userId={}, email={}", user.getId(), email);
-        } catch (Exception e) {
-            log.error("Failed to publish password-reset event for {}: {}", email, e.getMessage());
+        if (("WHATSAPP".equals(channelUpper) || "SMS".equals(channelUpper)) && (phone == null || phone.isBlank())) {
+            throw new RuntimeException("No mobile number associated with account '" + identifier + "'. Please choose 'Via Email' for password recovery.");
         }
+
+        notificationService.sendOtpAlert(phone, user.getEmail(), user.getName(), otp, channelUpper, "Password Reset");
+        log.info("Dispatched password reset OTP via channel={} to phone={}, email={} for userId={}", channelUpper, phone, user.getEmail(), user.getId());
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void resetPassword(String token, String newPassword) {
-        String hashedToken = HashUtils.sha256(token);
+        if (token == null || token.isBlank()) {
+            throw new RuntimeException("Reset token or OTP is required");
+        }
+
+        String trimmed = token.trim();
+        String hashedToken = HashUtils.sha256(trimmed);
         UserEntity user = userRepository.findByResetToken(hashedToken)
-                .orElseThrow(() -> new RuntimeException("Invalid or expired reset token"));
+                .or(() -> userRepository.findByResetToken(trimmed))
+                .orElseThrow(() -> new RuntimeException("Invalid or expired reset code. Please check the code and try again."));
 
         if (user.getResetTokenExpiry() == null || user.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Reset token has expired");
+            throw new RuntimeException("Reset code has expired. Please request a new OTP.");
         }
 
         PasswordValidator.validate(newPassword);
@@ -190,6 +299,40 @@ public class UserService {
         user.setResetToken(null);
         user.setResetTokenExpiry(null);
         userRepository.save(user);
+
+        // Security Notification (Dual Email + SMS)
+        notificationService.handleSecurityAlert(user.getId(), user.getEmail(), user.getName(),
+                "Password Reset Successful",
+                "Your EntityKart account password was recently reset. If this was not you, please contact support immediately.");
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void changePassword(Long userId, String oldPassword, String newPassword) {
+        if (userId == null) {
+            throw new RuntimeException("User ID is required");
+        }
+        if (oldPassword == null || oldPassword.isBlank()) {
+            throw new RuntimeException("Current password is required");
+        }
+        if (newPassword == null || newPassword.isBlank()) {
+            throw new RuntimeException("New password is required");
+        }
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + userId));
+
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new RuntimeException("Current password does not match");
+        }
+
+        PasswordValidator.validate(newPassword);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        // Security Notification (Dual Email + SMS)
+        notificationService.handleSecurityAlert(user.getId(), user.getEmail(), user.getName(),
+                "Password Changed",
+                "Your EntityKart account password was successfully changed from your account settings.");
+        log.info("Password changed successfully for userId={}", userId);
     }
 
     @Transactional(readOnly = true)
@@ -213,28 +356,58 @@ public class UserService {
 
     @Transactional
     public UserDTO updateUser(Long id, UserDTO dto) {
+        return updateUser(id, dto, false);
+    }
+
+    @Transactional
+    public UserDTO updateUser(Long id, UserDTO dto, boolean isAdminCaller) {
         UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
 
-        if (!user.getEmail().equalsIgnoreCase(dto.getEmail()) && userRepository.existsByEmail(dto.getEmail())) {
-            throw new RuntimeException("Email already in use: " + dto.getEmail());
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            if (!user.getEmail().equalsIgnoreCase(dto.getEmail()) && userRepository.existsByEmail(dto.getEmail())) {
+                throw new RuntimeException("Email already in use: " + dto.getEmail());
+            }
+            user.setEmail(dto.getEmail());
         }
 
-        user.setName(dto.getName());
-        user.setEmail(dto.getEmail());
+        if (dto.getName() != null && !dto.getName().isBlank()) {
+            user.setName(dto.getName());
+        }
         if (dto.getPassword() != null && !dto.getPassword().trim().isEmpty()) {
             PasswordValidator.validate(dto.getPassword());
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
-        if (dto.getRole() != null) {
+        if (isAdminCaller && dto.getRole() != null) {
             user.setRole(dto.getRole());
         }
-        if (dto.getActive() != null) {
+        if (isAdminCaller && dto.getActive() != null) {
             user.setActive(dto.getActive());
         }
-        user.setGender(dto.getGender());
-        user.setContactNum(dto.getContactNum());
-        user.setProfilePicURL(dto.getProfilePicURL());
+        if (dto.getGender() != null) {
+            user.setGender(dto.getGender());
+        }
+        if (dto.getContactNum() != null && !dto.getContactNum().isBlank()) {
+            String incomingRaw = dto.getContactNum().trim();
+            String cleanContact = incomingRaw.replaceAll("[^0-9]", "");
+            if (cleanContact.length() > 10) {
+                cleanContact = cleanContact.substring(cleanContact.length() - 10);
+            }
+            String existingClean = user.getContactNum() != null ? user.getContactNum().replaceAll("[^0-9]", "") : "";
+            if (existingClean.length() > 10) {
+                existingClean = existingClean.substring(existingClean.length() - 10);
+            }
+            if (!cleanContact.equals(existingClean)) {
+                if (userRepository.existsByContactNumAndIdNot(cleanContact, user.getId())
+                        || userRepository.existsByContactNumAndIdNot(incomingRaw, user.getId())) {
+                    throw new RuntimeException("Phone number already in use: " + dto.getContactNum());
+                }
+            }
+            user.setContactNum(cleanContact);
+        }
+        if (dto.getProfilePicURL() != null) {
+            user.setProfilePicURL(dto.getProfilePicURL());
+        }
 
         UserEntity saved = userRepository.save(user);
         return userMapper.toDTO(saved);

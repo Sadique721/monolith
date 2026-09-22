@@ -43,10 +43,13 @@ public class ReturnEntity {
 
     public enum ReturnStatus {
         PENDING,
+        REQUESTED,    // DB seeder uses REQUESTED (initial state)
         APPROVED,
         REJECTED,
+        COMPLETED,    // DB seeder uses COMPLETED (return fully processed)
         REFUNDED
     }
+
 
     @PrePersist
     protected void onCreate() {

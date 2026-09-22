@@ -29,4 +29,16 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
             @Param("minPrice") BigDecimal minPrice,
             @Param("maxPrice") BigDecimal maxPrice,
             Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE ProductEntity p SET p.stockQuantity = p.stockQuantity - :quantity, " +
+           "p.status = CASE WHEN (p.stockQuantity - :quantity) <= 0 THEN 'OutOfStock' ELSE p.status END " +
+           "WHERE p.productId = :productId AND p.stockQuantity >= :quantity")
+    int deductStockIfAvailable(@Param("productId") Long productId, @Param("quantity") Integer quantity);
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query("UPDATE ProductEntity p SET p.stockQuantity = p.stockQuantity + :quantity, " +
+           "p.status = CASE WHEN p.status = 'OutOfStock' THEN 'Available' ELSE p.status END " +
+           "WHERE p.productId = :productId")
+    int restoreStock(@Param("productId") Long productId, @Param("quantity") Integer quantity);
 }

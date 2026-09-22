@@ -7,4 +7,6 @@ public class CheckoutRequest {
     private Long customerId;
     private Long addressId;
     private String paymentMode;
+    private String couponCode;
+    private java.util.List<Long> selectedProductIds;
 }

@@ -6,5 +6,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
 
-    Optional<PaymentEntity> findByOrderId(Long orderId);
+    java.util.Optional<PaymentEntity> findFirstByOrderIdOrderByPaymentIdDesc(Long orderId);
+
+    default java.util.Optional<PaymentEntity> findByOrderId(Long orderId) {
+        return findFirstByOrderIdOrderByPaymentIdDesc(orderId);
+    }
 }

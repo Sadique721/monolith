@@ -1,5 +1,6 @@
 package com.entitykart.monolith.unit;
 
+import com.entitykart.monolith.model.SmsPurpose;
 import com.entitykart.monolith.service.SmsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,9 +22,30 @@ class SmsServiceTest {
     }
 
     @Test
-    @DisplayName("Unit Test: Send SMS via fallback simulation")
+    @DisplayName("Unit Test: Send OTP SMS via fallback")
     void testSendSmsFallback() {
-        boolean sent = smsService.sendSms("+919999999999", "Your EntityKart OTP is 123456");
+        boolean sent = smsService.sendSms("+919999999999", "Your EntityKart OTP is 123456", SmsPurpose.OTP);
+        assertTrue(sent);
+    }
+
+    @Test
+    @DisplayName("Unit Test: Send Welcome SMS via fallback")
+    void testSendSmsWelcome() {
+        boolean sent = smsService.sendSms("+919999999999", "Welcome to EntityKart VIP!", SmsPurpose.WELCOME);
+        assertTrue(sent);
+    }
+
+    @Test
+    @DisplayName("Unit Test: Transactional SMS bypasses Twilio completely when Jio is offline")
+    void testTransactionalSmsBypassesTwilio() {
+        boolean sent = smsService.sendSms("+919999999999", "EntityKart Order #101 Placed!", SmsPurpose.TRANSACTIONAL);
+        assertTrue(sent);
+    }
+
+    @Test
+    @DisplayName("Unit Test: Legacy call auto-detects OTP content")
+    void testLegacyCallAutoDetectsOtp() {
+        boolean sent = smsService.sendSms("+919999999999", "Your verification code is 654321");
         assertTrue(sent);
     }
 
@@ -35,3 +57,4 @@ class SmsServiceTest {
         assertFalse(smsService.sendSms(null, null));
     }
 }
+

@@ -15,6 +15,8 @@ public interface ReviewRepository extends JpaRepository<ReviewEntity, Long> {
 
     Page<ReviewEntity> findByCustomerIdOrderByCreatedAtDesc(Long customerId, Pageable pageable);
 
+    List<ReviewEntity> findByCustomerId(Long customerId);
+
     Optional<ReviewEntity> findByCustomerIdAndProductId(Long customerId, Long productId);
 
     boolean existsByCustomerIdAndProductId(Long customerId, Long productId);
@@ -27,6 +29,9 @@ public interface ReviewRepository extends JpaRepository<ReviewEntity, Long> {
 
     @Query("SELECT r.rating, COUNT(r) FROM ReviewEntity r WHERE r.productId = :productId GROUP BY r.rating")
     List<Object[]> getRatingDistributionForProduct(@Param("productId") Long productId);
+
+    @Query("SELECT r.productId, AVG(r.rating), COUNT(r) FROM ReviewEntity r WHERE r.productId IN :productIds GROUP BY r.productId")
+    List<Object[]> getRatingStatsForProducts(@Param("productIds") java.util.Collection<Long> productIds);
 
     @Query("SELECT AVG(r.rating) FROM ReviewEntity r")
     Double getOverallAverageRating();

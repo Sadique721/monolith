@@ -22,31 +22,33 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        String[] origins = Arrays.stream(allowedOrigins.split(","))
-                .map(String::trim)
-                .toArray(String[]::new);
+        java.util.Set<String> patternSet = new java.util.LinkedHashSet<>();
+        if (allowedOrigins != null && !allowedOrigins.isBlank()) {
+            for (String o : allowedOrigins.split(",")) {
+                String trimmed = o.trim();
+                if (!trimmed.isEmpty()) patternSet.add(trimmed);
+            }
+        }
+        // Always permit local loopback & mobile gateway ports
+        patternSet.add("http://127.0.0.1:*");
+        patternSet.add("http://localhost:*");
+        patternSet.add("http://10.0.2.2:*");
+        patternSet.add("http://*.local:*");
 
-        boolean hasWildcard = Arrays.asList(origins).contains("*");
+        String[] patterns = patternSet.toArray(String[]::new);
 
-        var mapping = registry.addMapping("/**")
+        registry.addMapping("/**")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
                 .allowedHeaders("*")
-                .exposedHeaders("X-Request-Id")
-                .allowCredentials(true);
-
-        if (hasWildcard) {
-            // Spring 6 rule: allowedOrigins("*") + allowCredentials(true) = ILLEGAL (400 Bad Request)
-            // Fix: use allowedOriginPatterns("*") which supports credentials with wildcard
-            mapping.allowedOriginPatterns("*");
-        } else {
-            mapping.allowedOrigins(origins);
-        }
+                .exposedHeaders("X-Request-Id", "Content-Disposition", "Content-Type", "Content-Length", "Authorization")
+                .allowCredentials(true)
+                .allowedOriginPatterns(patterns);
     }
 
     @Override
     public void addResourceHandlers(org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/**")
-                .addResourceLocations("classpath:/static/", "file:frontend/")
+                .addResourceLocations("classpath:/static/", "file:frontend/dist/frontend-app/browser/")
                 .resourceChain(true);
     }
 
@@ -56,13 +58,20 @@ public class WebConfig implements WebMvcConfigurer {
     @Controller
     static class SpaForwardController implements org.springframework.boot.web.servlet.error.ErrorController {
 
+        @GetMapping({
+            "/login", "/register", "/products", "/products/**", "/product/**",
+            "/cart", "/checkout", "/orders", "/profile", "/wishlist", "/returns", "/admin", "/admin/**"
+        })
+        public String forwardSpaRoutes() {
+            return "forward:/index.html";
+        }
+
         @org.springframework.web.bind.annotation.RequestMapping("/error")
         public String handleError(jakarta.servlet.http.HttpServletRequest request) {
             Object status = request.getAttribute(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE);
             if (status != null && Integer.valueOf(status.toString()) == 404) {
                 return "forward:/index.html";
             }
-            // For other errors, let Spring's default error view handle it, or also forward
             return "forward:/index.html";
         }
     }
