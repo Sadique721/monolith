@@ -1,9 +1,9 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.UserDTO;
-import com.entitykart.monolith.dto.LoginRequest;
-import com.entitykart.monolith.dto.LoginResponse;
-import com.entitykart.monolith.dto.UserSessionDTO;
+import com.entitykart.monolith.dto.response.UserDTO;
+import com.entitykart.monolith.dto.request.LoginRequest;
+import com.entitykart.monolith.dto.response.LoginResponse;
+import com.entitykart.monolith.dto.response.UserSessionDTO;
 import com.entitykart.monolith.entity.RefreshTokenEntity;
 import com.entitykart.monolith.service.UserService;
 import com.entitykart.monolith.service.JwtService;

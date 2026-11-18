@@ -1,8 +1,8 @@
 package com.entitykart.monolith.uat;
 
-import com.entitykart.monolith.dto.LoginRequest;
-import com.entitykart.monolith.dto.LoginResponse;
-import com.entitykart.monolith.dto.UserDTO;
+import com.entitykart.monolith.dto.request.LoginRequest;
+import com.entitykart.monolith.dto.response.LoginResponse;
+import com.entitykart.monolith.dto.response.UserDTO;
 import com.entitykart.monolith.entity.ProductEntity;
 import com.entitykart.monolith.repository.ProductRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,6 +1,6 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.UserNotificationDTO;
+import com.entitykart.monolith.dto.response.UserNotificationDTO;
 import com.entitykart.monolith.entity.NotificationEntity;
 import com.entitykart.monolith.repository.NotificationRepository;
 import com.entitykart.monolith.service.NotificationService;
@@ -356,10 +356,25 @@ class NotificationController {
                     .orElse(null);
         }
 
-        Long demoUserId = targetUser != null ? targetUser.getId() : 1L;
-        String resolvedEmail = (email != null && !email.isBlank()) ? email : (targetUser != null ? targetUser.getEmail() : "customer@entitykart.com");
-        String resolvedName = (name != null && !name.isBlank()) ? name : (targetUser != null ? targetUser.getName() : "Valued Member");
-        String resolvedPhone = (phone != null && !phone.isBlank()) ? phone : (targetUser != null ? targetUser.getContactNum() : "+91 9318302850");
+        if (targetUser == null) {
+            targetUser = userRepository.findAll().stream()
+                    .filter(u -> !"ADMIN".equalsIgnoreCase(u.getRole()))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (targetUser == null && (phone == null || phone.isBlank()) && (email == null || email.isBlank())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Failed: Target user cannot be resolved. Please provide email or phone."));
+        }
+
+        Long demoUserId = targetUser != null ? targetUser.getId() : 0L;
+        String resolvedEmail = (email != null && !email.isBlank()) ? email : (targetUser != null ? targetUser.getEmail() : null);
+        String resolvedName = (name != null && !name.isBlank()) ? name : (targetUser != null && targetUser.getName() != null ? targetUser.getName() : "Customer");
+        String resolvedPhone = (phone != null && !phone.isBlank()) ? phone : (targetUser != null ? targetUser.getContactNum() : null);
+
+        if (resolvedPhone == null || resolvedPhone.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Failed: Phone number is required for SMS/WhatsApp notification dispatch."));
+        }
 
         String safeChannel = (channel != null && !channel.isBlank()) ? channel.toUpperCase() : "WHATSAPP";
         try {

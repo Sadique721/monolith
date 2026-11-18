@@ -1,6 +1,6 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.OrderDTO;
+import com.entitykart.monolith.dto.response.OrderDTO;
 import com.entitykart.monolith.service.InvoiceService;
 import com.entitykart.monolith.service.OrderService;
 import org.junit.jupiter.api.BeforeEach;

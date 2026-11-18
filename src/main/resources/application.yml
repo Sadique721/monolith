@@ -149,5 +149,22 @@ sms:
     tap-y: ${SMS_JIO_TAP_Y:1489}
   httpsms:
     api-key: ${HTTPSMS_API_KEY:}
-    from-phone: ${HTTPSMS_FROM_PHONE:+919318302850}
+    from-phone: ${HTTPSMS_FROM_PHONE:+91931830280}
+
+support:
+  whatsapp: ${SUPPORT_WHATSAPP:91931830280}
+  phone: ${SUPPORT_PHONE:+91 931830280}
+
+demo:
+  seed:
+    enabled: ${DEMO_SEED_ENABLED:false}
+    strategy: ${DEMO_SEED_STRATEGY:safe}
+    user:
+      email: ${DEMO_SEED_USER_EMAIL:mdsadiqueamin721786@gmail.com}
+      phone: ${DEMO_SEED_USER_PHONE:931830280}
+      name: ${DEMO_SEED_USER_NAME:Sadique Amin}
+      password: ${DEMO_SEED_USER_PASSWORD:Amin@123}
+    admin:
+      enabled: ${DEMO_SEED_ADMIN_ENABLED:false}
+    batch-size: ${DEMO_SEED_BATCH_SIZE:50}
 

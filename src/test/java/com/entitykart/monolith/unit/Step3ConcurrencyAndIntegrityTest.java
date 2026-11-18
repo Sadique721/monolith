@@ -1,10 +1,10 @@
 package com.entitykart.monolith.unit;
 
-import com.entitykart.monolith.dto.CartItemDTO;
-import com.entitykart.monolith.dto.CheckoutRequest;
-import com.entitykart.monolith.dto.OrderDTO;
-import com.entitykart.monolith.dto.OrderResponse;
-import com.entitykart.monolith.dto.ProductDTO;
+import com.entitykart.monolith.dto.response.CartItemDTO;
+import com.entitykart.monolith.dto.request.CheckoutRequest;
+import com.entitykart.monolith.dto.response.OrderDTO;
+import com.entitykart.monolith.dto.response.OrderResponse;
+import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.entity.CartItemEntity;
 import com.entitykart.monolith.entity.CheckoutIdempotencyEntity;
 import com.entitykart.monolith.entity.OrderEntity;

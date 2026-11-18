@@ -1,6 +1,6 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.AddressDTO;
+import com.entitykart.monolith.dto.response.AddressDTO;
 import com.entitykart.monolith.service.AddressService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

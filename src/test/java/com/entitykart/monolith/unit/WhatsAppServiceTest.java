@@ -21,7 +21,7 @@ class WhatsAppServiceTest {
     @DisplayName("Unit Test: Reject empty WhatsApp recipient or message")
     void testEmptyInputs() {
         assertFalse(whatsAppService.sendMessage("", "Hello"));
-        assertFalse(whatsAppService.sendMessage("+919318302850", ""));
+        assertFalse(whatsAppService.sendMessage("+91931830280", ""));
         assertFalse(whatsAppService.sendMessage(null, null));
     }
 
@@ -30,17 +30,17 @@ class WhatsAppServiceTest {
     void testSendMediaMessageValidation() {
         assertFalse(whatsAppService.sendMediaMessage("", "https://example.com/pic.jpg", "Hello"));
         assertFalse(whatsAppService.sendMediaMessage(null, "https://example.com/pic.jpg", "Hello"));
-        assertFalse(whatsAppService.sendMediaMessage("+919318302850", null, ""));
+        assertFalse(whatsAppService.sendMediaMessage("+91931830280", null, ""));
     }
 
     @Test
     @DisplayName("Unit Test: sendDocumentMessage input validation")
     void testSendDocumentMessageValidation() {
         assertFalse(whatsAppService.sendDocumentMessage("", new byte[]{1, 2, 3}, "Invoice.pdf", "Caption"));
-        assertFalse(whatsAppService.sendDocumentMessage("+919318302850", (byte[]) null, "Invoice.pdf", "Caption"));
-        assertFalse(whatsAppService.sendDocumentMessage("+919318302850", new byte[0], "Invoice.pdf", "Caption"));
+        assertFalse(whatsAppService.sendDocumentMessage("+91931830280", (byte[]) null, "Invoice.pdf", "Caption"));
+        assertFalse(whatsAppService.sendDocumentMessage("+91931830280", new byte[0], "Invoice.pdf", "Caption"));
         assertFalse(whatsAppService.sendDocumentMessage("", "https://example.com/inv.pdf", "Invoice.pdf", "Caption"));
-        assertFalse(whatsAppService.sendDocumentMessage("+919318302850", (String) null, "Invoice.pdf", "Caption"));
+        assertFalse(whatsAppService.sendDocumentMessage("+91931830280", (String) null, "Invoice.pdf", "Caption"));
     }
 
 
@@ -66,7 +66,7 @@ class WhatsAppServiceTest {
         ReflectionTestUtils.setField(whatsAppService, "metaApiVersion", "v20.0");
 
         assertDoesNotThrow(() -> {
-            boolean result = whatsAppService.sendTemplateViaMetaCloudApi("919318302850", "hello_world", "en_US");
+            boolean result = whatsAppService.sendTemplateViaMetaCloudApi("91931830280", "hello_world", "en_US");
             // Graceful boolean return: true on HTTP 2xx or false on expired external token
             assertTrue(result || !result);
         });

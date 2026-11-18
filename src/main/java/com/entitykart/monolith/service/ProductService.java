@@ -1,6 +1,6 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.ProductDTO;
+import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.entity.ProductEntity;
 import com.entitykart.monolith.event.ProductCreatedEvent;
 import com.entitykart.monolith.exception.EntityNotFoundException;
@@ -77,12 +77,12 @@ public class ProductService {
         if (productImageRepository != null) {
             var images = productImageRepository.findByProductIdOrderByDisplayOrderAsc(id)
                     .stream()
-                    .map(img -> new com.entitykart.monolith.dto.ProductImageDTO(
+                    .map(img -> new com.entitykart.monolith.dto.response.ProductImageDTO(
                             img.getImageId(), img.getProductId(), img.getImageUrl(),
                             img.getDisplayOrder(), img.getIsPrimary(), img.getCreatedAt()))
                     .collect(Collectors.toList());
             if (images.isEmpty() && product.getMainImageURL() != null && !product.getMainImageURL().isBlank()) {
-                images.add(new com.entitykart.monolith.dto.ProductImageDTO(
+                images.add(new com.entitykart.monolith.dto.response.ProductImageDTO(
                         0L, id, product.getMainImageURL(), 0, true, null));
             }
             dto.setImages(images);
@@ -91,7 +91,7 @@ public class ProductService {
         if (productVariantRepository != null) {
             var variants = productVariantRepository.findByProductId(id)
                     .stream()
-                    .map(v -> new com.entitykart.monolith.dto.ProductVariantDTO(
+                    .map(v -> new com.entitykart.monolith.dto.response.ProductVariantDTO(
                             v.getVariantId(), v.getProductId(), v.getSku(), v.getVariantName(),
                             v.getAttributeJson(), v.getPrice(), v.getMrp(), v.getStockQuantity(),
                             v.getImageUrl(), v.getCreatedAt()))

@@ -1,9 +1,9 @@
 package com.entitykart.monolith.uat;
 
-import com.entitykart.monolith.dto.CheckoutRequest;
-import com.entitykart.monolith.dto.GuestCartItemDTO;
-import com.entitykart.monolith.dto.LoginRequest;
-import com.entitykart.monolith.dto.LoginResponse;
+import com.entitykart.monolith.dto.request.CheckoutRequest;
+import com.entitykart.monolith.dto.request.GuestCartItemDTO;
+import com.entitykart.monolith.dto.request.LoginRequest;
+import com.entitykart.monolith.dto.response.LoginResponse;
 import com.entitykart.monolith.entity.ProductEntity;
 import com.entitykart.monolith.repository.CartRepository;
 import com.entitykart.monolith.repository.OrderRepository;

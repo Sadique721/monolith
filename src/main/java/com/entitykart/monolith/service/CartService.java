@@ -1,11 +1,11 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.CartItemDTO;
-import com.entitykart.monolith.dto.CheckoutRequest;
-import com.entitykart.monolith.dto.CouponValidationResponse;
-import com.entitykart.monolith.dto.OrderDTO;
-import com.entitykart.monolith.dto.OrderResponse;
-import com.entitykart.monolith.dto.ProductDTO;
+import com.entitykart.monolith.dto.response.CartItemDTO;
+import com.entitykart.monolith.dto.request.CheckoutRequest;
+import com.entitykart.monolith.dto.response.CouponValidationResponse;
+import com.entitykart.monolith.dto.response.OrderDTO;
+import com.entitykart.monolith.dto.response.OrderResponse;
+import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.entity.CartItemEntity;
 import com.entitykart.monolith.entity.CheckoutIdempotencyEntity;
 import com.entitykart.monolith.entity.OrderEntity;
@@ -165,11 +165,11 @@ public class CartService {
     }
 
     @Transactional
-    public List<CartItemDTO> mergeGuestCart(Long customerId, List<com.entitykart.monolith.dto.GuestCartItemDTO> guestItems) {
+    public List<CartItemDTO> mergeGuestCart(Long customerId, List<com.entitykart.monolith.dto.request.GuestCartItemDTO> guestItems) {
         if (guestItems == null || guestItems.isEmpty() || customerId == null) {
             return getCartItems(customerId);
         }
-        for (com.entitykart.monolith.dto.GuestCartItemDTO guestItem : guestItems) {
+        for (com.entitykart.monolith.dto.request.GuestCartItemDTO guestItem : guestItems) {
             if (guestItem.getProductId() != null && guestItem.getQuantity() != null && guestItem.getQuantity() > 0) {
                 try {
                     addToCart(customerId, guestItem.getProductId(), guestItem.getQuantity(), null);

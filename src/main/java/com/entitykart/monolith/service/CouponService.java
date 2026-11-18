@@ -1,6 +1,6 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.CouponValidationResponse;
+import com.entitykart.monolith.dto.response.CouponValidationResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

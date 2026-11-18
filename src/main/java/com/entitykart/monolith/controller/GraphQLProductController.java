@@ -1,6 +1,6 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.ProductDTO;
+import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.graphql.data.method.annotation.Argument;

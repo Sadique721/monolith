@@ -1,8 +1,8 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.RatingStatsDTO;
-import com.entitykart.monolith.dto.ReviewDTO;
-import com.entitykart.monolith.dto.ReviewRequest;
+import com.entitykart.monolith.dto.response.RatingStatsDTO;
+import com.entitykart.monolith.dto.response.ReviewDTO;
+import com.entitykart.monolith.dto.request.ReviewRequest;
 import com.entitykart.monolith.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

@@ -30,10 +30,10 @@ public class EmailService {
     @Value("${app.frontend-url:http://localhost:4200}")
     private String frontendUrl;
 
-    @Value("${support.whatsapp:919318302850}")
+    @Value("${support.whatsapp:91931830280}")
     private String supportWhatsapp;
 
-    @Value("${support.phone:+91 9318302850}")
+    @Value("${support.phone:+91 931830280}")
     private String supportPhone;
 
     public record EmailProductItem(

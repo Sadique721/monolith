@@ -246,15 +246,12 @@ public class NotificationService {
 
     private String normalizePhone(String phone) {
         if (phone == null || phone.isBlank()) return null;
-        String clean = phone.replaceAll("[^0-9+]", "");
-        if (clean.isEmpty()) return null;
-        if (clean.length() == 10) {
-            return "+91" + clean;
+        String digits = phone.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) return null;
+        if (digits.startsWith("91") && digits.length() >= 11) {
+            return "+" + digits;
         }
-        if (clean.length() == 12 && clean.startsWith("91")) {
-            return "+" + clean;
-        }
-        return clean.startsWith("+") ? clean : "+" + clean;
+        return "+91" + digits;
     }
 
     public String formatSms(String icon, String trialText, String fullText) {
@@ -568,7 +565,7 @@ public class NotificationService {
 
     public void handleOrderPlaced(Long orderId, Long customerId, String email,
                                   String name, Double total, String paymentMode,
-                                  String deliveryAddressParam, List<com.entitykart.monolith.dto.CartItemDTO> cartItems) {
+                                  String deliveryAddressParam, List<com.entitykart.monolith.dto.response.CartItemDTO> cartItems) {
         String safeName = (name != null && !name.isBlank()) ? name : "Valued Customer";
         String subject = "✅ Order #" + orderId + " Confirmed – EntityKart";
         List<EmailService.EmailProductItem> items = resolveOrderItems(orderId);

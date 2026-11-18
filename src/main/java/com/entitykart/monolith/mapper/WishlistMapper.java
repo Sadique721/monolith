@@ -1,6 +1,6 @@
 package com.entitykart.monolith.mapper;
 
-import com.entitykart.monolith.dto.WishlistItemDTO;
+import com.entitykart.monolith.dto.response.WishlistItemDTO;
 import com.entitykart.monolith.entity.WishlistItemEntity;
 import org.springframework.stereotype.Component;
 

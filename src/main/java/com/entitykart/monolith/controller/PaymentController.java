@@ -1,9 +1,9 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.OrderDTO;
-import com.entitykart.monolith.dto.PaymentDTO;
-import com.entitykart.monolith.dto.PaymentRequest;
-import com.entitykart.monolith.dto.EmiPaymentRequest;
+import com.entitykart.monolith.dto.response.OrderDTO;
+import com.entitykart.monolith.dto.response.PaymentDTO;
+import com.entitykart.monolith.dto.request.PaymentRequest;
+import com.entitykart.monolith.dto.request.EmiPaymentRequest;
 import com.entitykart.monolith.entity.PaymentEntity;
 import com.entitykart.monolith.service.PaymentService;
 import com.entitykart.monolith.service.OrderService;

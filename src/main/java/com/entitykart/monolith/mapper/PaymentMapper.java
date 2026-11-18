@@ -1,6 +1,6 @@
 package com.entitykart.monolith.mapper;
 
-import com.entitykart.monolith.dto.PaymentDTO;
+import com.entitykart.monolith.dto.response.PaymentDTO;
 import com.entitykart.monolith.entity.OrderEntity;
 import com.entitykart.monolith.entity.PaymentEntity;
 import com.entitykart.monolith.entity.UserEntity;

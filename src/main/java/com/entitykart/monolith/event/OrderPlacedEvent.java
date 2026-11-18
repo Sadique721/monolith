@@ -1,6 +1,6 @@
 package com.entitykart.monolith.event;
 
-import com.entitykart.monolith.dto.CartItemDTO;
+import com.entitykart.monolith.dto.response.CartItemDTO;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.AllArgsConstructor;

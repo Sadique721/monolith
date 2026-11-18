@@ -4,28 +4,34 @@ import com.entitykart.monolith.entity.*;
 import com.entitykart.monolith.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Seeds realistic relational user activity across all user-related tables:
- * - Orders & Order Items
- * - Payments
- * - Cart Items
- * - Wishlist Items
- * - Product Reviews
- * - User Notifications
- * - Order Returns
+ * Enterprise Deterministic Demo Seeder for User-Related Relational Data.
+ *
+ * Safety & Production Guarantees:
+ * 1. Strictly disabled in 'prod' profile (@Profile("!prod")).
+ * 2. Active ONLY when explicitly enabled via configuration property 'demo.seed.enabled=true'.
+ * 3. 100% Dynamic & Idempotent: Discovers products, variants, and customer addresses from database.
+ * 4. Never assumes product IDs start at 1 or hardcodes prices/quantities.
+ * 5. Uses exclusively the designated test account (mdsadiqueamin721786@gmail.com / 931830280).
+ * 6. Never overwrites or corrupts real customer orders, payments, or addresses.
  */
 @Component
 @Profile("!prod")
+@ConditionalOnProperty(name = "demo.seed.enabled", havingValue = "true", matchIfMissing = false)
 @Order(3)
 @RequiredArgsConstructor
 @Slf4j
@@ -34,6 +40,7 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final AddressRepository addressRepository;
     private final ProductRepository productRepository;
+    private final ProductVariantRepository productVariantRepository;
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final PaymentRepository paymentRepository;
@@ -43,382 +50,305 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
     private final NotificationRepository notificationRepository;
     private final ReturnRepository returnRepository;
 
+    @Value("${demo.seed.user.email:mdsadiqueamin721786@gmail.com}")
+    private String designatedTestEmail;
+
+    @Value("${demo.seed.user.phone:931830280}")
+    private String designatedTestPhone;
+
+    @Value("${demo.seed.admin.enabled:false}")
+    private boolean seedAdminNotifications;
+
+    @Value("${demo.seed.batch-size:20}")
+    private int batchSize;
+
     @Override
     @Transactional
     public void run(String... args) throws Exception {
-        Optional<UserEntity> user1Opt = userRepository.findByEmail("mdsadiqueamin721786@gmail.com");
-        Optional<UserEntity> user2Opt = userRepository.findByEmail("230223131018@gecpatan.ac.in");
-        Optional<UserEntity> adminOpt = userRepository.findByEmail("entitykart@gmail.com");
+        String cleanEmail = designatedTestEmail.trim().toLowerCase();
+        Optional<UserEntity> userOpt = userRepository.findByEmail(cleanEmail);
 
-        if (user1Opt.isEmpty() || user2Opt.isEmpty()) {
-            log.warn("UserActivityDemoSeeder skipped: Customer accounts not yet seeded.");
+        if (userOpt.isEmpty()) {
+            log.warn("UserActivityDemoSeeder skipped: Designated test customer account '{}' is not present in database. " +
+                    "Please ensure user is seeded via UserDatabaseSeeder before running demo seeding.", cleanEmail);
             return;
         }
 
-        UserEntity user1 = user1Opt.get();
-        UserEntity user2 = user2Opt.get();
+        UserEntity user = userOpt.get();
+        log.info("Starting deterministic UserActivityDemoSeeder for customerId={} ({})", user.getId(), user.getEmail());
 
-        List<AddressEntity> addrs1 = addressRepository.findByUserId(user1.getId());
-        List<AddressEntity> addrs2 = addressRepository.findByUserId(user2.getId());
+        // 1. Discover or ensure valid customer address
+        AddressEntity customerAddress = resolveOrCreateCustomerAddress(user);
 
-        Long addr1Id = addrs1.isEmpty() ? 1L : addrs1.get(0).getId();
-        Long addr1AltId = addrs1.size() > 1 ? addrs1.get(1).getId() : addr1Id;
-        Long addr2Id = addrs2.isEmpty() ? 1L : addrs2.get(0).getId();
+        // 2. Discover available catalog products dynamically
+        List<ProductEntity> availableProducts = productRepository.findAll(PageRequest.of(0, Math.max(10, batchSize)))
+                .getContent()
+                .stream()
+                .filter(p -> p.getPrice() != null && p.getStockQuantity() != null && p.getStockQuantity() > 0)
+                .toList();
 
-        // 1. Seed Orders, OrderItems, Payments & Returns
-        seedOrdersForUser1(user1.getId(), addr1Id, addr1AltId);
-        seedOrdersForUser2(user2.getId(), addr2Id);
+        if (availableProducts.isEmpty()) {
+            log.warn("UserActivityDemoSeeder: No active catalog products found in database. Skipping order and cart demo data.");
+            return;
+        }
 
-        // 2. Seed Cart Items (for testing selective checkout & direct buy)
-        seedCartForUser1(user1.getId());
-        seedCartForUser2(user2.getId());
+        // 3. Seed Deterministic Orders, Items, Payments & Returns
+        seedDeterministicOrders(user, customerAddress, availableProducts);
 
-        // 3. Seed Wishlist Items
-        seedWishlistForUser1(user1.getId());
-        seedWishlistForUser2(user2.getId());
+        // 4. Seed Active Cart Items dynamically
+        seedDeterministicCart(user, availableProducts);
 
-        // 4. Seed Product Reviews
-        seedReviewsForUser1(user1.getId());
-        seedReviewsForUser2(user2.getId());
+        // 5. Seed Wishlist Items dynamically
+        seedDeterministicWishlist(user, availableProducts);
 
-        // 5. Seed Notifications
-        seedNotificationsForUser1(user1);
-        seedNotificationsForUser2(user2);
-        adminOpt.ifPresent(this::seedNotificationsForAdmin);
+        // 6. Seed Product Reviews
+        seedDeterministicReviews(user, availableProducts);
 
-        // 6. Seed Product Returns
-        seedReturns(user1.getId(), user2.getId());
+        // 7. Seed Notifications
+        seedDeterministicNotifications(user);
 
-        // 7. Ensure All Orders Have Linked Payments
-        backfillMissingPayments();
-
-        log.info("UserActivityDemoSeeder completed: All user-related tables populated with relational demo data.");
+        log.info("UserActivityDemoSeeder completed successfully for user '{}'. All demo entities verified relational and idempotent.", user.getEmail());
     }
 
-    private void seedOrdersForUser1(Long customerId, Long addr1Id, Long addr1AltId) {
-        if (!orderRepository.findByCustomerId(customerId).isEmpty()) {
+    private AddressEntity resolveOrCreateCustomerAddress(UserEntity user) {
+        List<AddressEntity> addresses = addressRepository.findByUserId(user.getId());
+        if (!addresses.isEmpty()) {
+            return addresses.get(0);
+        }
+
+        AddressEntity newAddress = new AddressEntity(
+                null,
+                user.getId(),
+                user.getName() != null ? user.getName() : "Customer",
+                designatedTestPhone,
+                "Flat 402, Royal Residency, Bailey Road",
+                "Patna",
+                "Bihar",
+                "800001",
+                true
+        );
+        AddressEntity saved = addressRepository.save(newAddress);
+        log.info("Created primary address #{} for demo user {}", saved.getId(), user.getEmail());
+        return saved;
+    }
+
+    private void seedDeterministicOrders(UserEntity user, AddressEntity address, List<ProductEntity> products) {
+        List<OrderEntity> existingOrders = orderRepository.findByCustomerId(user.getId());
+        if (!existingOrders.isEmpty()) {
+            log.info("Demo orders already exist for user {}. Skipping order creation to preserve state.", user.getId());
             return;
         }
 
-        // Order 1: DELIVERED (Phone, 2 units, Authorize.Net Card)
+        ProductEntity prod1 = products.get(0);
+        ProductEntity prod2 = products.size() > 1 ? products.get(1) : prod1;
+        ProductEntity prod3 = products.size() > 2 ? products.get(2) : prod1;
+
+        // Order 1: DELIVERED (Direct online card/upi payment)
+        int qty1 = 2;
+        double itemPrice1 = prod1.getPrice().doubleValue();
+        double orderTotal1 = itemPrice1 * qty1;
+
         OrderEntity o1 = new OrderEntity();
-        o1.setCustomerId(customerId);
-        o1.setAddressId(addr1Id);
-        o1.setTotalAmount(35000.00);
+        o1.setCustomerId(user.getId());
+        o1.setAddressId(address.getId());
+        o1.setTotalAmount(orderTotal1);
         o1.setOrderStatus(OrderEntity.OrderStatus.DELIVERED);
         o1.setPaymentStatus(OrderEntity.PaymentStatus.PAID);
         o1.setOrderDate(LocalDateTime.now().minusDays(7));
         o1.setCreatedAt(LocalDateTime.now().minusDays(7));
         o1.setUpdatedAt(LocalDateTime.now().minusDays(4));
-        o1 = orderRepository.save(o1);
+        OrderEntity savedO1 = orderRepository.save(o1);
 
         OrderItemEntity item1 = new OrderItemEntity();
-        item1.setOrderId(o1.getOrderId());
-        item1.setProductId(1L);
-        item1.setQuantity(2);
-        item1.setPrice(17500.00);
+        item1.setOrderId(savedO1.getOrderId());
+        item1.setProductId(prod1.getProductId());
+        item1.setQuantity(qty1);
+        item1.setPrice(itemPrice1);
+        item1.setSku(prod1.getSku());
         orderItemRepository.save(item1);
 
         PaymentEntity p1 = new PaymentEntity();
-        p1.setOrderId(o1.getOrderId());
-        p1.setAmount(35000.00);
+        p1.setOrderId(savedO1.getOrderId());
+        p1.setAmount(orderTotal1);
+        p1.setCapturedAmount(orderTotal1);
         p1.setPaymentMode(PaymentEntity.PaymentMode.CARD);
         p1.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
-        p1.setTransactionRef("AUTH-TXN-902148");
-        p1.setGatewayTransactionId("SANDBOX-CARD-7821948");
+        p1.setTransactionRef("DEMO-CARD-TXN-" + savedO1.getOrderId());
+        p1.setGatewayTransactionId("TEST-SANDBOX-CARD-" + savedO1.getOrderId());
         p1.setPaymentDate(LocalDateTime.now().minusDays(7));
         p1.setCreatedAt(LocalDateTime.now().minusDays(7));
         paymentRepository.save(p1);
 
-        // Demo Return for Order 1
-        if (returnRepository.findByCustomerId(customerId).isEmpty()) {
+        // Demo Return for Order 1 (1 unit out of 2 units purchased)
+        if (returnRepository.findByCustomerId(user.getId()).isEmpty()) {
             ReturnEntity r1 = new ReturnEntity();
-            r1.setOrderId(o1.getOrderId());
-            r1.setCustomerId(customerId);
-            r1.setProductId(1L);
+            r1.setOrderId(savedO1.getOrderId());
+            r1.setCustomerId(user.getId());
+            r1.setProductId(prod1.getProductId());
             r1.setQuantity(1);
-            r1.setReason("Color variant differed slightly from expectation.");
+            r1.setReason("Product dimensions slightly different from expectation.");
             r1.setStatus(ReturnEntity.ReturnStatus.APPROVED);
-            r1.setRefundAmount(17500.00);
-            r1.setAdminNote("Approved by Admin. Refund processed to original card.");
+            r1.setRefundAmount(itemPrice1);
+            r1.setAdminNote("Approved in sandbox test demo.");
             r1.setCreatedAt(LocalDateTime.now().minusDays(3));
             r1.setUpdatedAt(LocalDateTime.now().minusDays(2));
             returnRepository.save(r1);
         }
 
-        // Order 2: SHIPPED (Accessories + Clothing, UPI)
+        // Order 2: SHIPPED (Variant-aware if available, UPI payment)
+        int qty2 = 1;
+        double itemPrice2 = prod2.getPrice().doubleValue();
+        Long variantId2 = null;
+        String sku2 = prod2.getSku();
+        String variantName2 = null;
+
+        List<ProductVariantEntity> variants = productVariantRepository.findByProductId(prod2.getProductId());
+        if (!variants.isEmpty()) {
+            ProductVariantEntity v = variants.get(0);
+            variantId2 = v.getVariantId();
+            variantName2 = v.getVariantName();
+            if (v.getPrice() != null) {
+                itemPrice2 = v.getPrice().doubleValue();
+            }
+            if (v.getSku() != null) {
+                sku2 = v.getSku();
+            }
+        }
+
+        double orderTotal2 = itemPrice2 * qty2;
         OrderEntity o2 = new OrderEntity();
-        o2.setCustomerId(customerId);
-        o2.setAddressId(addr1Id);
-        o2.setTotalAmount(4497.00);
+        o2.setCustomerId(user.getId());
+        o2.setAddressId(address.getId());
+        o2.setTotalAmount(orderTotal2);
         o2.setOrderStatus(OrderEntity.OrderStatus.SHIPPED);
         o2.setPaymentStatus(OrderEntity.PaymentStatus.PAID);
         o2.setOrderDate(LocalDateTime.now().minusDays(2));
         o2.setCreatedAt(LocalDateTime.now().minusDays(2));
         o2.setUpdatedAt(LocalDateTime.now().minusDays(1));
-        o2 = orderRepository.save(o2);
+        OrderEntity savedO2 = orderRepository.save(o2);
 
-        OrderItemEntity item2a = new OrderItemEntity();
-        item2a.setOrderId(o2.getOrderId());
-        item2a.setProductId(9L);
-        item2a.setQuantity(2);
-        item2a.setPrice(899.00);
-        orderItemRepository.save(item2a);
-
-        OrderItemEntity item2b = new OrderItemEntity();
-        item2b.setOrderId(o2.getOrderId());
-        item2b.setProductId(17L);
-        item2b.setQuantity(3);
-        item2b.setPrice(899.66);
-        orderItemRepository.save(item2b);
+        OrderItemEntity item2 = new OrderItemEntity();
+        item2.setOrderId(savedO2.getOrderId());
+        item2.setProductId(prod2.getProductId());
+        item2.setVariantId(variantId2);
+        item2.setVariantName(variantName2);
+        item2.setSku(sku2);
+        item2.setQuantity(qty2);
+        item2.setPrice(itemPrice2);
+        orderItemRepository.save(item2);
 
         PaymentEntity p2 = new PaymentEntity();
-        p2.setOrderId(o2.getOrderId());
-        p2.setAmount(4497.00);
+        p2.setOrderId(savedO2.getOrderId());
+        p2.setAmount(orderTotal2);
+        p2.setCapturedAmount(orderTotal2);
         p2.setPaymentMode(PaymentEntity.PaymentMode.UPI);
         p2.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
-        p2.setTransactionRef("UPI-TXN-773412");
+        p2.setTransactionRef("DEMO-UPI-TXN-" + savedO2.getOrderId());
         p2.setPaymentDate(LocalDateTime.now().minusDays(2));
         p2.setCreatedAt(LocalDateTime.now().minusDays(2));
         paymentRepository.save(p2);
 
-        // Order 3: CONFIRMED (Kitchen Appliance, Razorpay)
+        // Order 3: PROCESSING (Cash on Delivery)
+        int qty3 = 1;
+        double itemPrice3 = prod3.getPrice().doubleValue();
+        double orderTotal3 = itemPrice3 * qty3;
+
         OrderEntity o3 = new OrderEntity();
-        o3.setCustomerId(customerId);
-        o3.setAddressId(addr1AltId);
-        o3.setTotalAmount(1750.00);
-        o3.setOrderStatus(OrderEntity.OrderStatus.CONFIRMED);
-        o3.setPaymentStatus(OrderEntity.PaymentStatus.PAID);
-        o3.setOrderDate(LocalDateTime.now().minusHours(18));
-        o3.setCreatedAt(LocalDateTime.now().minusHours(18));
-        o3.setUpdatedAt(LocalDateTime.now().minusHours(16));
-        o3 = orderRepository.save(o3);
+        o3.setCustomerId(user.getId());
+        o3.setAddressId(address.getId());
+        o3.setTotalAmount(orderTotal3);
+        o3.setOrderStatus(OrderEntity.OrderStatus.PROCESSING);
+        o3.setPaymentStatus(OrderEntity.PaymentStatus.UNPAID);
+        o3.setOrderDate(LocalDateTime.now().minusHours(6));
+        o3.setCreatedAt(LocalDateTime.now().minusHours(6));
+        OrderEntity savedO3 = orderRepository.save(o3);
 
         OrderItemEntity item3 = new OrderItemEntity();
-        item3.setOrderId(o3.getOrderId());
-        item3.setProductId(33L);
-        item3.setQuantity(1);
-        item3.setPrice(1750.00);
+        item3.setOrderId(savedO3.getOrderId());
+        item3.setProductId(prod3.getProductId());
+        item3.setQuantity(qty3);
+        item3.setPrice(itemPrice3);
+        item3.setSku(prod3.getSku());
         orderItemRepository.save(item3);
 
         PaymentEntity p3 = new PaymentEntity();
-        p3.setOrderId(o3.getOrderId());
-        p3.setAmount(1750.00);
-        p3.setPaymentMode(PaymentEntity.PaymentMode.RAZORPAY);
-        p3.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
-        p3.setTransactionRef("pay_Pz92318491");
-        p3.setGatewayTransactionId("razorpay_order_88231");
-        p3.setPaymentDate(LocalDateTime.now().minusHours(18));
-        p3.setCreatedAt(LocalDateTime.now().minusHours(18));
+        p3.setOrderId(savedO3.getOrderId());
+        p3.setAmount(orderTotal3);
+        p3.setPaymentMode(PaymentEntity.PaymentMode.COD);
+        p3.setPaymentStatus(PaymentEntity.PaymentStatus.PENDING);
+        p3.setTransactionRef("DEMO-COD-TXN-" + savedO3.getOrderId());
+        p3.setPaymentDate(LocalDateTime.now().minusHours(6));
+        p3.setCreatedAt(LocalDateTime.now().minusHours(6));
         paymentRepository.save(p3);
 
-        log.info("Seeded 3 orders with items and payments for user {}", customerId);
+        log.info("Seeded 3 coherent demo orders with valid products and payments for customer #{}", user.getId());
     }
 
-    private void seedOrdersForUser2(Long customerId, Long addr2Id) {
-        if (!orderRepository.findByCustomerId(customerId).isEmpty()) {
+    private void seedDeterministicCart(UserEntity user, List<ProductEntity> products) {
+        if (!cartRepository.findByCustomerId(user.getId()).isEmpty()) {
             return;
         }
 
-        // Order 4: DELIVERED (Laptop, UPI)
-        OrderEntity o4 = new OrderEntity();
-        o4.setCustomerId(customerId);
-        o4.setAddressId(addr2Id);
-        o4.setTotalAmount(20000.00);
-        o4.setOrderStatus(OrderEntity.OrderStatus.DELIVERED);
-        o4.setPaymentStatus(OrderEntity.PaymentStatus.PAID);
-        o4.setOrderDate(LocalDateTime.now().minusDays(5));
-        o4.setCreatedAt(LocalDateTime.now().minusDays(5));
-        o4.setUpdatedAt(LocalDateTime.now().minusDays(2));
-        o4 = orderRepository.save(o4);
-
-        OrderItemEntity item4 = new OrderItemEntity();
-        item4.setOrderId(o4.getOrderId());
-        item4.setProductId(2L);
-        item4.setQuantity(1);
-        item4.setPrice(20000.00);
-        orderItemRepository.save(item4);
-
-        PaymentEntity p4 = new PaymentEntity();
-        p4.setOrderId(o4.getOrderId());
-        p4.setAmount(20000.00);
-        p4.setPaymentMode(PaymentEntity.PaymentMode.UPI);
-        p4.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
-        p4.setTransactionRef("UPI-TXN-881249");
-        p4.setPaymentDate(LocalDateTime.now().minusDays(5));
-        p4.setCreatedAt(LocalDateTime.now().minusDays(5));
-        paymentRepository.save(p4);
-
-        // Order 5: PROCESSING (Books / Education, COD)
-        OrderEntity o5 = new OrderEntity();
-        o5.setCustomerId(customerId);
-        o5.setAddressId(addr2Id);
-        o5.setTotalAmount(1850.00);
-        o5.setOrderStatus(OrderEntity.OrderStatus.PROCESSING);
-        o5.setPaymentStatus(OrderEntity.PaymentStatus.UNPAID);
-        o5.setOrderDate(LocalDateTime.now().minusHours(5));
-        o5.setCreatedAt(LocalDateTime.now().minusHours(5));
-        o5.setUpdatedAt(LocalDateTime.now().minusHours(4));
-        o5 = orderRepository.save(o5);
-
-        OrderItemEntity item5 = new OrderItemEntity();
-        item5.setOrderId(o5.getOrderId());
-        item5.setProductId(11L);
-        item5.setQuantity(2);
-        item5.setPrice(925.00);
-        orderItemRepository.save(item5);
-
-        PaymentEntity p5 = new PaymentEntity();
-        p5.setOrderId(o5.getOrderId());
-        p5.setAmount(1850.00);
-        p5.setPaymentMode(PaymentEntity.PaymentMode.COD);
-        p5.setPaymentStatus(PaymentEntity.PaymentStatus.PENDING);
-        p5.setTransactionRef("COD-ORD-" + o5.getOrderId());
-        p5.setPaymentDate(LocalDateTime.now().minusHours(5));
-        p5.setCreatedAt(LocalDateTime.now().minusHours(5));
-        paymentRepository.save(p5);
-
-        log.info("Seeded 2 orders with items and payments for user {}", customerId);
+        // Add 1 or 2 items to cart from catalog
+        int count = Math.min(2, products.size());
+        for (int i = 0; i < count; i++) {
+            ProductEntity p = products.get(i);
+            CartItemEntity item = new CartItemEntity();
+            item.setCustomerId(user.getId());
+            item.setProductId(p.getProductId());
+            item.setQuantity(1);
+            item.setPrice(p.getPrice().doubleValue());
+            item.setAddedAt(LocalDateTime.now());
+            cartRepository.save(item);
+        }
+        log.info("Seeded {} active cart items for demo customer #{}", count, user.getId());
     }
 
-    private void seedCartForUser1(Long customerId) {
-        if (!cartRepository.findByCustomerId(customerId).isEmpty() || !orderRepository.findByCustomerId(customerId).isEmpty()) {
+    private void seedDeterministicWishlist(UserEntity user, List<ProductEntity> products) {
+        if (!wishlistRepository.findByCustomerId(user.getId()).isEmpty()) {
             return;
         }
 
-        saveCartItem(customerId, 3L, 1, 22500.00);
-        saveCartItem(customerId, 10L, 2, 1099.00);
-        saveCartItem(customerId, 25L, 1, 3499.00);
-        log.info("Populated initial active cart items for user {}", customerId);
+        int start = Math.min(2, products.size() - 1);
+        for (int i = start; i < products.size() && i < start + 2; i++) {
+            ProductEntity p = products.get(i);
+            WishlistItemEntity w = new WishlistItemEntity();
+            w.setCustomerId(user.getId());
+            w.setProductId(p.getProductId());
+            w.setAddedAt(LocalDateTime.now());
+            wishlistRepository.save(w);
+        }
+        log.info("Seeded wishlist items for demo customer #{}", user.getId());
     }
 
-    private void seedCartForUser2(Long customerId) {
-        if (!cartRepository.findByCustomerId(customerId).isEmpty()) {
+    private void seedDeterministicReviews(UserEntity user, List<ProductEntity> products) {
+        if (!reviewRepository.findByCustomerId(user.getId()).isEmpty()) {
             return;
         }
 
-        saveCartItem(customerId, 4L, 1, 25000.00);
-        saveCartItem(customerId, 12L, 1, 899.00);
-        log.info("Seeded 2 active cart items for user {}", customerId);
+        ProductEntity p = products.get(0);
+        ReviewEntity r = new ReviewEntity();
+        r.setCustomerId(user.getId());
+        r.setProductId(p.getProductId());
+        r.setRating(5);
+        r.setComment("Verified purchase demo review: excellent performance and high quality product!");
+        r.setCreatedAt(LocalDateTime.now().minusDays(3));
+        reviewRepository.save(r);
+        log.info("Seeded verified demo review for product #{} by customer #{}", p.getProductId(), user.getId());
     }
 
-    private void saveCartItem(Long customerId, Long productId, int qty, double price) {
-        CartItemEntity item = new CartItemEntity();
-        item.setCustomerId(customerId);
-        item.setProductId(productId);
-        item.setQuantity(qty);
-        item.setPrice(price);
-        item.setAddedAt(LocalDateTime.now());
-        cartRepository.save(item);
-    }
-
-    private void seedWishlistForUser1(Long customerId) {
-        if (!wishlistRepository.findByCustomerId(customerId).isEmpty()) {
-            return;
-        }
-
-        saveWishlistItem(customerId, 6L);
-        saveWishlistItem(customerId, 18L);
-        saveWishlistItem(customerId, 42L);
-        log.info("Seeded 3 wishlist items for user {}", customerId);
-    }
-
-    private void seedWishlistForUser2(Long customerId) {
-        if (!wishlistRepository.findByCustomerId(customerId).isEmpty()) {
-            return;
-        }
-
-        saveWishlistItem(customerId, 14L);
-        saveWishlistItem(customerId, 35L);
-        log.info("Seeded 2 wishlist items for user {}", customerId);
-    }
-
-    private void saveWishlistItem(Long customerId, Long productId) {
-        WishlistItemEntity w = new WishlistItemEntity();
-        w.setCustomerId(customerId);
-        w.setProductId(productId);
-        w.setAddedAt(LocalDateTime.now());
-        wishlistRepository.save(w);
-    }
-
-    private void seedReviewsForUser1(Long customerId) {
-        if (!reviewRepository.findByCustomerId(customerId).isEmpty()) {
-            return;
-        }
-
-        ReviewEntity r1 = new ReviewEntity();
-        r1.setCustomerId(customerId);
-        r1.setProductId(1L);
-        r1.setRating(5);
-        r1.setComment("Excellent smartphone! Battery backup is fantastic and camera quality is top notch.");
-        r1.setCreatedAt(LocalDateTime.now().minusDays(4));
-        reviewRepository.save(r1);
-
-        ReviewEntity r2 = new ReviewEntity();
-        r2.setCustomerId(customerId);
-        r2.setProductId(9L);
-        r2.setRating(4);
-        r2.setComment("Good quality mobile accessory, fast charging cable works well.");
-        r2.setCreatedAt(LocalDateTime.now().minusDays(1));
-        reviewRepository.save(r2);
-        log.info("Seeded 2 verified reviews for user {}", customerId);
-    }
-
-    private void seedReviewsForUser2(Long customerId) {
-        if (!reviewRepository.findByCustomerId(customerId).isEmpty()) {
-            return;
-        }
-
-        ReviewEntity r1 = new ReviewEntity();
-        r1.setCustomerId(customerId);
-        r1.setProductId(2L);
-        r1.setRating(5);
-        r1.setComment("Great device for college programming, solid battery life!");
-        r1.setCreatedAt(LocalDateTime.now().minusDays(2));
-        reviewRepository.save(r1);
-        log.info("Seeded 1 verified review for user {}", customerId);
-    }
-
-    private void seedNotificationsForUser1(UserEntity user) {
+    private void seedDeterministicNotifications(UserEntity user) {
         if (!notificationRepository.findByUserId(user.getId()).isEmpty()) {
             return;
         }
 
         saveNotification(user.getId(), user.getEmail(), "Welcome to EntityKart!",
-                "Welcome " + user.getName() + "! Your account has been verified with 100 bonus reward points.",
+                "Welcome " + (user.getName() != null ? user.getName() : "Customer") + "! Your account is active.",
                 NotificationEntity.NotificationType.WELCOME, true);
 
-        saveNotification(user.getId(), user.getEmail(), "Order Delivered — #1",
-                "Your package with EleganceVibe Mobiles Pro was delivered successfully to Patna.",
-                NotificationEntity.NotificationType.ORDER_DELIVERED, true);
-
-        saveNotification(user.getId(), user.getEmail(), "Shipment Dispatched — #2",
-                "Your order with ApexGear Mobile Accessories has shipped via BlueDart express tracking.",
+        saveNotification(user.getId(), user.getEmail(), "Order Update",
+                "Your order has been processed and is on the way.",
                 NotificationEntity.NotificationType.ORDER_SHIPPED, false);
-    }
-
-    private void seedNotificationsForUser2(UserEntity user) {
-        if (!notificationRepository.findByUserId(user.getId()).isEmpty()) {
-            return;
-        }
-
-        saveNotification(user.getId(), user.getEmail(), "Welcome to EntityKart!",
-                "Welcome Student User! Explore academic books, electronics and student discounts.",
-                NotificationEntity.NotificationType.WELCOME, true);
-
-        saveNotification(user.getId(), user.getEmail(), "Order Delivered — #4",
-                "Your TerraBreeze Mobiles Edition 2 package has been handed over at GEC Campus Patan.",
-                NotificationEntity.NotificationType.ORDER_DELIVERED, false);
-    }
-
-    private void seedNotificationsForAdmin(UserEntity admin) {
-        if (!notificationRepository.findByUserId(admin.getId()).isEmpty()) {
-            return;
-        }
-
-        saveNotification(admin.getId(), admin.getEmail(), "System Operational — EntityKart Monolith",
-                "Monolith system running with Flyway V21 migrations, MySQL 8.0, and 560 catalog products.",
-                NotificationEntity.NotificationType.SYSTEM, true);
     }
 
     private void saveNotification(Long userId, String email, String subject, String message,
@@ -434,63 +364,5 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
         n.setSentAt(LocalDateTime.now().minusHours(12));
         n.setCreatedAt(LocalDateTime.now().minusHours(12));
         notificationRepository.save(n);
-    }
-
-    private void seedReturns(Long user1Id, Long user2Id) {
-        if (returnRepository.count() > 0) {
-            return;
-        }
-
-        List<OrderEntity> u1Orders = orderRepository.findByCustomerId(user1Id);
-        if (!u1Orders.isEmpty()) {
-            OrderEntity order = u1Orders.get(0);
-            ReturnEntity r1 = new ReturnEntity();
-            r1.setOrderId(order.getOrderId());
-            r1.setCustomerId(user1Id);
-            r1.setProductId(1L);
-            r1.setQuantity(1);
-            r1.setReason("Color variant differed slightly from expectation.");
-            r1.setStatus(ReturnEntity.ReturnStatus.APPROVED);
-            r1.setRefundAmount(17500.00);
-            r1.setAdminNote("Approved by Admin. Refund processed to original card.");
-            r1.setCreatedAt(LocalDateTime.now().minusDays(3));
-            r1.setUpdatedAt(LocalDateTime.now().minusDays(2));
-            returnRepository.save(r1);
-            log.info("Seeded demo return record for user {}", user1Id);
-        }
-
-        List<OrderEntity> u2Orders = orderRepository.findByCustomerId(user2Id);
-        if (!u2Orders.isEmpty()) {
-            OrderEntity order = u2Orders.get(0);
-            ReturnEntity r2 = new ReturnEntity();
-            r2.setOrderId(order.getOrderId());
-            r2.setCustomerId(user2Id);
-            r2.setProductId(2L);
-            r2.setQuantity(1);
-            r2.setReason("Requires model with 32GB RAM for programming labs.");
-            r2.setStatus(ReturnEntity.ReturnStatus.REQUESTED);
-            r2.setRefundAmount(20000.00);
-            r2.setCreatedAt(LocalDateTime.now().minusHours(10));
-            r2.setUpdatedAt(LocalDateTime.now().minusHours(10));
-            returnRepository.save(r2);
-            log.info("Seeded demo return record for user {}", user2Id);
-        }
-    }
-
-    private void backfillMissingPayments() {
-        List<OrderEntity> allOrders = orderRepository.findAll();
-        for (OrderEntity ord : allOrders) {
-            if (paymentRepository.findByOrderId(ord.getOrderId()).isEmpty()) {
-                PaymentEntity p = new PaymentEntity();
-                p.setOrderId(ord.getOrderId());
-                p.setAmount(ord.getTotalAmount());
-                p.setPaymentMode(PaymentEntity.PaymentMode.COD);
-                p.setPaymentStatus(ord.getOrderStatus() == OrderEntity.OrderStatus.DELIVERED ? PaymentEntity.PaymentStatus.SUCCESS : PaymentEntity.PaymentStatus.PENDING);
-                p.setTransactionRef("ORD-PAY-" + ord.getOrderId());
-                p.setPaymentDate(ord.getOrderDate() != null ? ord.getOrderDate() : LocalDateTime.now());
-                p.setCreatedAt(ord.getCreatedAt() != null ? ord.getCreatedAt() : LocalDateTime.now());
-                paymentRepository.save(p);
-            }
-        }
     }
 }

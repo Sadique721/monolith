@@ -1,6 +1,6 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.CategoryDTO;
+import com.entitykart.monolith.dto.response.CategoryDTO;
 import com.entitykart.monolith.entity.CategoryEntity;
 import com.entitykart.monolith.entity.SubCategoryEntity;
 import com.entitykart.monolith.event.CategoryUpdatedEvent;

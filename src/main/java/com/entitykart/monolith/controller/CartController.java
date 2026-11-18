@@ -1,9 +1,9 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.CartItemDTO;
-import com.entitykart.monolith.dto.CheckoutRequest;
-import com.entitykart.monolith.dto.CouponValidationResponse;
-import com.entitykart.monolith.dto.OrderResponse;
+import com.entitykart.monolith.dto.response.CartItemDTO;
+import com.entitykart.monolith.dto.request.CheckoutRequest;
+import com.entitykart.monolith.dto.response.CouponValidationResponse;
+import com.entitykart.monolith.dto.response.OrderResponse;
 import com.entitykart.monolith.service.CartService;
 import com.entitykart.monolith.exception.UnauthorizedException;
 import java.util.List;
@@ -138,7 +138,7 @@ public class CartController {
             @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
             @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
             @RequestParam(required = false) Long customerId,
-            @RequestBody java.util.List<com.entitykart.monolith.dto.GuestCartItemDTO> guestItems) {
+            @RequestBody java.util.List<com.entitykart.monolith.dto.request.GuestCartItemDTO> guestItems) {
         Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
         cartService.mergeGuestCart(targetId, guestItems);
     }

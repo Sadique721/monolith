@@ -1,6 +1,6 @@
 package com.entitykart.monolith.unit;
 
-import com.entitykart.monolith.dto.PincodeCheckResponse;
+import com.entitykart.monolith.dto.response.PincodeCheckResponse;
 import com.entitykart.monolith.service.PincodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

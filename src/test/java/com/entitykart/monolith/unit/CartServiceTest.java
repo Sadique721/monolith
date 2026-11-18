@@ -1,6 +1,6 @@
 package com.entitykart.monolith.unit;
 
-import com.entitykart.monolith.dto.ProductDTO;
+import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.entity.CartItemEntity;
 import com.entitykart.monolith.mapper.CartMapper;
 import com.entitykart.monolith.repository.CartRepository;
@@ -97,7 +97,7 @@ class CartServiceTest {
         when(cartRepository.findByCustomerIdAndProductId(1L, 10L)).thenReturn(Optional.empty());
         when(cartRepository.save(any(CartItemEntity.class))).thenAnswer(i -> i.getArgument(0));
 
-        com.entitykart.monolith.dto.GuestCartItemDTO guestItem = new com.entitykart.monolith.dto.GuestCartItemDTO();
+        com.entitykart.monolith.dto.request.GuestCartItemDTO guestItem = new com.entitykart.monolith.dto.request.GuestCartItemDTO();
         guestItem.setProductId(10L);
         guestItem.setQuantity(3);
 

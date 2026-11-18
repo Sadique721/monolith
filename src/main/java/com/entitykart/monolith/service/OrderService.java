@@ -1,11 +1,11 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.BuyNowRequest;
-import com.entitykart.monolith.dto.CartItemDTO;
-import com.entitykart.monolith.dto.CouponValidationResponse;
-import com.entitykart.monolith.dto.OrderDTO;
-import com.entitykart.monolith.dto.OrderResponse;
-import com.entitykart.monolith.dto.UserDTO;
+import com.entitykart.monolith.dto.request.BuyNowRequest;
+import com.entitykart.monolith.dto.response.CartItemDTO;
+import com.entitykart.monolith.dto.response.CouponValidationResponse;
+import com.entitykart.monolith.dto.response.OrderDTO;
+import com.entitykart.monolith.dto.response.OrderResponse;
+import com.entitykart.monolith.dto.response.UserDTO;
 import com.entitykart.monolith.entity.OrderEntity;
 import com.entitykart.monolith.entity.OrderItemEntity;
 import com.entitykart.monolith.entity.PaymentEntity;
@@ -543,7 +543,7 @@ public class OrderService {
 
     public void enrollRefundOutboxTask(OrderEntity order, String reason) {
         Optional<PaymentEntity> paymentOpt = paymentRepository.findByOrderId(order.getOrderId());
-        Long paymentId = paymentOpt.map(PaymentEntity::getPaymentId).orElse(0L);
+        Long paymentId = paymentOpt.map(PaymentEntity::getPaymentId).orElse(null);
         String gatewayPaymentId = paymentOpt.map(PaymentEntity::getGatewayTransactionId).orElse("OFFLINE_" + order.getOrderId());
 
         String idempotencyKey = "REFUND_ORD_" + order.getOrderId() + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);

@@ -1,7 +1,7 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.ProductDTO;
-import com.entitykart.monolith.dto.WishlistItemDTO;
+import com.entitykart.monolith.dto.response.ProductDTO;
+import com.entitykart.monolith.dto.response.WishlistItemDTO;
 import com.entitykart.monolith.entity.WishlistItemEntity;
 import com.entitykart.monolith.repository.WishlistRepository;
 import com.entitykart.monolith.mapper.WishlistMapper;

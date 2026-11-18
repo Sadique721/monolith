@@ -1,6 +1,6 @@
 package com.entitykart.monolith.unit;
 
-import com.entitykart.monolith.dto.OrderDTO;
+import com.entitykart.monolith.dto.response.OrderDTO;
 import com.entitykart.monolith.entity.PaymentEntity;
 import com.entitykart.monolith.repository.CartRepository;
 import com.entitykart.monolith.repository.OrderItemRepository;

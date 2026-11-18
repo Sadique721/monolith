@@ -1,6 +1,6 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.WishlistItemDTO;
+import com.entitykart.monolith.dto.response.WishlistItemDTO;
 import com.entitykart.monolith.service.WishlistService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

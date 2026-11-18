@@ -1,8 +1,8 @@
 package com.entitykart.monolith.unit;
 
-import com.entitykart.monolith.dto.CartItemDTO;
-import com.entitykart.monolith.dto.GuestCartItemDTO;
-import com.entitykart.monolith.dto.ProductDTO;
+import com.entitykart.monolith.dto.response.CartItemDTO;
+import com.entitykart.monolith.dto.request.GuestCartItemDTO;
+import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.entity.CartItemEntity;
 import com.entitykart.monolith.repository.CartRepository;
 import com.entitykart.monolith.service.CartService;

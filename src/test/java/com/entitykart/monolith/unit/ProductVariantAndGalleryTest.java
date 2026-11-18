@@ -1,6 +1,6 @@
 package com.entitykart.monolith.unit;
 
-import com.entitykart.monolith.dto.ProductDTO;
+import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.entity.ProductEntity;
 import com.entitykart.monolith.entity.ProductImageEntity;
 import com.entitykart.monolith.entity.ProductVariantEntity;

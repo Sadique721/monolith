@@ -1,6 +1,6 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.CaptchaDTO;
+import com.entitykart.monolith.dto.response.CaptchaDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;

@@ -1,6 +1,6 @@
 package com.entitykart.monolith.mapper;
 
-import com.entitykart.monolith.dto.ReviewDTO;
+import com.entitykart.monolith.dto.response.ReviewDTO;
 import com.entitykart.monolith.entity.ReviewEntity;
 import com.entitykart.monolith.repository.UserRepository;
 import lombok.RequiredArgsConstructor;

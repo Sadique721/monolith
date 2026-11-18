@@ -1,6 +1,6 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.GuestCartItemDTO;
+import com.entitykart.monolith.dto.request.GuestCartItemDTO;
 import com.entitykart.monolith.service.CartService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

@@ -1,7 +1,7 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.AdminDecisionRequest;
-import com.entitykart.monolith.dto.ReturnResponse;
+import com.entitykart.monolith.dto.request.AdminDecisionRequest;
+import com.entitykart.monolith.dto.response.ReturnResponse;
 import com.entitykart.monolith.service.ReturnService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

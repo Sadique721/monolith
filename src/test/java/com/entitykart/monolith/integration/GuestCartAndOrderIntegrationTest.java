@@ -1,7 +1,7 @@
 package com.entitykart.monolith.integration;
 
-import com.entitykart.monolith.dto.CheckoutRequest;
-import com.entitykart.monolith.dto.GuestCartItemDTO;
+import com.entitykart.monolith.dto.request.CheckoutRequest;
+import com.entitykart.monolith.dto.request.GuestCartItemDTO;
 import com.entitykart.monolith.entity.OrderEntity;
 import com.entitykart.monolith.entity.ProductEntity;
 import com.entitykart.monolith.entity.UserEntity;

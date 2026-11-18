@@ -1,6 +1,6 @@
 package com.entitykart.monolith.mapper;
 
-import com.entitykart.monolith.dto.OrderDTO;
+import com.entitykart.monolith.dto.response.OrderDTO;
 import com.entitykart.monolith.entity.OrderEntity;
 import com.entitykart.monolith.entity.OrderItemEntity;
 import com.entitykart.monolith.entity.ProductEntity;

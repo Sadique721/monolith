@@ -1,8 +1,8 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.OrderDTO;
-import com.entitykart.monolith.dto.PaymentRequest;
-import com.entitykart.monolith.dto.UserDTO;
+import com.entitykart.monolith.dto.response.OrderDTO;
+import com.entitykart.monolith.dto.request.PaymentRequest;
+import com.entitykart.monolith.dto.response.UserDTO;
 import com.entitykart.monolith.entity.OrderEntity;
 import com.entitykart.monolith.entity.PaymentEntity;
 import com.entitykart.monolith.entity.PaymentWebhookEventEntity;

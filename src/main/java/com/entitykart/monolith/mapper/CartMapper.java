@@ -1,6 +1,6 @@
 package com.entitykart.monolith.mapper;
 
-import com.entitykart.monolith.dto.CartItemDTO;
+import com.entitykart.monolith.dto.response.CartItemDTO;
 import com.entitykart.monolith.entity.CartItemEntity;
 import org.springframework.stereotype.Component;
 

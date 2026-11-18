@@ -1,6 +1,6 @@
 package com.entitykart.monolith.smoke_stress;
 
-import com.entitykart.monolith.dto.LoginRequest;
+import com.entitykart.monolith.dto.request.LoginRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

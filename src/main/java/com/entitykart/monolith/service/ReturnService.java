@@ -1,10 +1,10 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.OrderDTO;
-import com.entitykart.monolith.dto.UserDTO;
-import com.entitykart.monolith.dto.ReturnRequest;
-import com.entitykart.monolith.dto.ReturnResponse;
-import com.entitykart.monolith.dto.AdminDecisionRequest;
+import com.entitykart.monolith.dto.response.OrderDTO;
+import com.entitykart.monolith.dto.response.UserDTO;
+import com.entitykart.monolith.dto.request.ReturnRequest;
+import com.entitykart.monolith.dto.response.ReturnResponse;
+import com.entitykart.monolith.dto.request.AdminDecisionRequest;
 import com.entitykart.monolith.entity.ReturnEntity;
 import com.entitykart.monolith.repository.ReturnRepository;
 import com.entitykart.monolith.event.ReturnApprovedEvent;

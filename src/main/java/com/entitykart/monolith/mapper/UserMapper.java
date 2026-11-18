@@ -1,6 +1,6 @@
 package com.entitykart.monolith.mapper;
 
-import com.entitykart.monolith.dto.UserDTO;
+import com.entitykart.monolith.dto.response.UserDTO;
 import com.entitykart.monolith.entity.UserEntity;
 import org.springframework.stereotype.Component;
 

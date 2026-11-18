@@ -1,8 +1,8 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.LoginRequest;
-import com.entitykart.monolith.dto.LoginResponse;
-import com.entitykart.monolith.dto.UserSessionDTO;
+import com.entitykart.monolith.dto.request.LoginRequest;
+import com.entitykart.monolith.dto.response.LoginResponse;
+import com.entitykart.monolith.dto.response.UserSessionDTO;
 import com.entitykart.monolith.entity.RefreshTokenEntity;
 import com.entitykart.monolith.entity.UserEntity;
 import com.entitykart.monolith.service.JwtService;
@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import com.entitykart.monolith.dto.CaptchaDTO;
-import com.entitykart.monolith.dto.GoogleAuthDTO;
+import com.entitykart.monolith.dto.response.CaptchaDTO;
+import com.entitykart.monolith.dto.request.GoogleAuthDTO;
 import com.entitykart.monolith.service.CaptchaService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.client.RestTemplate;

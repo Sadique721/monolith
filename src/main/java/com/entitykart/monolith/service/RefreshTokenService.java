@@ -1,7 +1,7 @@
 package com.entitykart.monolith.service;
 
 import com.entitykart.monolith.util.HashUtils;
-import com.entitykart.monolith.dto.UserSessionDTO;
+import com.entitykart.monolith.dto.response.UserSessionDTO;
 import com.entitykart.monolith.entity.RefreshTokenEntity;
 import com.entitykart.monolith.repository.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;

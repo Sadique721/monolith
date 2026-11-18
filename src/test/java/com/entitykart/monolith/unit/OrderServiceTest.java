@@ -1,9 +1,9 @@
 package com.entitykart.monolith.unit;
 
 import com.entitykart.monolith.event.CartCheckoutEvent;
-import com.entitykart.monolith.dto.CartItemDTO;
-import com.entitykart.monolith.dto.OrderDTO;
-import com.entitykart.monolith.dto.UserDTO;
+import com.entitykart.monolith.dto.response.CartItemDTO;
+import com.entitykart.monolith.dto.response.OrderDTO;
+import com.entitykart.monolith.dto.response.UserDTO;
 import com.entitykart.monolith.entity.OrderEntity;
 import com.entitykart.monolith.entity.OrderItemEntity;
 import com.entitykart.monolith.mapper.OrderMapper;

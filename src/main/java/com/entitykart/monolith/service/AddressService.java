@@ -1,6 +1,6 @@
 package com.entitykart.monolith.service;
 
-import com.entitykart.monolith.dto.AddressDTO;
+import com.entitykart.monolith.dto.response.AddressDTO;
 import com.entitykart.monolith.entity.AddressEntity;
 import com.entitykart.monolith.mapper.AddressMapper;
 import com.entitykart.monolith.repository.AddressRepository;

@@ -1,7 +1,7 @@
 package com.entitykart.monolith.unit;
 
-import com.entitykart.monolith.dto.ReviewDTO;
-import com.entitykart.monolith.dto.ReviewRequest;
+import com.entitykart.monolith.dto.response.ReviewDTO;
+import com.entitykart.monolith.dto.request.ReviewRequest;
 import com.entitykart.monolith.entity.ReviewEntity;
 import com.entitykart.monolith.mapper.ReviewMapper;
 import com.entitykart.monolith.repository.ReviewRepository;

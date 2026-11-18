@@ -1,6 +1,6 @@
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.PincodeCheckResponse;
+import com.entitykart.monolith.dto.response.PincodeCheckResponse;
 import com.entitykart.monolith.service.PincodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
