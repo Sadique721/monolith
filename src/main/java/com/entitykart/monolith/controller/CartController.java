@@ -42,9 +42,10 @@ public class CartController {
             @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
             @RequestParam(required = false) Long customerId,
             @RequestParam Long productId,
+            @RequestParam(required = false) Long variantId,
             @RequestParam Integer quantity) {
         Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        cartService.addToCart(targetId, productId, quantity, null);
+        cartService.addToCart(targetId, productId, variantId, quantity, null);
     }
 
     @PutMapping("/update")
@@ -53,9 +54,10 @@ public class CartController {
             @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
             @RequestParam(required = false) Long customerId,
             @RequestParam Long productId,
+            @RequestParam(required = false) Long variantId,
             @RequestParam Integer quantity) {
         Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        cartService.updateQuantity(targetId, productId, quantity);
+        cartService.updateQuantity(targetId, productId, variantId, quantity);
     }
 
     @DeleteMapping("/remove")
@@ -63,9 +65,10 @@ public class CartController {
             @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
             @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
             @RequestParam(required = false) Long customerId,
-            @RequestParam Long productId) {
+            @RequestParam Long productId,
+            @RequestParam(required = false) Long variantId) {
         Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        cartService.removeItem(targetId, productId);
+        cartService.removeItem(targetId, productId, variantId);
     }
 
     @DeleteMapping("/clear")
@@ -108,9 +111,13 @@ public class CartController {
     public OrderResponse checkout(
             @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
             @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @RequestBody CheckoutRequest request) {
         Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, request.getCustomerId());
         request.setCustomerId(targetId);
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            request.setIdempotencyKey(idempotencyKey.trim());
+        }
         return cartService.checkout(request);
     }
 

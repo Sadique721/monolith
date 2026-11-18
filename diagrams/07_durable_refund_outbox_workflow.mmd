@@ -1,0 +1,23 @@
+flowchart TD
+    subgraph Trigger [Late Webhook Ingestion]
+        W1[Razorpay Webhook: payment.captured] --> W2[Verify Raw Body HMAC-SHA256 Signature]
+        W2 --> W3{Check Order Status}
+        W3 -->|order_status == CANCELLED| L1[Late Payment Detected: Inventory already released!]
+    end
+
+    subgraph OutboxTransaction [Atomic Outbox Enrollment TX]
+        L1 --> T1[Record Payment Status = 'SUCCESS' / 'CAPTURED']
+        T1 --> T2["Insert into payment_refund_tasks:<br/>status = 'PENDING'<br/>idempotency_key = 'REFUND_ORD_{orderId}_{paymentId}'<br/>amount = totalAmount<br/>retry_count = 0"]
+        T2 --> T3[Commit DB Transaction & Return 200 OK to Gateway]
+    end
+
+    subgraph DurableWorker [Resilient Refund Outbox Worker]
+        R1[Scheduled Task: Every 30 seconds] --> R2["SELECT * FROM payment_refund_tasks<br/>WHERE status = 'PENDING' OR (status = 'RETRY' AND next_retry_at <= NOW())<br/>FOR UPDATE SKIP LOCKED"]
+        R2 --> R3[Call Razorpay Refund API with Idempotency-Key]
+        R3 -->|200 OK / Refund Created| S1["Update payment_refund_tasks:<br/>status = 'SUCCESS'<br/>gateway_refund_id = rzp_ref_xxx"]
+        S1 --> S2["Update payments:<br/>payment_status = 'REFUNDED'"]
+        
+        R3 -->|Gateway Error / Timeout| F1{retry_count < max_retries?}
+        F1 -->|Yes| F2["status = 'RETRY'<br/>retry_count = retry_count + 1<br/>next_retry_at = NOW() + 2^retries * 30s"]
+        F1 -->|No| F3["status = 'MANUAL_REVIEW'<br/>Alert Operations & Finance Team"]
+    end

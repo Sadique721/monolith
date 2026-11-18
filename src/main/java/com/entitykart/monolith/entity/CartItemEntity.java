@@ -12,11 +12,7 @@ import java.time.LocalDateTime;
 import lombok.Data;
 
 @Entity
-@Table(
-        name = "cart_items",
-        uniqueConstraints = {
-            @UniqueConstraint(columnNames = {"customer_id", "product_id"})
-        })
+@Table(name = "cart_items")
 @Data
 public class CartItemEntity {
 
@@ -29,6 +25,17 @@ public class CartItemEntity {
 
     @Column(name = "product_id")
     private Long productId;
+
+    @Column(name = "variant_id")
+    private Long variantId;
+
+    /**
+     * Stored generated column in MySQL: COALESCE(variant_id, 0).
+     * Enforces unique constraint (customer_id, product_id, variant_key) safely.
+     */
+    @Column(name = "variant_key", insertable = false, updatable = false)
+    private Long variantKey;
+
     private Integer quantity;
     private Double price;
     private LocalDateTime addedAt;

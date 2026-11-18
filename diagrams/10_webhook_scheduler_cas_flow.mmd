@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant Sch as 15-Minute Reconciler Scheduler
+    participant DB as MySQL Database (orders, inventory, payments, outbox)
+    participant Wh as Payment Webhook (payment.captured)
+
+    Note over Sch,Wh: Concurrency Race: Minute 15:00.000
+    par Scenario A: Scheduler Wins CAS
+        Sch->>DB: UPDATE orders SET order_status='CANCELLED' WHERE id=101 AND order_status='PENDING_PAYMENT'
+        DB-->>Sch: rowsAffected = 1 (Scheduler Won!)
+        Sch->>DB: Restore Inventory in Sorted (type, id) Order
+        DB-->>Sch: Stock Restored Successfully
+        Note over Wh: Webhook arrives at 15:00.050
+        Wh->>DB: SELECT order_status, payment_status FROM orders WHERE id=101
+        DB-->>Wh: order_status='CANCELLED', payment_status='UNPAID'
+        Note over Wh: Order is already CANCELLED! Do NOT resell stock!
+        Wh->>DB: UPDATE payments SET payment_status='SUCCESS', gateway_tx_id='pay_xxx' WHERE order_id=101
+        Wh->>DB: INSERT into payment_refund_tasks (status='PENDING', idempotency_key='REFUND_ORD_101_pay_xxx')
+        DB-->>Wh: TX Committed! Return HTTP 200 OK to Razorpay
+    and Scenario B: Webhook Wins CAS
+        Wh->>DB: UPDATE orders SET order_status='PLACED', payment_status='PAID' WHERE id=101 AND order_status='PENDING_PAYMENT'
+        DB-->>Wh: rowsAffected = 1 (Webhook Won!)
+        Wh->>DB: UPDATE payments SET payment_status='SUCCESS'
+        DB-->>Wh: TX Committed! Return HTTP 200 OK to Razorpay
+        Note over Sch: Scheduler tries to cancel at 15:00.050
+        Sch->>DB: UPDATE orders SET order_status='CANCELLED' WHERE id=101 AND order_status='PENDING_PAYMENT'
+        DB-->>Sch: rowsAffected = 0 (Order is already PLACED/PAID!)
+        Note over Sch: CAS Failed! Scheduler skips order. Zero stock restored.
+    end

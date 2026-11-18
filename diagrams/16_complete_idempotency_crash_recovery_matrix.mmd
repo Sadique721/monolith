@@ -1,0 +1,32 @@
+flowchart TD
+    subgraph RequestIngress [Incoming Checkout Request with Idempotency-Key]
+        A[POST /api/cart/checkout] --> B["Calculate SHA-256 Request Hash<br/>(customerId + items + addressId + totalAmount)"]
+        B --> C["Autonomous Pre-TX: INSERT INTO checkout_idempotency_keys<br/>(customer_id, key, hash, status='PROCESSING')"]
+    end
+
+    subgraph BranchingLogic [Idempotency Key Inspection]
+        C -->|Insert Success| D[Claim Acquired: Execute Main Checkout TX]
+        C -->|Duplicate Key Exception| E["SELECT status, request_hash, order_id, response_body, created_at<br/>FROM checkout_idempotency_keys WHERE customer_id=:cid AND key=:key"]
+    end
+
+    subgraph Evaluation [Duplicate Key Scenarios]
+        E --> F{Request Hash Matches?}
+        F -->|No: Different Payload| G[Reject: HTTP 422 Unprocessable Entity]
+        F -->|Yes: Same Payload| H{Current Status?}
+        
+        H -->|COMPLETED| I[Return Cached response_body HTTP 200]
+        H -->|PROCESSING| J{Age of Record?}
+        
+        J -->|< 30 Seconds (Active)| K[Reject: HTTP 409 Conflict Retry-After: 5]
+        J -->|>= 30 Seconds (Suspected Crash)| L["Crash Recovery Check:<br/>SELECT * FROM orders WHERE customer_id=:cid AND idempotency_key=:key"]
+    end
+
+    subgraph RecoveryScenarios [Crash Recovery Resolution]
+        L -->|Order Found in DB| M["Order was committed!<br/>1. Synthesize OrderResponse<br/>2. UPDATE checkout_idempotency_keys SET status='COMPLETED', order_id=order.id<br/>3. Return HTTP 200 OK"]
+        L -->|Order NOT Found in DB| N["Main TX rolled back or crashed before order INSERT!<br/>1. DELETE / Reset stale record in checkout_idempotency_keys<br/>2. Allow current request to proceed to Main Checkout TX"]
+    end
+
+    D --> O["Main Checkout TX: Order & Inventory Reserved<br/>Correlate orders.idempotency_key = :key"]
+    N --> O
+    O --> P["Commit Main TX & Update Key status='COMPLETED'"]
+    P --> Q[Return HTTP 201 Created]

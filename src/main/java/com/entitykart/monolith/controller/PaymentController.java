@@ -169,7 +169,9 @@ public class PaymentController {
             @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
             @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
         Double verifiedAmount = verifyOrderOwnershipAndResolveAmount(orderId, amount, loggedInCustomerId, loggedInUserRole);
-        return ResponseEntity.ok(razorpayService.createOrder(orderId, verifiedAmount, currency));
+        var rzpOrder = razorpayService.createOrder(orderId, verifiedAmount, currency);
+        paymentService.recordPaymentAttempt(orderId, verifiedAmount, rzpOrder.getOrderId(), currency, com.entitykart.monolith.entity.PaymentEntity.PaymentMode.RAZORPAY);
+        return ResponseEntity.ok(rzpOrder);
     }
 
     @PostMapping("/razorpay/verify")
@@ -191,5 +193,14 @@ public class PaymentController {
         PaymentEntity entity = paymentService.processRazorpayPayment(
                 orderId, verifiedAmount, razorpayOrderId, razorpayPaymentId, customerEmail, customerName);
         return ResponseEntity.ok(paymentMapper.toDTO(entity));
+    }
+
+    @PostMapping({"/razorpay/webhook", "/webhook"})
+    public ResponseEntity<?> handleRazorpayWebhook(
+            @RequestBody String rawPayload,
+            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature,
+            @RequestHeader(value = "X-Razorpay-Event-Id", required = false) String eventId) {
+        log.info("Incoming webhook request. Signature header present: {}, EventIdHeader: {}", (signature != null), eventId);
+        return paymentService.handleRazorpayWebhook(rawPayload, signature, eventId);
     }
 }

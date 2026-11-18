@@ -26,7 +26,12 @@ public class OrderEntity {
     private Long orderId;
 
     private Long customerId;
+
+    @jakarta.persistence.Column(name = "idempotency_key", length = 128)
+    private String idempotencyKey;
+
     private Long addressId;
+    @jakarta.persistence.Column(name = "total_amount")
     private Double totalAmount;
 
     @Enumerated(EnumType.STRING)
@@ -48,6 +53,7 @@ public class OrderEntity {
         PLACED,
         CONFIRMED,
         PROCESSING,
+        CANCEL_REQUESTED, // Warehouse un-pick pending
         SHIPPED,
         DELIVERED,
         CANCELLED,
@@ -59,7 +65,9 @@ public class OrderEntity {
         PENDING,           // DB has PENDING (payment initiated but not confirmed)
         PAID,
         FAILED,            // DB has FAILED (payment gateway failure)
-        REFUNDED
+        REFUND_PENDING,    // Refund initiated, awaiting gateway completion
+        REFUNDED,
+        REFUND_FAILED
     }
 
     @PrePersist

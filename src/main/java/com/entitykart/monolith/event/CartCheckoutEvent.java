@@ -17,6 +17,7 @@ public class CartCheckoutEvent {
     private String paymentMode;
     private String couponCode;
     private Double discountAmount;
+    private String idempotencyKey;
 
     public CartCheckoutEvent(Long customerId, Long addressId, List<CartItemDTO> items, Double totalAmount, String paymentMode) {
         this.customerId = customerId;
@@ -24,5 +25,14 @@ public class CartCheckoutEvent {
         this.items = items;
         this.totalAmount = totalAmount;
         this.paymentMode = paymentMode;
+    }
+
+    public CartCheckoutEvent(Long customerId, Long addressId, List<CartItemDTO> items, Double totalAmount, String paymentMode, String idempotencyKey) {
+        this.customerId = customerId;
+        this.addressId = addressId;
+        this.items = items;
+        this.totalAmount = totalAmount;
+        this.paymentMode = paymentMode;
+        this.idempotencyKey = idempotencyKey;
     }
 }

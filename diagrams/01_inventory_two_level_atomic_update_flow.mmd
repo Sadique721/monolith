@@ -1,0 +1,18 @@
+flowchart TD
+    A[Checkout Request] --> B{Variant ID Provided?}
+    B -- Yes --> C[Atomic Variant Stock Deduction]
+    C -->|deductStockIfAvailable variant| D{Variant Stock >= Qty?}
+    D -- No --> E[Reject: Insufficient Variant Stock]
+    D -- Yes --> F[Atomic Parent Product Stock Deduction]
+    F -->|deductStockIfAvailable product| G{Product Stock >= Qty?}
+    G -- No --> H[Compensate: Restore Variant Stock & Reject]
+    G -- Yes --> I[Save Order & OrderItems with variant_id]
+    B -- No --> J[Atomic Parent Product Stock Deduction]
+    J --> G
+    I --> K[Set Order PENDING_PAYMENT]
+    K --> L{Payment Result}
+    L -- SUCCESS --> M[Order PLACED / PAID]
+    L -- FAILED --> N[Immediate Atomic Stock Restoration]
+    L -- Timeout 15m --> O[Reconciler Atomic Stock Restoration]
+    O --> P{Late Webhook Arrives?}
+    P -- Yes --> Q[Initiate Auto-Refund / Hold for Review - Do NOT Resell]

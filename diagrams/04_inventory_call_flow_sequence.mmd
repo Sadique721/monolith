@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor User as Customer / Client
+    participant CartCtrl as CartController
+    participant CartSvc as CartService
+    participant OrderSvc as OrderService
+    participant ProdRepo as ProductRepository
+    participant VarRepo as ProductVariantRepository
+    participant OrderRepo as OrderRepository
+    participant PaySvc as PaymentService
+    participant Gateway as Payment Gateway / Webhook
+
+    User->>CartCtrl: POST /api/cart/checkout
+    CartCtrl->>CartSvc: checkout(request)
+    CartSvc->>OrderSvc: createOrder(CartCheckoutEvent)
+    
+    alt Variant ID Present
+        OrderSvc->>VarRepo: deductStockIfAvailable(variantId, qty)
+        VarRepo-->>OrderSvc: 1 (Success) / 0 (Insufficient)
+    end
+    
+    OrderSvc->>ProdRepo: deductStockIfAvailable(productId, qty)
+    ProdRepo-->>OrderSvc: 1 (Success) / 0 (Insufficient)
+    
+    OrderSvc->>OrderRepo: save(order) [PENDING_PAYMENT]
+    OrderSvc-->>CartSvc: OrderDTO
+    CartSvc-->>User: OrderResponse
+
+    alt Payment Success via Webhook
+        Gateway->>PaySvc: POST /api/payments/razorpay/webhook (payment.captured)
+        PaySvc->>PaySvc: verifyWebhookSignature()
+        PaySvc->>OrderSvc: updatePaymentStatus(orderId, PAID)
+        OrderSvc->>OrderRepo: setOrderStatus(PLACED)
+    else Payment Failure / Expired 15m
+        Gateway->>PaySvc: payment.failed / 15m Reconciler
+        PaySvc->>OrderSvc: restoreStock()
+        OrderSvc->>ProdRepo: restoreStock(productId, qty)
+        OrderSvc->>VarRepo: restoreStock(variantId, qty)
+    end

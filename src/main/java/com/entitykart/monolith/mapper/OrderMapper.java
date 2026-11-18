@@ -74,6 +74,8 @@ public class OrderMapper {
             dto.setItems(items.stream().map(item -> {
                 OrderDTO.OrderItemDTO d = new OrderDTO.OrderItemDTO();
                 d.setProductId(item.getProductId());
+                d.setVariantId(item.getVariantId());
+                d.setVariantName(item.getVariantName());
                 d.setQuantity(item.getQuantity());
                 d.setPrice(item.getPrice());
                 d.setSubtotal(item.getQuantity() * item.getPrice());

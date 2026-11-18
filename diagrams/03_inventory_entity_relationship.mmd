@@ -1,0 +1,47 @@
+erDiagram
+    products ||--o{ product_variants : "has variants"
+    products ||--o{ cart_items : "referenced in cart"
+    products ||--o{ order_items : "referenced in order"
+    orders ||--o{ order_items : "contains"
+    orders ||--o{ payments : "has payments"
+
+    products {
+        bigint product_id PK
+        int stock_quantity "Maintained & decremented"
+        varchar status "Available / OutOfStock"
+        decimal price
+    }
+
+    product_variants {
+        bigint variant_id PK
+        bigint product_id FK
+        varchar sku
+        int stock_quantity "Variant specific stock"
+        decimal price
+    }
+
+    cart_items {
+        bigint cart_item_id PK
+        bigint customer_id "UQ (customer_id, product_id, variant_id)"
+        bigint product_id "FK products"
+        bigint variant_id "FK product_variants"
+        int quantity
+    }
+
+    orders {
+        bigint order_id PK
+        bigint customer_id
+        varchar order_status "PENDING_PAYMENT, PLACED, CANCELLED"
+        varchar payment_status "UNPAID, PAID, FAILED, REFUNDED"
+        decimal total_amount
+    }
+
+    order_items {
+        bigint order_item_id PK
+        bigint order_id FK
+        bigint product_id FK
+        bigint variant_id "Variant tracking"
+        int quantity
+        decimal price
+        double subtotal
+    }

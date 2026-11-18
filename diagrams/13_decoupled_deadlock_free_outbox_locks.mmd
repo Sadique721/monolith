@@ -1,0 +1,39 @@
+flowchart TD
+    subgraph LockInversionElimination [Decoupled Two-Phase Outbox Pattern: Zero Lock Inversion]
+        direction TB
+
+        subgraph WorkerPhase1 [Phase 1: Lease Claim Transaction (Short TX)]
+            W1["1. UPDATE payment_refund_tasks<br/>SET status = 'PROCESSING', lease_expires_at = NOW() + 2m<br/>WHERE task_id = :id AND (status IN ('PENDING', 'RETRY') OR lease_expired)<br/>LIMIT 10"]
+            W2["2. Commit TX 1: Task leased in memory. ZERO DB row locks held!"]
+            W1 --> W2
+        end
+
+        subgraph WorkerExternalCall [Zero DB Locks Held During Network I/O]
+            E1["Call Razorpay Refund API (POST /v1/payments/{id}/refund)<br/>Pass X-Payout-Idempotency Header with idempotency_key"]
+            E2{"Gateway Response"}
+            E1 --> E2
+        end
+
+        subgraph WorkerPhase2 [Phase 2: Completion Transaction (Canonical Lock Order)]
+            C0["Begin TX 2 adhering strictly to Global Hierarchy:"]
+            C1["1. Lock & Update orders (Level 2: order_id = :orderId)"]
+            C2["2. Lock & Update payments (Level 6: payment_id = :paymentId)"]
+            C3["3. Lock & Update payment_refund_tasks (Level 7: task_id = :taskId)"]
+            C4["Commit TX 2"]
+            C0 --> C1 --> C2 --> C3 --> C4
+        end
+
+        subgraph CancellationWorkflow [Cancellation Workflow: Identical Lock Order]
+            X1["1. Lock & Update orders (Level 2: order_id = :orderId)"]
+            X2["2. Lock & Update payments (Level 6: payment_id = :paymentId)"]
+            X3["3. Insert into payment_refund_tasks (Level 7)"]
+            X1 --> X2 --> X3
+        end
+
+        W2 --> E1
+        E2 -->|Success / Response Received| C0
+    end
+
+    subgraph MathematicalGuarantee [Deadlock Immunity Proof]
+        G["Both Cancellation and Worker Phase 2 acquire locks in the EXACT SAME direction:<br/>ORDERS (L2) → PAYMENTS (L6) → REFUND_TASKS (L7).<br/>Because Phase 1 releases immediately before network I/O, no circular wait can ever form."]
+    end

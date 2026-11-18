@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 public class BuyNowRequest {
     private Long customerId;
     private Long productId;
+    private Long variantId;
     private Integer quantity = 1;
     private Long addressId;
     private String paymentMode; // COD | CARD | UPI | RAZORPAY

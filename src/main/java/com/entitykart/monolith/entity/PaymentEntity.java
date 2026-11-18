@@ -20,11 +20,16 @@ public class PaymentEntity {
     private Long paymentId;
 
     private Long orderId;
+    private Integer attemptNumber = 1;
     private Double amount;
+    private Double expectedAmount;
+    private Double capturedAmount;
+    private String currency = "INR";
 
     @Convert(converter = PaymentModeConverter.class)
     private PaymentMode paymentMode;
 
+    private String gatewayOrderId;
     private String transactionRef;
 
     @Convert(converter = PaymentStatusConverter.class)
@@ -51,9 +56,51 @@ public class PaymentEntity {
     }
 
     public enum PaymentStatus {
+        CREATED,
+        PENDING,
+        GATEWAY_PENDING,
         SUCCESS,
         FAILED,
-        PENDING
+        REFUNDED
+    }
+
+    public boolean canTransitionTo(PaymentStatus newStatus) {
+        if (this.paymentStatus == newStatus) {
+            return true;
+        }
+        if (this.paymentStatus == null) {
+            return true;
+        }
+        switch (this.paymentStatus) {
+            case CREATED:
+                return newStatus == PaymentStatus.PENDING 
+                    || newStatus == PaymentStatus.GATEWAY_PENDING
+                    || newStatus == PaymentStatus.SUCCESS 
+                    || newStatus == PaymentStatus.FAILED;
+            case PENDING:
+            case GATEWAY_PENDING:
+                return newStatus == PaymentStatus.GATEWAY_PENDING
+                    || newStatus == PaymentStatus.SUCCESS 
+                    || newStatus == PaymentStatus.FAILED;
+            case FAILED:
+                // Customer retry flow
+                return newStatus == PaymentStatus.PENDING 
+                    || newStatus == PaymentStatus.SUCCESS;
+            case SUCCESS:
+                // Terminal: SUCCESS can only transition to REFUNDED, never FAILED or PENDING
+                return newStatus == PaymentStatus.REFUNDED;
+            case REFUNDED:
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    public void transitionTo(PaymentStatus newStatus) {
+        if (!canTransitionTo(newStatus)) {
+            throw new IllegalStateException("Illegal payment status transition from " + this.paymentStatus + " to " + newStatus);
+        }
+        this.paymentStatus = newStatus;
     }
 
     @jakarta.persistence.Converter(autoApply = true)
@@ -102,6 +149,8 @@ public class PaymentEntity {
                 String upper = dbData.trim().toUpperCase();
                 if (upper.contains("SUCC") || upper.contains("PAID")) return PaymentStatus.SUCCESS;
                 if (upper.contains("FAIL") || upper.contains("DECL")) return PaymentStatus.FAILED;
+                if (upper.contains("REFUND")) return PaymentStatus.REFUNDED;
+                if (upper.contains("CREAT")) return PaymentStatus.CREATED;
                 return PaymentStatus.PENDING;
             }
         }

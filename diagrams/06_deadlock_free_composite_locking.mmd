@@ -1,0 +1,46 @@
+flowchart TD
+    subgraph Input [Cart Items with Mixed Products & Variants]
+        I1["Item A: Product #12 (Simple Product)"]
+        I2["Item B: Product #3 (Simple Product)"]
+        I3["Item C: Variant #45 (Product #8)"]
+        I4["Item D: Variant #10 (Product #2)"]
+    end
+
+    subgraph Normalization [1. Map to Composite Lock Target]
+        N1["('PRODUCT', 12)"]
+        N2["('PRODUCT', 3)"]
+        N3["('VARIANT', 45)"]
+        N4["('VARIANT', 10)"]
+    end
+
+    subgraph Sorting [2. Global Deterministic Total Ordering]
+        S["Sort Criteria:<br/>1. inventory_type ASC ('PRODUCT' < 'VARIANT')<br/>2. inventory_id ASC"]
+        O1["Lock Target 1: ('PRODUCT', 3)"]
+        O2["Lock Target 2: ('PRODUCT', 12)"]
+        O3["Lock Target 3: ('VARIANT', 10)"]
+        O4["Lock Target 4: ('VARIANT', 45)"]
+    end
+
+    subgraph Execution [3. Deadlock-Free Sequential Atomic Locking]
+        E1["UPDATE products SET stock = stock - qty WHERE product_id = 3 AND stock >= qty"]
+        E2["UPDATE products SET stock = stock - qty WHERE product_id = 12 AND stock >= qty"]
+        E3["UPDATE product_variants SET stock = stock - qty WHERE variant_id = 10 AND stock >= qty"]
+        E4["UPDATE product_variants SET stock = stock - qty WHERE variant_id = 45 AND stock >= qty"]
+    end
+
+    subgraph Outcome [4. Safe Execution Guarantee]
+        R["Global Total Ordering Eliminates Circular Wait (Coffman Condition 4)<br/>Deadlocks are Mathematically Impossible Across Concurrent Checkouts"]
+    end
+
+    I1 --> N1
+    I2 --> N2
+    I3 --> N3
+    I4 --> N4
+
+    N1 & N2 & N3 & N4 --> S
+    S --> O1 --> O2 --> O3 --> O4
+    O1 --> E1
+    O2 --> E2
+    O3 --> E3
+    O4 --> E4
+    E4 --> R

@@ -1,0 +1,31 @@
+stateDiagram-v2
+    [*] --> PENDING_PAYMENT: Online Checkout Created
+    [*] --> PLACED: COD Order Created
+
+    PENDING_PAYMENT --> PLACED: Payment Captured (SUCCESS within 15m)
+    PENDING_PAYMENT --> CANCELLED: Customer Cancels [CAS rowsAffected == 1 -> Restore Stock]
+    PENDING_PAYMENT --> CANCELLED: Admin Cancels [CAS rowsAffected == 1 -> Restore Stock]
+    PENDING_PAYMENT --> CANCELLED: 15-Min Scheduler Cancels [CAS rowsAffected == 1 -> Restore Stock]
+
+    PLACED --> CONFIRMED: Admin / Merchant Confirms
+    PLACED --> CANCELLED: Customer Cancels [CAS rowsAffected == 1 -> Restore Stock]
+    PLACED --> CANCELLED: Admin Cancels [CAS rowsAffected == 1 -> Restore Stock]
+
+    CONFIRMED --> PROCESSING: Warehouse Fulfillment Starts
+    CONFIRMED --> CANCELLED: Admin Cancels [CAS rowsAffected == 1 -> Restore Stock]
+
+    PROCESSING --> SHIPPED: Courier Dispatched
+    PROCESSING --> CANCELLED: Admin Cancels [CAS rowsAffected == 1 -> Restore Stock]
+
+    SHIPPED --> DELIVERED: Customer Receives Order
+    
+    note right of SHIPPED
+        Cancellation FORBIDDEN.
+        Customer must initiate RETURN workflow after delivery.
+    end note
+
+    DELIVERED --> RETURNED: Return Approved & Refund Issued
+    DELIVERED --> [*]
+
+    CANCELLED --> [*]: Terminal State. Stock Restored Exactly Once.
+    RETURNED --> [*]: Terminal State.

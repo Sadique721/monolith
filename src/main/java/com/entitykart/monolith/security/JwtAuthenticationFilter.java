@@ -249,14 +249,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     wrappedRequest.addHeader("X-User-Email", email);
                     wrappedRequest.addHeader("X-User-Role", role);
 
-                    String effectiveRole = (role != null && !role.isBlank()) ? role.toUpperCase() : "USER";
-                    if (!effectiveRole.startsWith("ROLE_")) {
-                        effectiveRole = "ROLE_" + effectiveRole;
-                    }
-                    List<org.springframework.security.core.GrantedAuthority> authorities =
-                            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(effectiveRole));
+                    UserPrincipal principal = UserPrincipal.builder()
+                            .id(userId)
+                            .email(email)
+                            .role(role)
+                            .build();
+
                     org.springframework.security.authentication.UsernamePasswordAuthenticationToken authToken =
-                            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(email, null, authorities);
+                            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
                     org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(authToken);
 
                     // §4.1 Critical security path added for /api/payments/all

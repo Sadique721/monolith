@@ -2,14 +2,32 @@ package com.entitykart.monolith.service;
 
 import com.entitykart.monolith.dto.CartItemDTO;
 import com.entitykart.monolith.dto.CheckoutRequest;
+import com.entitykart.monolith.dto.CouponValidationResponse;
+import com.entitykart.monolith.dto.OrderDTO;
 import com.entitykart.monolith.dto.OrderResponse;
 import com.entitykart.monolith.dto.ProductDTO;
 import com.entitykart.monolith.entity.CartItemEntity;
-import com.entitykart.monolith.repository.CartRepository;
-import com.entitykart.monolith.mapper.CartMapper;
+import com.entitykart.monolith.entity.CheckoutIdempotencyEntity;
+import com.entitykart.monolith.entity.OrderEntity;
+import com.entitykart.monolith.entity.ProductVariantEntity;
 import com.entitykart.monolith.event.CartCheckoutEvent;
-import com.entitykart.monolith.dto.CouponValidationResponse;
+import com.entitykart.monolith.exception.IdempotencyConflictException;
+import com.entitykart.monolith.exception.IdempotencyValidationException;
+import com.entitykart.monolith.exception.InsufficientStockException;
+import com.entitykart.monolith.mapper.CartMapper;
+import com.entitykart.monolith.repository.CartRepository;
+import com.entitykart.monolith.repository.CheckoutIdempotencyRepository;
+import com.entitykart.monolith.repository.OrderRepository;
+import com.entitykart.monolith.repository.ProductVariantRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,40 +44,63 @@ public class CartService {
     private final OrderService orderService;
     private final CartMapper cartMapper;
     private final CouponService couponService;
+    private final ProductVariantRepository productVariantRepository;
+    private final CheckoutIdempotencyRepository checkoutIdempotencyRepository;
+    private final OrderRepository orderRepository;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public void addToCart(Long customerId, Long productId, Integer quantity, Double price) {
+        addToCart(customerId, productId, null, quantity, price);
+    }
+
+    @Transactional
+    public void addToCart(Long customerId, Long productId, Long variantId, Integer quantity, Double price) {
         validateQuantity(quantity);
         if (quantity > 100) {
             throw new RuntimeException("Cannot add more than 100 units of a product to cart at once");
         }
 
+        ProductDTO product = productService.getProduct(productId);
+        if (product == null) {
+            throw new RuntimeException("Product not found with id: " + productId);
+        }
+        if ("INACTIVE".equalsIgnoreCase(product.getStatus())) {
+            throw new RuntimeException("Product '" + product.getProductName() + "' is currently unavailable");
+        }
+
         Double actualPrice;
-        try {
-            ProductDTO product = productService.getProduct(productId);
-            if (product == null) {
-                throw new RuntimeException("Product not found");
+        String variantName = null;
+
+        if (variantId != null) {
+            ProductVariantEntity variant = productVariantRepository.findById(variantId)
+                    .orElseThrow(() -> new RuntimeException("Product variant not found: " + variantId));
+            if (!variant.getProductId().equals(productId)) {
+                throw new RuntimeException("Variant " + variantId + " does not belong to product " + productId);
             }
-            if ("INACTIVE".equalsIgnoreCase(product.getStatus())) {
-                throw new RuntimeException("Product is currently unavailable");
+            if (variant.getStockQuantity() != null && variant.getStockQuantity() < quantity) {
+                throw new InsufficientStockException("Insufficient stock for variant '" + variant.getVariantName() +
+                        "'. Only " + variant.getStockQuantity() + " items available.");
             }
+            actualPrice = (variant.getPrice() != null) ? variant.getPrice().doubleValue() : product.getPrice().doubleValue();
+            variantName = variant.getVariantName();
+        } else {
             if (product.getStockQuantity() != null && product.getStockQuantity() < quantity) {
-                throw new RuntimeException("Insufficient stock. Only " + product.getStockQuantity() + " items available.");
+                throw new InsufficientStockException("Insufficient stock for '" + product.getProductName() +
+                        "'. Only " + product.getStockQuantity() + " items available.");
             }
             if (product.getPrice() == null) {
                 throw new RuntimeException("Product price is not configured");
             }
             actualPrice = product.getPrice().doubleValue();
-        } catch (RuntimeException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("Could not validate product info: {}", e.getMessage());
-            throw new RuntimeException("Product validation failed: " + e.getMessage());
         }
 
         validatePrice(actualPrice);
 
-        CartItemEntity existing = cartRepository.findByCustomerIdAndProductId(customerId, productId).orElse(null);
+        CartItemEntity existing = (variantId != null)
+                ? cartRepository.findByCustomerIdAndProductIdAndVariantId(customerId, productId, variantId).orElse(null)
+                : cartRepository.findByCustomerIdAndProductId(customerId, productId).orElse(null);
+
         if (existing != null) {
             existing.setQuantity(existing.getQuantity() + quantity);
             cartRepository.save(existing);
@@ -67,18 +108,31 @@ public class CartService {
             CartItemEntity item = new CartItemEntity();
             item.setCustomerId(customerId);
             item.setProductId(productId);
+            item.setVariantId(variantId);
             item.setQuantity(quantity);
             item.setPrice(actualPrice);
             cartRepository.save(item);
         }
 
-        log.info("Added product {} to cart of customer {}", productId, customerId);
+        log.info("Added product {} (variant: {}, name: {}) to cart of customer {}",
+                productId, variantId, variantName != null ? variantName : "Standard", customerId);
     }
 
     @Transactional
     public void updateQuantity(Long customerId, Long productId, Integer quantity) {
-        CartItemEntity item = cartRepository.findByCustomerIdAndProductId(customerId, productId)
-                .orElseThrow(() -> new RuntimeException("Item not in cart"));
+        updateQuantity(customerId, productId, null, quantity);
+    }
+
+    @Transactional
+    public void updateQuantity(Long customerId, Long productId, Long variantId, Integer quantity) {
+        CartItemEntity item = (variantId != null)
+                ? cartRepository.findByCustomerIdAndProductIdAndVariantId(customerId, productId, variantId).orElse(null)
+                : cartRepository.findByCustomerIdAndProductId(customerId, productId).orElse(null);
+
+        if (item == null) {
+            item = cartRepository.findByCustomerIdAndProductId(customerId, productId)
+                    .orElseThrow(() -> new RuntimeException("Item not in cart"));
+        }
 
         if (quantity == null || quantity <= 0) {
             cartRepository.delete(item);
@@ -93,7 +147,16 @@ public class CartService {
 
     @Transactional
     public void removeItem(Long customerId, Long productId) {
-        cartRepository.deleteByCustomerIdAndProductId(customerId, productId);
+        removeItem(customerId, productId, null);
+    }
+
+    @Transactional
+    public void removeItem(Long customerId, Long productId, Long variantId) {
+        if (variantId != null) {
+            cartRepository.deleteByCustomerIdAndProductIdAndVariantId(customerId, productId, variantId);
+        } else {
+            cartRepository.deleteByCustomerIdAndProductId(customerId, productId);
+        }
     }
 
     @Transactional
@@ -101,11 +164,6 @@ public class CartService {
         cartRepository.deleteByCustomerId(customerId);
     }
 
-    /**
-     * Merges guest cart items (from LocalStorage) into the authenticated customer's DB cart.
-     * Called from POST /api/cart/merge after user logs in.
-     * Uses addToCart logic — existing items get their quantities incremented.
-     */
     @Transactional
     public List<CartItemDTO> mergeGuestCart(Long customerId, List<com.entitykart.monolith.dto.GuestCartItemDTO> guestItems) {
         if (guestItems == null || guestItems.isEmpty() || customerId == null) {
@@ -117,7 +175,6 @@ public class CartService {
                     addToCart(customerId, guestItem.getProductId(), guestItem.getQuantity(), null);
                     log.info("Merged guest item: productId={} qty={} for customer={}", guestItem.getProductId(), guestItem.getQuantity(), customerId);
                 } catch (Exception e) {
-                    // Skip invalid/unavailable products silently during merge
                     log.warn("Skipping guest cart item productId={} during merge: {}", guestItem.getProductId(), e.getMessage());
                 }
             }
@@ -137,7 +194,7 @@ public class CartService {
                 .distinct()
                 .collect(Collectors.toList());
 
-        java.util.Map<Long, ProductDTO> productMap = new java.util.HashMap<>();
+        Map<Long, ProductDTO> productMap = new HashMap<>();
         try {
             List<ProductDTO> productInfos = productService.getProductsByIds(productIds);
             if (productInfos != null) {
@@ -151,16 +208,39 @@ public class CartService {
             log.warn("Could not load product details in batch: {}", e.getMessage());
         }
 
+        Map<Long, ProductVariantEntity> variantMap = new HashMap<>();
+        List<Long> variantIds = items.stream()
+                .map(CartItemEntity::getVariantId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (!variantIds.isEmpty()) {
+            productVariantRepository.findAllById(variantIds).forEach(v -> variantMap.put(v.getVariantId(), v));
+        }
+
         return items.stream()
                 .map(item -> {
                     ProductDTO info = productMap.get(item.getProductId());
+                    ProductVariantEntity variant = (item.getVariantId() != null) ? variantMap.get(item.getVariantId()) : null;
+
                     String name = info != null ? info.getProductName() : "Product " + item.getProductId();
-                    String imgUrl = info != null ? info.getMainImageURL() : null;
-                    Double currentPrice = (info != null && info.getPrice() != null) ? info.getPrice().doubleValue() : item.getPrice();
+                    String imgUrl = (variant != null && variant.getImageUrl() != null && !variant.getImageUrl().isBlank())
+                            ? variant.getImageUrl()
+                            : (info != null ? info.getMainImageURL() : null);
+
+                    Double currentPrice = (variant != null && variant.getPrice() != null)
+                            ? variant.getPrice().doubleValue()
+                            : ((info != null && info.getPrice() != null) ? info.getPrice().doubleValue() : item.getPrice());
+
                     CartItemDTO dto = cartMapper.toDTO(item, name, imgUrl);
-                    if (dto != null && currentPrice != null) {
-                        dto.setPrice(currentPrice);
-                        dto.setSubtotal(dto.getQuantity() * currentPrice);
+                    if (dto != null) {
+                        if (variant != null) {
+                            dto.setVariantName(variant.getVariantName());
+                        }
+                        if (currentPrice != null) {
+                            dto.setPrice(currentPrice);
+                            dto.setSubtotal(dto.getQuantity() * currentPrice);
+                        }
                     }
                     return dto;
                 })
@@ -179,125 +259,262 @@ public class CartService {
     @Transactional
     public OrderResponse checkout(CheckoutRequest request) {
         Long customerId = request.getCustomerId();
-        List<CartItemDTO> allItems = getCartItems(customerId);
-        if (allItems.isEmpty()) {
-            throw new RuntimeException("Cart is empty");
-        }
+        String idempotencyKey = request.getIdempotencyKey();
+        CheckoutIdempotencyEntity idempotencyRecord = null;
 
-        List<CartItemDTO> items = allItems;
-        boolean isSelective = request.getSelectedProductIds() != null && !request.getSelectedProductIds().isEmpty();
-        if (isSelective) {
-            items = allItems.stream()
-                    .filter(item -> request.getSelectedProductIds().contains(item.getProductId()))
-                    .collect(Collectors.toList());
-            if (items.isEmpty()) {
-                throw new RuntimeException("None of the selected items were found in your cart");
-            }
-        }
+        // 1. Decoupled Idempotency Gate
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            String requestHash = computeRequestHash(request);
+            Optional<CheckoutIdempotencyEntity> keyOpt = checkoutIdempotencyRepository
+                    .findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
 
-        // Live product price and status re-validation from catalog
-        List<Long> productIds = items.stream().map(CartItemDTO::getProductId).distinct().collect(Collectors.toList());
-        List<ProductDTO> liveProducts = productService.getProductsByIds(productIds);
-        java.util.Map<Long, ProductDTO> productMap = liveProducts != null 
-                ? liveProducts.stream().collect(Collectors.toMap(ProductDTO::getProductId, p -> p, (a, b) -> a))
-                : java.util.Collections.emptyMap();
-
-        for (CartItemDTO item : items) {
-            ProductDTO live = productMap.get(item.getProductId());
-            if (live == null) {
-                throw new RuntimeException("Product #" + item.getProductId() + " not found in catalog");
-            }
-            if ("INACTIVE".equalsIgnoreCase(live.getStatus())) {
-                throw new RuntimeException("Product '" + live.getProductName() + "' is currently unavailable");
-            }
-            if (live.getStockQuantity() != null && live.getStockQuantity() < item.getQuantity()) {
-                throw new RuntimeException("Insufficient stock for '" + live.getProductName() + "'. Only " + live.getStockQuantity() + " available.");
-            }
-            if (live.getPrice() == null) {
-                throw new RuntimeException("Product '" + live.getProductName() + "' has invalid price configuration");
-            }
-
-            Double livePrice = live.getPrice().doubleValue();
-            if (item.getPrice() == null || Math.abs(item.getPrice() - livePrice) > 0.001) {
-                log.info("Price synchronized for customer {} productId {}: {} -> {}", customerId, item.getProductId(), item.getPrice(), livePrice);
-                item.setPrice(livePrice);
-                cartRepository.findByCustomerIdAndProductId(customerId, item.getProductId())
-                        .ifPresent(entity -> {
-                            entity.setPrice(livePrice);
-                            cartRepository.save(entity);
-                        });
-            }
-        }
-
-        Double total = items.stream()
-                .mapToDouble(i -> (i.getPrice() != null ? i.getPrice() : 0.0) * (i.getQuantity() != null ? i.getQuantity() : 1))
-                .sum();
-
-        Double discountAmount = 0.0;
-        if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
-            CouponValidationResponse couponRes = couponService.validateCoupon(request.getCouponCode(), total);
-            if (couponRes.isValid()) {
-                discountAmount = couponService.calculateDiscount(couponRes, total);
-                log.info("Coupon '{}' applied for customer {}: discount={}", request.getCouponCode(), customerId, discountAmount);
-            } else {
-                throw new RuntimeException("Invalid coupon code: " + couponRes.getMessage());
-            }
-        }
-        double finalTotal = Math.max(0.0, total - discountAmount);
-        
-        List<CartItemDTO> sharedItems = items.stream()
-                .map(item -> {
-                    CartItemDTO d = new CartItemDTO();
-                    d.setProductId(item.getProductId());
-                    d.setQuantity(item.getQuantity());
-                    d.setPrice(item.getPrice());
-                    return d;
-                })
-                .collect(Collectors.toList());
-
-        CartCheckoutEvent event = new CartCheckoutEvent(
-                customerId,
-                request.getAddressId(),
-                sharedItems,
-                finalTotal,
-                request.getPaymentMode()
-        );
-
-        com.entitykart.monolith.dto.OrderDTO orderDTO = orderService.createOrder(event);
-
-        // For CARD and RAZORPAY: DO NOT clear the cart yet.
-        // The frontend will call DELETE /api/cart/clear only after the payment gateway
-        // confirms the charge (via PaymentService callback). This prevents the cart
-        // from being wiped on a declined/failed payment.
-        String paymentMode = request.getPaymentMode();
-        boolean isGatewayPayment = "CARD".equalsIgnoreCase(paymentMode) || "RAZORPAY".equalsIgnoreCase(paymentMode);
-        if (!isGatewayPayment) {
-            if (isSelective) {
-                for (Long pId : request.getSelectedProductIds()) {
-                    cartRepository.deleteByCustomerIdAndProductId(customerId, pId);
+            if (keyOpt.isPresent()) {
+                CheckoutIdempotencyEntity existing = keyOpt.get();
+                if (!requestHash.equals(existing.getRequestHash())) {
+                    throw new IdempotencyValidationException("Idempotency key '" + idempotencyKey + "' has already been used with a different request payload.");
                 }
-                log.info("Cleared selected {} items from cart for customer {} after {} order {}",
-                        request.getSelectedProductIds().size(), customerId, paymentMode, orderDTO.getOrderId());
+
+                if ("COMPLETED".equalsIgnoreCase(existing.getStatus())) {
+                    log.info("Idempotent checkout hit: returning cached order response for customer {} key {}", customerId, idempotencyKey);
+                    try {
+                        return objectMapper.readValue(existing.getResponseBody(), OrderResponse.class);
+                    } catch (Exception e) {
+                        log.error("Failed to deserialize cached order response: {}", e.getMessage());
+                    }
+                } else if ("PROCESSING".equalsIgnoreCase(existing.getStatus())) {
+                    if (existing.getExpiresAt() != null && existing.getExpiresAt().isAfter(LocalDateTime.now())) {
+                        throw new IdempotencyConflictException("A checkout request with idempotency key '" + idempotencyKey + "' is currently being processed.");
+                    }
+
+                    // Lease expired: Check if order was already committed in DB before server crashed
+                    Optional<OrderEntity> crashedOrderOpt = orderRepository.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
+                    if (crashedOrderOpt.isPresent()) {
+                        OrderEntity crashedOrder = crashedOrderOpt.get();
+                        OrderResponse recovered = buildOrderResponse(crashedOrder);
+                        try {
+                            existing.setStatus("COMPLETED");
+                            existing.setOrderId(crashedOrder.getOrderId());
+                            existing.setResponseBody(objectMapper.writeValueAsString(recovered));
+                            existing.setUpdatedAt(LocalDateTime.now());
+                            checkoutIdempotencyRepository.save(existing);
+                        } catch (Exception ignored) {}
+                        log.info("Recovered completed order #{} for crashed checkout key {}", crashedOrder.getOrderId(), idempotencyKey);
+                        return recovered;
+                    }
+
+                    // Renew processing lease for retry
+                    existing.setExpiresAt(LocalDateTime.now().plusMinutes(2));
+                    existing.setUpdatedAt(LocalDateTime.now());
+                    idempotencyRecord = checkoutIdempotencyRepository.save(existing);
+                }
             } else {
-                clearCart(customerId);
-                log.info("Cart cleared completely for customer {} after {} order {}", customerId, paymentMode, orderDTO.getOrderId());
+                CheckoutIdempotencyEntity newKey = CheckoutIdempotencyEntity.builder()
+                        .customerId(customerId)
+                        .idempotencyKey(idempotencyKey)
+                        .requestHash(requestHash)
+                        .status("PROCESSING")
+                        .createdAt(LocalDateTime.now())
+                        .expiresAt(LocalDateTime.now().plusMinutes(2))
+                        .build();
+                idempotencyRecord = checkoutIdempotencyRepository.save(newKey);
             }
-        } else {
-            log.info("Cart NOT cleared for customer {} — gateway payment {} awaiting confirmation for orderId={}",
-                    customerId, paymentMode, orderDTO.getOrderId());
         }
 
-        log.info("Synchronous order creation completed for customer {} -> orderId: {}", customerId, orderDTO.getOrderId());
-        
-        OrderResponse orderResponse = new OrderResponse();
-        orderResponse.setOrderId(orderDTO.getOrderId());
-        orderResponse.setCustomerId(orderDTO.getCustomerId());
-        orderResponse.setAddressId(orderDTO.getAddressId());
-        orderResponse.setTotalAmount(orderDTO.getTotalAmount());
-        orderResponse.setOrderStatus(orderDTO.getOrderStatus());
-        orderResponse.setPaymentStatus(orderDTO.getPaymentStatus());
-        orderResponse.setOrderDate(orderDTO.getOrderDate());
-        return orderResponse;
+        try {
+            List<CartItemDTO> allItems = getCartItems(customerId);
+            if (allItems.isEmpty()) {
+                throw new RuntimeException("Cart is empty");
+            }
+
+            List<CartItemDTO> items = allItems;
+            boolean isSelective = request.getSelectedProductIds() != null && !request.getSelectedProductIds().isEmpty();
+            if (isSelective) {
+                items = allItems.stream()
+                        .filter(item -> request.getSelectedProductIds().contains(item.getProductId()))
+                        .collect(Collectors.toList());
+                if (items.isEmpty()) {
+                    throw new RuntimeException("None of the selected items were found in your cart");
+                }
+            }
+
+            // Live product and variant price/status re-validation
+            List<Long> productIds = items.stream().map(CartItemDTO::getProductId).distinct().collect(Collectors.toList());
+            List<ProductDTO> liveProducts = productService.getProductsByIds(productIds);
+            Map<Long, ProductDTO> productMap = liveProducts != null
+                    ? liveProducts.stream().collect(Collectors.toMap(ProductDTO::getProductId, p -> p, (a, b) -> a))
+                    : java.util.Collections.emptyMap();
+
+            Map<Long, ProductVariantEntity> variantMap = new HashMap<>();
+            List<Long> variantIds = items.stream().map(CartItemDTO::getVariantId).filter(java.util.Objects::nonNull).distinct().collect(Collectors.toList());
+            if (!variantIds.isEmpty()) {
+                productVariantRepository.findAllById(variantIds).forEach(v -> variantMap.put(v.getVariantId(), v));
+            }
+
+            for (CartItemDTO item : items) {
+                ProductDTO live = productMap.get(item.getProductId());
+                if (live == null) {
+                    throw new RuntimeException("Product #" + item.getProductId() + " not found in catalog");
+                }
+                if ("INACTIVE".equalsIgnoreCase(live.getStatus())) {
+                    throw new RuntimeException("Product '" + live.getProductName() + "' is currently unavailable");
+                }
+
+                Double livePrice;
+                if (item.getVariantId() != null) {
+                    ProductVariantEntity v = variantMap.get(item.getVariantId());
+                    if (v == null || !v.getProductId().equals(item.getProductId())) {
+                        throw new RuntimeException("Variant #" + item.getVariantId() + " is invalid for product '" + live.getProductName() + "'");
+                    }
+                    if (v.getStockQuantity() != null && v.getStockQuantity() < item.getQuantity()) {
+                        throw new InsufficientStockException("Insufficient stock for variant '" + v.getVariantName() + "'. Only " + v.getStockQuantity() + " available.");
+                    }
+                    livePrice = v.getPrice() != null ? v.getPrice().doubleValue() : (live.getPrice() != null ? live.getPrice().doubleValue() : 0.0);
+                } else {
+                    if (live.getStockQuantity() != null && live.getStockQuantity() < item.getQuantity()) {
+                        throw new InsufficientStockException("Insufficient stock for '" + live.getProductName() + "'. Only " + live.getStockQuantity() + " available.");
+                    }
+                    if (live.getPrice() == null) {
+                        throw new RuntimeException("Product '" + live.getProductName() + "' has invalid price configuration");
+                    }
+                    livePrice = live.getPrice().doubleValue();
+                }
+
+                if (item.getPrice() == null || Math.abs(item.getPrice() - livePrice) > 0.001) {
+                    log.info("Price synchronized for customer {} productId {} variant {}: {} -> {}",
+                            customerId, item.getProductId(), item.getVariantId(), item.getPrice(), livePrice);
+                    item.setPrice(livePrice);
+                }
+            }
+
+            Double total = items.stream()
+                    .mapToDouble(i -> (i.getPrice() != null ? i.getPrice() : 0.0) * (i.getQuantity() != null ? i.getQuantity() : 1))
+                    .sum();
+
+            Double discountAmount = 0.0;
+            if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
+                CouponValidationResponse couponRes = couponService.validateCoupon(request.getCouponCode(), total);
+                if (couponRes.isValid()) {
+                    discountAmount = couponService.calculateDiscount(couponRes, total);
+                    log.info("Coupon '{}' applied for customer {}: discount={}", request.getCouponCode(), customerId, discountAmount);
+                } else {
+                    throw new RuntimeException("Invalid coupon code: " + couponRes.getMessage());
+                }
+            }
+            double finalTotal = Math.max(0.0, total - discountAmount);
+
+            List<CartItemDTO> sharedItems = items.stream()
+                    .map(item -> {
+                        CartItemDTO d = new CartItemDTO();
+                        d.setProductId(item.getProductId());
+                        d.setVariantId(item.getVariantId());
+                        d.setVariantName(item.getVariantName());
+                        d.setQuantity(item.getQuantity());
+                        d.setPrice(item.getPrice());
+                        return d;
+                    })
+                    .collect(Collectors.toList());
+
+            CartCheckoutEvent event = new CartCheckoutEvent(
+                    customerId,
+                    request.getAddressId(),
+                    sharedItems,
+                    finalTotal,
+                    request.getPaymentMode(),
+                    request.getCouponCode(),
+                    discountAmount,
+                    idempotencyKey
+            );
+
+            OrderDTO orderDTO = orderService.createOrder(event);
+
+            String paymentMode = request.getPaymentMode();
+            boolean isGatewayPayment = "CARD".equalsIgnoreCase(paymentMode) || "RAZORPAY".equalsIgnoreCase(paymentMode);
+            if (!isGatewayPayment) {
+                if (isSelective) {
+                    for (CartItemDTO sItem : items) {
+                        removeItem(customerId, sItem.getProductId(), sItem.getVariantId());
+                    }
+                    log.info("Cleared selected {} items from cart for customer {} after {} order {}",
+                            items.size(), customerId, paymentMode, orderDTO.getOrderId());
+                } else {
+                    clearCart(customerId);
+                    log.info("Cart cleared completely for customer {} after {} order {}", customerId, paymentMode, orderDTO.getOrderId());
+                }
+            } else {
+                log.info("Cart NOT cleared for customer {} — gateway payment {} awaiting confirmation for orderId={}",
+                        customerId, paymentMode, orderDTO.getOrderId());
+            }
+
+            OrderResponse orderResponse = new OrderResponse();
+            orderResponse.setOrderId(orderDTO.getOrderId());
+            orderResponse.setCustomerId(orderDTO.getCustomerId());
+            orderResponse.setAddressId(orderDTO.getAddressId());
+            orderResponse.setTotalAmount(orderDTO.getTotalAmount());
+            orderResponse.setOrderStatus(orderDTO.getOrderStatus());
+            orderResponse.setPaymentStatus(orderDTO.getPaymentStatus());
+            orderResponse.setOrderDate(orderDTO.getOrderDate());
+
+            // 3. Mark idempotency key COMPLETED
+            if (idempotencyRecord != null) {
+                try {
+                    idempotencyRecord.setStatus("COMPLETED");
+                    idempotencyRecord.setOrderId(orderResponse.getOrderId());
+                    idempotencyRecord.setResponseBody(objectMapper.writeValueAsString(orderResponse));
+                    idempotencyRecord.setExpiresAt(LocalDateTime.now().plusDays(1));
+                    idempotencyRecord.setUpdatedAt(LocalDateTime.now());
+                    checkoutIdempotencyRepository.save(idempotencyRecord);
+                } catch (Exception e) {
+                    log.warn("Failed to persist COMPLETED idempotency key: {}", e.getMessage());
+                }
+            }
+
+            return orderResponse;
+        } catch (Exception ex) {
+            if (idempotencyRecord != null && !"COMPLETED".equalsIgnoreCase(idempotencyRecord.getStatus())) {
+                try {
+                    checkoutIdempotencyRepository.deleteByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
+                } catch (Exception ignored) {}
+            }
+            throw ex;
+        }
+    }
+
+    private String computeRequestHash(CheckoutRequest request) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            StringBuilder sb = new StringBuilder();
+            sb.append(request.getCustomerId()).append("|")
+              .append(request.getAddressId()).append("|")
+              .append(request.getPaymentMode()).append("|")
+              .append(request.getCouponCode() != null ? request.getCouponCode().trim() : "").append("|");
+            if (request.getSelectedProductIds() != null) {
+                List<Long> sorted = new ArrayList<>(request.getSelectedProductIds());
+                sorted.sort(Long::compareTo);
+                sb.append(sorted);
+            }
+            byte[] hash = digest.digest(sb.toString().getBytes(StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (Exception e) {
+            return "HASH_" + request.hashCode();
+        }
+    }
+
+    private OrderResponse buildOrderResponse(OrderEntity order) {
+        OrderResponse res = new OrderResponse();
+        res.setOrderId(order.getOrderId());
+        res.setCustomerId(order.getCustomerId());
+        res.setAddressId(order.getAddressId());
+        res.setTotalAmount(order.getTotalAmount());
+        res.setOrderStatus(order.getOrderStatus() != null ? order.getOrderStatus().name() : null);
+        res.setPaymentStatus(order.getPaymentStatus() != null ? order.getPaymentStatus().name() : null);
+        res.setOrderDate(order.getOrderDate());
+        return res;
     }
 
     private void validateQuantity(Integer quantity) {

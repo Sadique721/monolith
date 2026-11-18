@@ -14,6 +14,7 @@ public class CartMapper {
         CartItemDTO dto = new CartItemDTO();
         dto.setCartItemId(entity.getCartItemId());
         dto.setProductId(entity.getProductId());
+        dto.setVariantId(entity.getVariantId());
         dto.setQuantity(entity.getQuantity());
         dto.setPrice(entity.getPrice());
         dto.setSubtotal(entity.getQuantity() * entity.getPrice());
@@ -30,6 +31,7 @@ public class CartMapper {
         entity.setCartItemId(dto.getCartItemId());
         entity.setCustomerId(customerId);
         entity.setProductId(dto.getProductId());
+        entity.setVariantId(dto.getVariantId());
         entity.setQuantity(dto.getQuantity());
         entity.setPrice(dto.getPrice());
         return entity;

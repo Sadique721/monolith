@@ -1,0 +1,23 @@
+stateDiagram-v2
+    [*] --> PROCESSING: Warehouse Fulfillment Starts (Items picked/packed)
+
+    PROCESSING --> CANCEL_REQUESTED: Customer / Admin requests cancellation
+    
+    state CANCEL_REQUESTED {
+        [*] --> PhysicalCheck: Alert Warehouse Supervisor
+        PhysicalCheck --> ParcelIntercepted: Goods intercepted on packing bench
+        PhysicalCheck --> ParcelLoadedOnTruck: Goods already on courier vehicle
+    }
+
+    ParcelIntercepted --> CANCELLED: Supervisor confirms un-pick (Stock safely returned to shelf)
+    ParcelLoadedOnTruck --> SHIPPED: Cancellation Rejected (Physical goods already left facility)
+
+    state CANCELLED {
+        [*] --> RestoreVirtualStock: Sort order items by (type, id) & increment catalog stock
+        RestoreVirtualStock --> EnrollRefundOutbox: If prepaid, insert into payment_refund_tasks
+    }
+
+    state SHIPPED {
+        [*] --> InTransit: Customer notified parcel dispatched
+        InTransit --> PostDeliveryReturn: Customer must initiate Return workflow after delivery
+    }

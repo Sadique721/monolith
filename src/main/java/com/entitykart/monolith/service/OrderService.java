@@ -8,21 +8,37 @@ import com.entitykart.monolith.dto.OrderResponse;
 import com.entitykart.monolith.dto.UserDTO;
 import com.entitykart.monolith.entity.OrderEntity;
 import com.entitykart.monolith.entity.OrderItemEntity;
+import com.entitykart.monolith.entity.PaymentEntity;
+import com.entitykart.monolith.entity.PaymentRefundTaskEntity;
+import com.entitykart.monolith.entity.ProductEntity;
+import com.entitykart.monolith.entity.ProductVariantEntity;
+import com.entitykart.monolith.event.CartCheckoutEvent;
 import com.entitykart.monolith.event.OrderPlacedEvent;
+import com.entitykart.monolith.exception.InsufficientStockException;
+import com.entitykart.monolith.mapper.OrderMapper;
+import com.entitykart.monolith.repository.AddressRepository;
 import com.entitykart.monolith.repository.OrderItemRepository;
 import com.entitykart.monolith.repository.OrderRepository;
-import com.entitykart.monolith.event.CartCheckoutEvent;
-import com.entitykart.monolith.mapper.OrderMapper;
-import com.entitykart.monolith.entity.ProductEntity;
+import com.entitykart.monolith.repository.PaymentRefundTaskRepository;
+import com.entitykart.monolith.repository.PaymentRepository;
 import com.entitykart.monolith.repository.ProductRepository;
+import com.entitykart.monolith.repository.ProductVariantRepository;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,18 +50,19 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final ProductRepository productRepository;
+    private final ProductVariantRepository productVariantRepository;
     private final UserService userService;
     private final OrderMapper orderMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final CouponService couponService;
-    private final com.entitykart.monolith.repository.AddressRepository addressRepository;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.entitykart.monolith.repository.PaymentRepository paymentRepository;
+    private final AddressRepository addressRepository;
+    private final PaymentRepository paymentRepository;
+    private final PaymentRefundTaskRepository paymentRefundTaskRepository;
 
     @Transactional(readOnly = true)
     public OrderDTO getOrder(Long orderId) {
         OrderEntity order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new RuntimeException("Order not found with id: " + orderId));
         List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getOrderId());
         return orderMapper.toDTO(order, items);
     }
@@ -81,33 +98,74 @@ public class OrderService {
 
     @Transactional(rollbackFor = Exception.class)
     public OrderDTO createOrder(CartCheckoutEvent event) {
-        log.info("Creating order synchronously for customer: {} with paymentMode: {}", event.getCustomerId(), event.getPaymentMode());
+        log.info("Creating order synchronously for customer: {} with paymentMode: {}, idempotencyKey: {}",
+                event.getCustomerId(), event.getPaymentMode(), event.getIdempotencyKey());
 
         if (event.getItems() == null || event.getItems().isEmpty()) {
             throw new RuntimeException("Cannot place order with empty items");
         }
 
-        // 1. Atomic race-safe stock validation and authoritative DB price lookup
-        double calculatedSubtotal = 0.0;
-        java.util.Map<Long, ProductEntity> productMap = new java.util.HashMap<>();
-
-        for (com.entitykart.monolith.dto.CartItemDTO item : event.getItems()) {
-            int updated = productRepository.deductStockIfAvailable(item.getProductId(), item.getQuantity());
-            if (updated == 0) {
-                ProductEntity p = productRepository.findById(item.getProductId()).orElse(null);
-                String pName = p != null ? p.getProductName() : ("ID " + item.getProductId());
-                int avail = (p != null && p.getStockQuantity() != null) ? p.getStockQuantity() : 0;
-                throw new RuntimeException("Insufficient stock for product '" + pName + "'. Requested: " + item.getQuantity() + ", Available: " + avail);
+        // Sort items by canonical global lock hierarchy to eliminate circular-wait deadlocks:
+        // Priority 1: VARIANT by variantId ASC
+        // Priority 2: PRODUCT by productId ASC
+        List<CartItemDTO> sortedItems = new ArrayList<>(event.getItems());
+        sortedItems.sort(Comparator.comparing(item -> {
+            if (item.getVariantId() != null) {
+                return "1_VARIANT_" + String.format("%019d", item.getVariantId());
+            } else {
+                return "2_PRODUCT_" + String.format("%019d", item.getProductId());
             }
+        }));
+
+        double calculatedSubtotal = 0.0;
+        Map<Long, ProductEntity> productMap = new HashMap<>();
+        Map<Long, ProductVariantEntity> variantMap = new HashMap<>();
+
+        for (CartItemDTO item : sortedItems) {
             ProductEntity product = productRepository.findById(item.getProductId())
                     .orElseThrow(() -> new RuntimeException("Product not found: " + item.getProductId()));
             productMap.put(item.getProductId(), product);
 
-            double authoritativePrice = product.getPrice() != null ? product.getPrice().doubleValue() : 0.0;
+            double authoritativePrice;
+
+            if (item.getVariantId() != null) {
+                ProductVariantEntity variant = productVariantRepository.findById(item.getVariantId())
+                        .orElseThrow(() -> new RuntimeException("Product variant not found: " + item.getVariantId()));
+                if (!variant.getProductId().equals(item.getProductId())) {
+                    throw new RuntimeException("Variant " + item.getVariantId() + " does not belong to product " + item.getProductId());
+                }
+                variantMap.put(item.getVariantId(), variant);
+
+                // Atomic conditional variant stock deduction
+                int varUpdated = productVariantRepository.deductStockIfAvailable(item.getVariantId(), item.getQuantity());
+                if (varUpdated == 0) {
+                    throw new InsufficientStockException("Insufficient stock for variant '" + variant.getVariantName() +
+                            "'. Requested: " + item.getQuantity() + ", Available: " + variant.getStockQuantity());
+                }
+
+                // Atomic parent product stock deduction to keep aggregate catalog in sync
+                int parentUpdated = productRepository.deductStockIfAvailable(item.getProductId(), item.getQuantity());
+                if (parentUpdated == 0) {
+                    productVariantRepository.restoreStock(item.getVariantId(), item.getQuantity());
+                    throw new InsufficientStockException("Insufficient aggregate stock for product '" + product.getProductName() + "'");
+                }
+
+                authoritativePrice = variant.getPrice() != null ? variant.getPrice().doubleValue()
+                        : (product.getPrice() != null ? product.getPrice().doubleValue() : 0.0);
+            } else {
+                // Atomic non-variant product stock deduction
+                int updated = productRepository.deductStockIfAvailable(item.getProductId(), item.getQuantity());
+                if (updated == 0) {
+                    int avail = product.getStockQuantity() != null ? product.getStockQuantity() : 0;
+                    throw new InsufficientStockException("Insufficient stock for product '" + product.getProductName() +
+                            "'. Requested: " + item.getQuantity() + ", Available: " + avail);
+                }
+                authoritativePrice = product.getPrice() != null ? product.getPrice().doubleValue() : 0.0;
+            }
+
             calculatedSubtotal += authoritativePrice * item.getQuantity();
         }
 
-        // 2. Canonical server-side discount validation
         double discountAmount = 0.0;
         if (event.getCouponCode() != null && !event.getCouponCode().isBlank()) {
             CouponValidationResponse couponRes = couponService.validateCoupon(event.getCouponCode(), calculatedSubtotal);
@@ -122,13 +180,13 @@ public class OrderService {
         order.setCustomerId(event.getCustomerId());
         order.setAddressId(event.getAddressId());
         order.setTotalAmount(authoritativeTotalAmount);
+        order.setIdempotencyKey(event.getIdempotencyKey());
 
         boolean isCod = "COD".equalsIgnoreCase(event.getPaymentMode()) || "CASH_ON_DELIVERY".equalsIgnoreCase(event.getPaymentMode());
         if (isCod) {
             order.setOrderStatus(OrderEntity.OrderStatus.PLACED);
             order.setPaymentStatus(OrderEntity.PaymentStatus.UNPAID);
         } else {
-            // Online payments (CARD, RAZORPAY, UPI, NETBANKING, WALLET) require gateway capture/verification
             order.setOrderStatus(OrderEntity.OrderStatus.PENDING_PAYMENT);
             order.setPaymentStatus(OrderEntity.PaymentStatus.UNPAID);
         }
@@ -136,16 +194,29 @@ public class OrderService {
         order.setOrderDate(LocalDateTime.now());
         OrderEntity savedOrder = orderRepository.save(order);
 
-        List<OrderItemEntity> orderItems = event.getItems().stream().map(item -> {
+        List<OrderItemEntity> orderItems = sortedItems.stream().map(item -> {
             OrderItemEntity orderItem = new OrderItemEntity();
             orderItem.setOrderId(savedOrder.getOrderId());
             orderItem.setProductId(item.getProductId());
+            orderItem.setVariantId(item.getVariantId());
             orderItem.setQuantity(item.getQuantity());
+
             ProductEntity prod = productMap.get(item.getProductId());
-            double authoritativePrice = (prod != null && prod.getPrice() != null)
-                    ? prod.getPrice().doubleValue()
-                    : (item.getPrice() != null ? item.getPrice() : 0.0);
-            orderItem.setPrice(authoritativePrice);
+            if (item.getVariantId() != null) {
+                ProductVariantEntity var = variantMap.get(item.getVariantId());
+                orderItem.setVariantName(var != null ? var.getVariantName() : item.getVariantName());
+                orderItem.setSku(var != null ? var.getSku() : (prod != null ? prod.getSku() : null));
+                double authoritativePrice = (var != null && var.getPrice() != null)
+                        ? var.getPrice().doubleValue()
+                        : (item.getPrice() != null ? item.getPrice() : 0.0);
+                orderItem.setPrice(authoritativePrice);
+            } else {
+                orderItem.setSku(prod != null ? prod.getSku() : null);
+                double authoritativePrice = (prod != null && prod.getPrice() != null)
+                        ? prod.getPrice().doubleValue()
+                        : (item.getPrice() != null ? item.getPrice() : 0.0);
+                orderItem.setPrice(authoritativePrice);
+            }
             return orderItem;
         }).collect(Collectors.toList());
 
@@ -159,24 +230,8 @@ public class OrderService {
                     event.getCustomerId(), e.getMessage());
         }
 
-        if (userInfo == null || userInfo.getEmail() == null || userInfo.getEmail().isBlank()) {
-            log.error("No valid email resolved for customerId={} — NOT publishing order-events for orderId={}",
-                    event.getCustomerId(), savedOrder.getOrderId());
-        } else {
-            String deliveryAddressStr = null;
-            if (savedOrder.getAddressId() != null && addressRepository != null) {
-                try {
-                    var addrOpt = addressRepository.findById(savedOrder.getAddressId());
-                    if (addrOpt.isPresent()) {
-                        var a = addrOpt.get();
-                        deliveryAddressStr = (a.getFullName() != null && !a.getFullName().isBlank() ? a.getFullName() : (userInfo.getName() != null ? userInfo.getName() : "Customer"))
-                                + ", " + a.getStreetAddress() + ", " + a.getCity() + ", " + a.getState() + " - " + a.getZipCode();
-                    }
-                } catch (Exception e) {
-                    log.warn("Could not resolve addressId={}: {}", savedOrder.getAddressId(), e.getMessage());
-                }
-            }
-
+        if (userInfo != null && userInfo.getEmail() != null && !userInfo.getEmail().isBlank()) {
+            String deliveryAddressStr = resolveDeliveryAddress(savedOrder.getAddressId(), userInfo);
             OrderPlacedEvent placedEvent = new OrderPlacedEvent(
                     savedOrder.getOrderId(),
                     savedOrder.getCustomerId(),
@@ -195,7 +250,7 @@ public class OrderService {
 
             try {
                 eventPublisher.publishEvent(placedEvent);
-                log.info("Order placed event published via ApplicationEventPublisher for orderId={} to email={}", savedOrder.getOrderId(), userInfo.getEmail());
+                log.info("Order placed event published for orderId={} to email={}", savedOrder.getOrderId(), userInfo.getEmail());
             } catch (Exception e) {
                 log.error("Failed to publish order-events for orderId={}: {}", savedOrder.getOrderId(), e.getMessage());
             }
@@ -207,7 +262,7 @@ public class OrderService {
     @Transactional(rollbackFor = Exception.class)
     public void updateOrderStatus(Long orderId, String status) {
         OrderEntity order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new RuntimeException("Order not found with id: " + orderId));
 
         if (isPaymentStatus(status)) {
             OrderEntity.PaymentStatus paymentStatus = OrderEntity.PaymentStatus.valueOf(status.toUpperCase());
@@ -221,12 +276,9 @@ public class OrderService {
                 OrderEntity.OrderStatus newStatus = OrderEntity.OrderStatus.valueOf(status.toUpperCase());
                 OrderEntity.OrderStatus oldStatus = order.getOrderStatus();
 
-                // If transitioning to CANCELLED and was not already cancelled, restore stock atomically
                 if (newStatus == OrderEntity.OrderStatus.CANCELLED && oldStatus != OrderEntity.OrderStatus.CANCELLED) {
                     List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
-                    for (OrderItemEntity item : items) {
-                        productRepository.restoreStock(item.getProductId(), item.getQuantity());
-                    }
+                    restoreInventoryInCanonicalOrder(items);
                     log.info("Restored stock for {} items after order #{} status updated to CANCELLED", items.size(), orderId);
                 }
 
@@ -245,6 +297,17 @@ public class OrderService {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
         OrderEntity.PaymentStatus ps = OrderEntity.PaymentStatus.valueOf(paymentStatus.toUpperCase());
+
+        OrderEntity.PaymentStatus currentPs = order.getPaymentStatus();
+        if (currentPs == OrderEntity.PaymentStatus.PAID && (ps == OrderEntity.PaymentStatus.FAILED || ps == OrderEntity.PaymentStatus.UNPAID)) {
+            log.warn("PROTECTED: Attempted to overwrite PAID paymentStatus to {} for orderId={}. Ignoring.", ps, orderId);
+            return;
+        }
+        if (currentPs == ps) {
+            log.info("Idempotent updatePaymentStatus: orderId={} already in status {}.", orderId, ps);
+            return;
+        }
+
         order.setPaymentStatus(ps);
         if (ps == OrderEntity.PaymentStatus.PAID
                 && order.getOrderStatus() == OrderEntity.OrderStatus.PENDING_PAYMENT) {
@@ -254,60 +317,292 @@ public class OrderService {
         publishOrderStatusEvent(order);
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public OrderDTO cancelOrder(Long orderId, Long customerId, boolean isAdmin) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+
+        if (!isAdmin && (customerId == null || !order.getCustomerId().equals(customerId))) {
+            throw new RuntimeException("Unauthorized: You do not own this order");
+        }
+
+        if (order.getOrderStatus() == OrderEntity.OrderStatus.CANCELLED) {
+            throw new RuntimeException("Order is already cancelled");
+        }
+
+        if (order.getOrderStatus() == OrderEntity.OrderStatus.DELIVERED || order.getOrderStatus() == OrderEntity.OrderStatus.SHIPPED) {
+            throw new RuntimeException("Delivered or Shipped orders cannot be cancelled directly. Please request a return instead.");
+        }
+
+        // Warehouse boundary: If order is actively in PROCESSING at fulfillment center,
+        // it cannot immediately restore inventory until warehouse physical un-pick confirmation.
+        if (order.getOrderStatus() == OrderEntity.OrderStatus.PROCESSING) {
+            order.setOrderStatus(OrderEntity.OrderStatus.CANCEL_REQUESTED);
+            OrderEntity saved = orderRepository.save(order);
+            log.info("Order #{} is in PROCESSING: transitioned to CANCEL_REQUESTED awaiting warehouse un-pick", orderId);
+            publishOrderStatusEvent(saved);
+            List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+            return orderMapper.toDTO(saved, items);
+        }
+
+        // Atomic CAS transition to CANCELLED for cancellable states
+        List<OrderEntity.OrderStatus> allowedStates = List.of(
+                OrderEntity.OrderStatus.PENDING_PAYMENT,
+                OrderEntity.OrderStatus.PENDING,
+                OrderEntity.OrderStatus.PLACED,
+                OrderEntity.OrderStatus.CONFIRMED
+        );
+
+        int updated = orderRepository.updateOrderStatusIfIn(orderId, OrderEntity.OrderStatus.CANCELLED, allowedStates, LocalDateTime.now());
+        if (updated == 0) {
+            throw new RuntimeException("Order status was concurrently modified. Could not cancel order #" + orderId);
+        }
+
+        // Restore stock in deterministic canonical lock order
+        List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+        restoreInventoryInCanonicalOrder(items);
+
+        // If prepaid, enroll durable refund outbox task and set order status to REFUND_PENDING
+        if (order.getPaymentStatus() == OrderEntity.PaymentStatus.PAID) {
+            enrollRefundOutboxTask(order, "CUSTOMER_CANCELLATION");
+            orderRepository.updatePaymentStatus(orderId, OrderEntity.PaymentStatus.REFUND_PENDING, LocalDateTime.now());
+            order.setPaymentStatus(OrderEntity.PaymentStatus.REFUND_PENDING);
+        }
+
+        order.setOrderStatus(OrderEntity.OrderStatus.CANCELLED);
+        publishOrderStatusEvent(order);
+        return orderMapper.toDTO(order, items);
+    }
+
+    /**
+     * Warehouse supervisor un-pick confirmation: completes cancellation of orders that were in PROCESSING.
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public OrderDTO confirmWarehouseUnpick(Long orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
+
+        int updated = orderRepository.updateOrderStatusIfIn(
+                orderId,
+                OrderEntity.OrderStatus.CANCELLED,
+                List.of(OrderEntity.OrderStatus.CANCEL_REQUESTED),
+                LocalDateTime.now()
+        );
+
+        if (updated == 0) {
+            throw new RuntimeException("Order #" + orderId + " is not in CANCEL_REQUESTED state");
+        }
+
+        List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+        restoreInventoryInCanonicalOrder(items);
+
+        if (order.getPaymentStatus() == OrderEntity.PaymentStatus.PAID) {
+            enrollRefundOutboxTask(order, "WAREHOUSE_UNPICK_CONFIRMED");
+            orderRepository.updatePaymentStatus(orderId, OrderEntity.PaymentStatus.REFUND_PENDING, LocalDateTime.now());
+            order.setPaymentStatus(OrderEntity.PaymentStatus.REFUND_PENDING);
+        }
+
+        order.setOrderStatus(OrderEntity.OrderStatus.CANCELLED);
+        log.info("Warehouse un-pick confirmed for order #{}: stock restored and cancellation finalized", orderId);
+        publishOrderStatusEvent(order);
+        return orderMapper.toDTO(order, items);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public OrderResponse buyNow(BuyNowRequest request) {
+        if (request.getProductId() == null) {
+            throw new RuntimeException("Product ID is required for direct purchase");
+        }
+        int qty = (request.getQuantity() != null && request.getQuantity() > 0) ? request.getQuantity() : 1;
+
+        ProductEntity product = productRepository.findById(request.getProductId())
+                .orElseThrow(() -> new RuntimeException("Product not found with id: " + request.getProductId()));
+
+        double itemPrice;
+        String variantName = null;
+
+        if (request.getVariantId() != null) {
+            ProductVariantEntity variant = productVariantRepository.findById(request.getVariantId())
+                    .orElseThrow(() -> new RuntimeException("Product variant not found: " + request.getVariantId()));
+            if (!variant.getProductId().equals(request.getProductId())) {
+                throw new RuntimeException("Variant " + request.getVariantId() + " does not belong to product " + request.getProductId());
+            }
+            if (variant.getStockQuantity() != null && variant.getStockQuantity() < qty) {
+                throw new InsufficientStockException("Insufficient stock for variant '" + variant.getVariantName() + "'. Available: " + variant.getStockQuantity());
+            }
+            itemPrice = variant.getPrice() != null ? variant.getPrice().doubleValue() : (product.getPrice() != null ? product.getPrice().doubleValue() : 0.0);
+            variantName = variant.getVariantName();
+        } else {
+            int available = product.getStockQuantity() != null ? product.getStockQuantity() : 0;
+            if (available < qty) {
+                throw new InsufficientStockException("Insufficient stock for product '" + product.getProductName() + "'. Available: " + available);
+            }
+            itemPrice = product.getPrice() != null ? product.getPrice().doubleValue() : 0.0;
+        }
+
+        double total = itemPrice * qty;
+        double discountAmount = 0.0;
+        if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
+            CouponValidationResponse couponRes = couponService.validateCoupon(request.getCouponCode(), total);
+            if (couponRes.isValid()) {
+                discountAmount = couponService.calculateDiscount(couponRes, total);
+                log.info("Coupon '{}' applied for direct buy customer {}: discount={}",
+                        request.getCouponCode(), request.getCustomerId(), discountAmount);
+            } else {
+                throw new RuntimeException("Invalid coupon code: " + couponRes.getMessage());
+            }
+        }
+        double finalTotal = Math.max(0.0, total - discountAmount);
+
+        CartItemDTO singleItem = new CartItemDTO();
+        singleItem.setProductId(product.getProductId());
+        singleItem.setVariantId(request.getVariantId());
+        singleItem.setVariantName(variantName);
+        singleItem.setQuantity(qty);
+        singleItem.setPrice(itemPrice);
+
+        CartCheckoutEvent event = new CartCheckoutEvent(
+                request.getCustomerId(),
+                request.getAddressId(),
+                List.of(singleItem),
+                finalTotal,
+                request.getPaymentMode(),
+                request.getCouponCode(),
+                discountAmount,
+                null
+        );
+
+        OrderDTO orderDTO = createOrder(event);
+        log.info("Direct buy completed for customer {} product {} variant {} -> orderId: {}",
+                request.getCustomerId(), request.getProductId(), request.getVariantId(), orderDTO.getOrderId());
+
+        OrderResponse orderResponse = new OrderResponse();
+        orderResponse.setOrderId(orderDTO.getOrderId());
+        orderResponse.setCustomerId(orderDTO.getCustomerId());
+        orderResponse.setAddressId(orderDTO.getAddressId());
+        orderResponse.setTotalAmount(orderDTO.getTotalAmount());
+        orderResponse.setOrderStatus(orderDTO.getOrderStatus());
+        orderResponse.setPaymentStatus(orderDTO.getPaymentStatus());
+        orderResponse.setOrderDate(orderDTO.getOrderDate());
+        return orderResponse;
+    }
+
+    /**
+     * Real-time Enterprise Inventory Protection:
+     * Scans for orders stuck in PENDING_PAYMENT older than 15 minutes,
+     * uses atomic CAS to cancel, and restores inventory in canonical sorted order.
+     */
+    @Scheduled(fixedDelay = 60000)
+    @Transactional(rollbackFor = Exception.class)
+    public void releaseAbandonedPendingOrders() {
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(15);
+        List<OrderEntity> abandoned = orderRepository.findByOrderStatusAndOrderDateBefore(
+                OrderEntity.OrderStatus.PENDING_PAYMENT, cutoff);
+
+        if (abandoned == null || abandoned.isEmpty()) {
+            return;
+        }
+
+        log.info("⏰ Stock Reconciler: Found {} abandoned PENDING_PAYMENT orders older than 15 minutes. Reclaiming inventory...", abandoned.size());
+
+        for (OrderEntity order : abandoned) {
+            int updated = orderRepository.updateOrderStatusIfIn(
+                    order.getOrderId(),
+                    OrderEntity.OrderStatus.CANCELLED,
+                    List.of(OrderEntity.OrderStatus.PENDING_PAYMENT),
+                    LocalDateTime.now()
+            );
+
+            if (updated == 1) {
+                List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getOrderId());
+                restoreInventoryInCanonicalOrder(items);
+                log.info("✅ Reclaimed stock for abandoned order #{}. Status changed to CANCELLED.", order.getOrderId());
+            }
+        }
+    }
+
+    private void restoreInventoryInCanonicalOrder(List<OrderItemEntity> items) {
+        if (items == null || items.isEmpty()) return;
+
+        List<OrderItemEntity> sorted = new ArrayList<>(items);
+        sorted.sort(Comparator.comparing(item -> {
+            if (item.getVariantId() != null) {
+                return "1_VARIANT_" + String.format("%019d", item.getVariantId());
+            } else {
+                return "2_PRODUCT_" + String.format("%019d", item.getProductId());
+            }
+        }));
+
+        for (OrderItemEntity item : sorted) {
+            if (item.getVariantId() != null) {
+                productVariantRepository.restoreStock(item.getVariantId(), item.getQuantity());
+            }
+            productRepository.restoreStock(item.getProductId(), item.getQuantity());
+        }
+    }
+
+    public void enrollRefundOutboxTask(OrderEntity order, String reason) {
+        Optional<PaymentEntity> paymentOpt = paymentRepository.findByOrderId(order.getOrderId());
+        Long paymentId = paymentOpt.map(PaymentEntity::getPaymentId).orElse(0L);
+        String gatewayPaymentId = paymentOpt.map(PaymentEntity::getGatewayTransactionId).orElse("OFFLINE_" + order.getOrderId());
+
+        String idempotencyKey = "REFUND_ORD_" + order.getOrderId() + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+
+        PaymentRefundTaskEntity task = PaymentRefundTaskEntity.builder()
+                .orderId(order.getOrderId())
+                .paymentId(paymentId)
+                .gatewayPaymentId(gatewayPaymentId)
+                .amount(BigDecimal.valueOf(order.getTotalAmount()))
+                .reason(reason)
+                .status("PENDING")
+                .retryCount(0)
+                .maxRetries(5)
+                .nextRetryAt(LocalDateTime.now())
+                .idempotencyKey(idempotencyKey)
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        paymentRefundTaskRepository.save(task);
+        log.info("Enrolled refund task for order #{} amount {} reason '{}'", order.getOrderId(), order.getTotalAmount(), reason);
+    }
+
     private void publishOrderStatusEvent(OrderEntity order) {
         UserDTO userInfo = null;
         try {
             userInfo = userService.getUserById(order.getCustomerId());
         } catch (Exception e) {
-            log.error("Could not fetch customerId={} from UserService — status-change email will be SKIPPED: {}",
-                    order.getCustomerId(), e.getMessage());
+            log.error("Could not fetch customerId={} from UserService: {}", order.getCustomerId(), e.getMessage());
         }
 
         if (userInfo == null || userInfo.getEmail() == null || userInfo.getEmail().isBlank()) {
-            log.error("No valid email resolved for customerId={} — NOT publishing order-events for orderId={}",
-                    order.getCustomerId(), order.getOrderId());
             return;
         }
 
-        String deliveryAddressStr = null;
-        if (order.getAddressId() != null && addressRepository != null) {
-            try {
-                var addrOpt = addressRepository.findById(order.getAddressId());
-                if (addrOpt.isPresent()) {
-                    var a = addrOpt.get();
-                    deliveryAddressStr = (a.getFullName() != null && !a.getFullName().isBlank() ? a.getFullName() : (userInfo.getName() != null ? userInfo.getName() : "Customer"))
-                            + ", " + a.getStreetAddress() + ", " + a.getCity() + ", " + a.getState() + " - " + a.getZipCode();
-                }
-            } catch (Exception e) {
-                log.warn("Could not resolve addressId={}: {}", order.getAddressId(), e.getMessage());
-            }
-        }
-
-        List<com.entitykart.monolith.dto.CartItemDTO> itemDTOs = null;
+        String deliveryAddressStr = resolveDeliveryAddress(order.getAddressId(), userInfo);
+        List<CartItemDTO> itemDTOs = null;
         try {
             List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getOrderId());
             if (items != null && !items.isEmpty()) {
                 itemDTOs = items.stream().map(i -> {
-                    com.entitykart.monolith.dto.CartItemDTO dto = new com.entitykart.monolith.dto.CartItemDTO();
+                    CartItemDTO dto = new CartItemDTO();
                     dto.setProductId(i.getProductId());
+                    dto.setVariantId(i.getVariantId());
+                    dto.setVariantName(i.getVariantName());
                     dto.setQuantity(i.getQuantity());
                     dto.setPrice(i.getPrice());
                     return dto;
                 }).collect(Collectors.toList());
             }
-        } catch (Exception e) {
-            log.warn("Could not fetch items for orderId={}: {}", order.getOrderId(), e.getMessage());
-        }
+        } catch (Exception ignored) {}
 
         String resolvedPaymentMode = null;
-        if (paymentRepository != null) {
-            try {
-                var payOpt = paymentRepository.findByOrderId(order.getOrderId());
-                if (payOpt.isPresent() && payOpt.get().getPaymentMode() != null) {
-                    resolvedPaymentMode = payOpt.get().getPaymentMode().name();
-                }
-            } catch (Exception ignored) {}
-        }
+        try {
+            var payOpt = paymentRepository.findByOrderId(order.getOrderId());
+            if (payOpt.isPresent() && payOpt.get().getPaymentMode() != null) {
+                resolvedPaymentMode = payOpt.get().getPaymentMode().name();
+            }
+        } catch (Exception ignored) {}
 
         OrderPlacedEvent event = new OrderPlacedEvent(
                 order.getOrderId(),
@@ -334,6 +629,20 @@ public class OrderService {
         }
     }
 
+    private String resolveDeliveryAddress(Long addressId, UserDTO userInfo) {
+        if (addressId != null && addressRepository != null) {
+            try {
+                var addrOpt = addressRepository.findById(addressId);
+                if (addrOpt.isPresent()) {
+                    var a = addrOpt.get();
+                    return (a.getFullName() != null && !a.getFullName().isBlank() ? a.getFullName() : (userInfo.getName() != null ? userInfo.getName() : "Customer"))
+                            + ", " + a.getStreetAddress() + ", " + a.getCity() + ", " + a.getState() + " - " + a.getZipCode();
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
     private boolean isPaymentStatus(String status) {
         try {
             OrderEntity.PaymentStatus.valueOf(status.toUpperCase());
@@ -345,7 +654,6 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public boolean hasCustomerPurchasedProduct(Long customerId, Long productId) {
-        // Fetch all orders of customer
         List<OrderEntity> orders = orderRepository.findByCustomerIdOrderByOrderDateDesc(customerId, Pageable.unpaged()).getContent();
         for (OrderEntity order : orders) {
             if (order.getOrderStatus() == OrderEntity.OrderStatus.DELIVERED) {
@@ -358,95 +666,5 @@ public class OrderService {
             }
         }
         return false;
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public OrderDTO cancelOrder(Long orderId, Long customerId, boolean isAdmin) {
-        OrderEntity order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
-
-        if (!isAdmin && (customerId == null || !order.getCustomerId().equals(customerId))) {
-            throw new RuntimeException("Unauthorized: You do not own this order");
-        }
-
-        if (order.getOrderStatus() == OrderEntity.OrderStatus.CANCELLED) {
-            throw new RuntimeException("Order is already cancelled");
-        }
-
-        if (order.getOrderStatus() == OrderEntity.OrderStatus.DELIVERED) {
-            throw new RuntimeException("Delivered orders cannot be cancelled. Please request a return instead.");
-        }
-
-        // Restore stock atomically
-        List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
-        for (OrderItemEntity item : items) {
-            productRepository.restoreStock(item.getProductId(), item.getQuantity());
-        }
-
-        order.setOrderStatus(OrderEntity.OrderStatus.CANCELLED);
-        OrderEntity savedOrder = orderRepository.save(order);
-        publishOrderStatusEvent(savedOrder);
-
-        return orderMapper.toDTO(savedOrder, items);
-    }
-
-    @Transactional(rollbackFor = Exception.class)
-    public OrderResponse buyNow(BuyNowRequest request) {
-        if (request.getProductId() == null) {
-            throw new RuntimeException("Product ID is required for direct purchase");
-        }
-        int qty = (request.getQuantity() != null && request.getQuantity() > 0) ? request.getQuantity() : 1;
-
-        ProductEntity product = productRepository.findById(request.getProductId())
-                .orElseThrow(() -> new RuntimeException("Product not found with id: " + request.getProductId()));
-
-        int available = product.getStockQuantity() != null ? product.getStockQuantity() : 0;
-        if (available < qty) {
-            throw new RuntimeException("Insufficient stock for product '" + product.getProductName() +
-                    "'. Requested: " + qty + ", Available: " + available);
-        }
-
-        double itemPrice = product.getPrice() != null ? product.getPrice().doubleValue() : 0.0;
-        double total = itemPrice * qty;
-
-        double discountAmount = 0.0;
-        if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
-            CouponValidationResponse couponRes = couponService.validateCoupon(request.getCouponCode(), total);
-            if (couponRes.isValid()) {
-                discountAmount = couponService.calculateDiscount(couponRes, total);
-                log.info("Coupon '{}' applied for direct buy customer {}: discount={}",
-                        request.getCouponCode(), request.getCustomerId(), discountAmount);
-            } else {
-                throw new RuntimeException("Invalid coupon code: " + couponRes.getMessage());
-            }
-        }
-        double finalTotal = Math.max(0.0, total - discountAmount);
-
-        CartItemDTO singleItem = new CartItemDTO();
-        singleItem.setProductId(product.getProductId());
-        singleItem.setQuantity(qty);
-        singleItem.setPrice(itemPrice);
-
-        CartCheckoutEvent event = new CartCheckoutEvent(
-                request.getCustomerId(),
-                request.getAddressId(),
-                List.of(singleItem),
-                finalTotal,
-                request.getPaymentMode()
-        );
-
-        OrderDTO orderDTO = createOrder(event);
-        log.info("Direct buy completed for customer {} product {} -> orderId: {} (User cart untouched)",
-                request.getCustomerId(), request.getProductId(), orderDTO.getOrderId());
-
-        OrderResponse orderResponse = new OrderResponse();
-        orderResponse.setOrderId(orderDTO.getOrderId());
-        orderResponse.setCustomerId(orderDTO.getCustomerId());
-        orderResponse.setAddressId(orderDTO.getAddressId());
-        orderResponse.setTotalAmount(orderDTO.getTotalAmount());
-        orderResponse.setOrderStatus(orderDTO.getOrderStatus());
-        orderResponse.setPaymentStatus(orderDTO.getPaymentStatus());
-        orderResponse.setOrderDate(orderDTO.getOrderDate());
-        return orderResponse;
     }
 }

@@ -9,4 +9,16 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariantEn
     List<ProductVariantEntity> findByProductId(Long productId);
     Optional<ProductVariantEntity> findBySku(String sku);
     void deleteByProductId(Long productId);
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity - :quantity " +
+            "WHERE v.variantId = :variantId AND v.stockQuantity >= :quantity")
+    int deductStockIfAvailable(@org.springframework.data.repository.query.Param("variantId") Long variantId,
+                               @org.springframework.data.repository.query.Param("quantity") Integer quantity);
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query("UPDATE ProductVariantEntity v SET v.stockQuantity = v.stockQuantity + :quantity " +
+            "WHERE v.variantId = :variantId")
+    int restoreStock(@org.springframework.data.repository.query.Param("variantId") Long variantId,
+                     @org.springframework.data.repository.query.Param("quantity") Integer quantity);
 }

@@ -13,6 +13,14 @@ public interface CartRepository extends JpaRepository<CartItemEntity, Long> {
 
     Optional<CartItemEntity> findByCustomerIdAndProductId(Long customerId, Long productId);
 
+    Optional<CartItemEntity> findByCustomerIdAndProductIdAndVariantId(Long customerId, Long productId, Long variantId);
+
+    Optional<CartItemEntity> findByCustomerIdAndProductIdAndVariantIdIsNull(Long customerId, Long productId);
+
+    void deleteByCustomerIdAndProductIdAndVariantId(Long customerId, Long productId, Long variantId);
+
+    void deleteByCustomerIdAndProductIdAndVariantIdIsNull(Long customerId, Long productId);
+
     void deleteByCustomerIdAndProductId(Long customerId, Long productId);
 
     void deleteByCustomerId(Long customerId);

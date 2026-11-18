@@ -1,0 +1,20 @@
+stateDiagram-v2
+    [*] --> CREATED: Checkout / Order Initiated
+    CREATED --> PENDING: Payment Link / Gateway Session Issued
+    CREATED --> FAILED: Immediate Gateway Rejection
+
+    PENDING --> SUCCESS: Cryptographic Checkout Verify / Webhook payment.captured / COD on Delivery
+    PENDING --> FAILED: Gateway Failure / Timeout / Declined
+
+    FAILED --> PENDING: Customer Payment Retry
+
+    SUCCESS --> REFUNDED: Admin / System Refund Processed
+
+    note right of SUCCESS
+      PROTECTED TERMINAL STATE:
+      - Cannot be overwritten by FAILED
+      - Duplicate SUCCESS is an idempotent NO-OP
+      - Replays emit no duplicate emails or cart events
+    end note
+
+    REFUNDED --> [*]

@@ -1,0 +1,34 @@
+flowchart TD
+    subgraph ResourceHierarchy [Global Database Resource Hierarchy: Strict Ascending Lock Order]
+        direction TB
+        L1["Level 1: Idempotency Keys (checkout_idempotency_keys)"]
+        L2["Level 2: Orders (orders) - Sorted by order_id ASC"]
+        L3["Level 3: Order Items (order_items)"]
+        L4["Level 4: Authoritative Inventory - Sorted by (inventory_type, inventory_id) ASC"]
+        L5["Level 5: Cart Items (cart_items)"]
+        L6["Level 6: Payments (payments) - Sorted by payment_id ASC"]
+        L7["Level 7: Outbox / Webhook Events (payment_refund_tasks, payment_webhook_events)"]
+        
+        L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
+    end
+
+    subgraph Operation1 [Checkout / Buy Now Transaction]
+        C1["1. Lock/Insert Idempotency Key (L1)"]
+        C2["2. Lock Inventory: Sort targets by (type, id) ASC (L4)"]
+        C3["3. Insert Order & Order Items (L2, L3)"]
+        C4["4. Delete Cart Items (L5)"]
+        C5["5. Update Idempotency Key (L1)"]
+        C1 --> C2 --> C3 --> C4 --> C5
+    end
+
+    subgraph Operation2 [Cancellation Transaction (Customer / Admin / Scheduler)]
+        X1["1. Atomic CAS UPDATE orders SET CANCELLED (L2)"]
+        X2["2. If rowsAffected == 1: Sort order items by (type, id) ASC (L4)"]
+        X3["3. Execute Stock Restoration in Strict Sorted Order (L4)"]
+        X4["4. If Paid: Insert into payment_refund_tasks (L7)"]
+        X1 --> X2 --> X3 --> X4
+    end
+
+    subgraph DeadlockSafety [Deadlock Immunity Proof]
+        P["Both Checkout and Cancellation acquire Level 4 Inventory locks in the EXACT SAME deterministic sorted order (PRODUCT < VARIANT, id ASC).<br/>Therefore, Circular Wait (Coffman Condition 4) is mathematically eliminated."]
+    end

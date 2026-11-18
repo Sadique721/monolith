@@ -1,0 +1,26 @@
+flowchart TD
+    subgraph RawData [1. Unmigrated Cart Items with Duplicates & Orphans]
+        R1["Group A: Duplicate simple product rows for Customer #10, Product #5"]
+        R2["Group B: Duplicate variant rows for Customer #25, Product #2, Variant #12"]
+        R3["Group C: Orphan variant row: Customer #14, Product #8, Variant #999 (Deleted Variant)"]
+    end
+
+    subgraph OrphanIsolation [2. Safe Orphan Variant Quarantine]
+        R3 --> Q1["SELECT from cart_items WHERE variant_id NOT IN (SELECT variant_id FROM product_variants)"]
+        Q1 --> Q2["INSERT INTO cart_items_quarantine (cart_item_id, customer_id, product_id, variant_id, reason, quarantined_at)"]
+        Q2 --> Q3["DELETE orphan rows from cart_items<br/>(Prevents dangerous accidental substitution with base product)"]
+    end
+
+    subgraph DataPreservingAggregation [3. Safe Deduplication & Quantity Aggregation]
+        R1 & R2 --> D1["Identify duplicate groups by (customer_id, product_id, COALESCE(variant_id, 0))"]
+        D1 --> D2["Designate Keeper Row: MIN(cart_item_id)"]
+        D2 --> D3["Calculate Aggregates:<br/>- new_quantity = LEAST(100, SUM(quantity))<br/>- preserved_added_at = MIN(added_at)<br/>- reconciled_price = Latest valid product/variant price"]
+        D3 --> D4["UPDATE keeper cart_item SET quantity = new_quantity, added_at = preserved_added_at, price = reconciled_price"]
+        D4 --> D5["DELETE secondary duplicate rows (cart_item_id != keeper_id)"]
+    end
+
+    subgraph SafeSchemaTransition [4. Safe Index & Constraint Application]
+        D5 & Q3 --> S1["ADD COLUMN variant_key GENERATED ALWAYS AS (COALESCE(variant_id, 0)) STORED"]
+        S1 --> S2["ADD CONSTRAINT uq_cart_customer_product_variant UNIQUE (customer_id, product_id, variant_key)"]
+        S2 --> S3["ADD CONSTRAINT fk_cart_variant FOREIGN KEY (variant_id) REFERENCES product_variants(variant_id) ON DELETE CASCADE"]
+    end

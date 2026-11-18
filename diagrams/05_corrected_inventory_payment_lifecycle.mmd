@@ -1,0 +1,40 @@
+flowchart TD
+    subgraph S1 [1. Checkout Initiation & Idempotency]
+        A[Client Checkout Request] --> B{Idempotency Key Present?}
+        B -- Yes --> C[Atomic Insert Idempotency Key]
+        C -->|Duplicate Key / Processing| D[Return Cached Response or 409 Conflict]
+        C -->|New Key Claimed| E[Sort Items by ID to Prevent Deadlocks]
+        B -- No --> E
+    end
+
+    subgraph S2 [2. Authoritative Stock Reservation]
+        E --> F{Item Has Variant?}
+        F -- Yes (variant_id > 0) --> G[Atomic UPDATE product_variants stock WHERE stock >= qty]
+        G -->|rowsAffected == 0| H[Rollback TX & Throw Insufficient Stock]
+        G -->|rowsAffected == 1| I[Item Reserved]
+        F -- No (variant_id == 0/null) --> J[Atomic UPDATE products stock WHERE stock >= qty]
+        J -->|rowsAffected == 0| H
+        J -->|rowsAffected == 1| I
+        I --> K{All Items Reserved?}
+        K -- No --> H
+        K -- Yes --> L[Create Order in PENDING_PAYMENT & Save OrderItems with variant_id]
+        L --> M[Mark Idempotency Key COMPLETED]
+    end
+
+    subgraph S3 [3. Payment & Webhook Coordination]
+        L --> N{Payment Gateway Callback}
+        N -- SUCCESS within 15m --> O[Atomically transition Order to PLACED / PAID]
+        N -- FAILED within 15m --> P[Record Payment FAILED - Keep Order PENDING_PAYMENT for retry]
+        N -- User Cancels --> Q[Atomic CAS Order to CANCELLED & Immediately Restore Stock]
+    end
+
+    subgraph S4 [4. 15-Minute Reconciler vs. Late Webhook]
+        L --> R[Scheduler Scans PENDING_PAYMENT older than 15m]
+        R --> S[Atomic CAS: UPDATE orders SET CANCELLED WHERE PENDING_PAYMENT]
+        S -->|rowsAffected == 1| T[Restore Authoritative Stock: Variant or Product]
+        S -->|rowsAffected == 0 (Already claimed/paid)| U[Skip Order]
+        
+        T --> V{Late Webhook payment.captured Arrives?}
+        V -- Yes --> W[Order ALREADY CANCELLED: Do NOT Resell]
+        W --> X[Mark Payment PAID & Trigger Auto-Refund API to Customer]
+    end

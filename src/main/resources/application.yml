@@ -39,7 +39,7 @@ spring:
     enabled: true
     baseline-on-migrate: false
     validate-on-migrate: false
-    clean-disabled: false       # Required for auto-repair strategy in FlywayRepairConfig.java
+    clean-disabled: true        # Enterprise safety: never allow flyway clean to drop schemas
     locations: classpath:db/migration
     out-of-order: false
 

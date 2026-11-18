@@ -1,0 +1,33 @@
+flowchart TD
+    subgraph Trigger [Cancellation Request Ingress]
+        C1[Client / Admin / Scheduler: POST /api/orders/{id}/cancel] --> C2{Initiated By Who?}
+        C2 -->|Customer| C3["Validate Status IN ('PENDING_PAYMENT', 'PLACED')<br/>AND order.customerId == principal.id"]
+        C2 -->|Admin| C4["Validate Status IN ('PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PROCESSING')"]
+        C2 -->|Scheduler| C5["Validate Status == 'PENDING_PAYMENT' AND age > 15m"]
+    end
+
+    subgraph Atomic_CAS [Atomic State Transition & Lock Order]
+        C3 & C4 & C5 --> S1["Atomic CAS Update:<br/>UPDATE orders SET order_status='CANCELLED', updated_at=NOW()<br/>WHERE order_id=:id AND order_status IN (:allowedStatuses)"]
+        S1 -->|rowsAffected == 0| S2[Reject: Order already transitioned / cancelled]
+        S1 -->|rowsAffected == 1| S3{Is Warehouse Allocated / Physically Shipped?}
+    end
+
+    subgraph Inventory_Evaluation [Physical vs Virtual Stock Check]
+        S3 -->|Yes (e.g. Courier in transit)| I1[Do NOT restore to active stock! Move to Quarantine / Return Inspection]
+        S3 -->|No (Virtual Allocation / Pending / Placed)| I2["Sort Order Items by (type, id) ASC<br/>Restore Stock Atomically"]
+    end
+
+    subgraph Financial_Reconciliation [Paid Order Refund Outbox Enrollment]
+        I2 --> P1{Was Order Paid? (payment_status == 'PAID')}
+        P1 -->|No (COD / Unpaid Online)| P2[No Refund Needed. Order CANCELLED.]
+        P1 -->|Yes (Prepaid Online / Razorpay)| P3["Find exact captured Payment record (gateway_tx_id)"]
+        P3 --> P4["Insert into payment_refund_tasks:<br/>status='PENDING'<br/>idempotency_key='REFUND_ORD_{orderId}_{paymentId}'<br/>amount=order.totalAmount<br/>retry_count=0"]
+        P4 --> P5["Update orders SET payment_status='REFUND_PENDING'"]
+    end
+
+    subgraph Outbox_Execution [Durable Refund Worker]
+        P4 --> W1[PaymentRefundWorker Background Poller]
+        W1 --> W2[Call Razorpay Refund API with Idempotency Key]
+        W2 -->|HTTP 200| W3["Task SUCCESS -> payment_status = 'REFUNDED'"]
+        W2 -->|Error| W4[Retry with exponential backoff -> Max retries -> MANUAL_REVIEW]
+    end

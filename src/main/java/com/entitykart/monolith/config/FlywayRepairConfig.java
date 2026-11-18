@@ -39,22 +39,13 @@ public class FlywayRepairConfig {
     @Bean
     public FlywayMigrationStrategy smartRepairMigrationStrategy(DataSource dataSource) {
         return flyway -> {
-            boolean corrupted = isSchemaCorrupted(dataSource);
-            if (corrupted) {
-                log.warn("╔══════════════════════════════════════════════════════════════╗");
-                log.warn("║  SCHEMA REPAIR: Detected corrupted schema (missing 'id'      ║");
-                log.warn("║  column in users table). Running flyway.clean() + migrate(). ║");
-                log.warn("╚══════════════════════════════════════════════════════════════╝");
-                flyway.clean();
-                log.info("✅ Flyway clean complete — all old tables dropped.");
-            } else {
-                log.info("✅ Schema check passed — no clean needed.");
-            }
-
+            // Enterprise standard: Never run flyway.clean() in production or shared environments.
             // Self-healing: Check for and repair any failed migrations in flyway_schema_history
             healFailedMigrations(dataSource, flyway);
 
+            log.info("🚀 Executing safe Flyway migration...");
             flyway.migrate();
+            log.info("✅ Flyway migration completed successfully.");
         };
     }
 
@@ -92,40 +83,6 @@ public class FlywayRepairConfig {
             }
         } catch (Exception e) {
             log.warn("Flyway auto-heal check encountered non-fatal notice: {}", e.getMessage());
-        }
-    }
-
-    /**
-     * Returns true if the 'users' table exists but is missing the 'id' primary key column.
-     * This indicates a corrupted schema that needs a clean rebuild.
-     */
-    private boolean isSchemaCorrupted(DataSource dataSource) {
-        try (Connection conn = dataSource.getConnection()) {
-            DatabaseMetaData meta = conn.getMetaData();
-            String catalog = conn.getCatalog();
-
-            // Step 1: Check if 'users' table exists at all
-            try (ResultSet tables = meta.getTables(catalog, null, "users", new String[]{"TABLE"})) {
-                if (!tables.next()) {
-                    log.info("Schema check: 'users' table not found — fresh database, no repair needed.");
-                    return false;
-                }
-            }
-
-            // Step 2: 'users' table exists — check for 'id' column
-            try (ResultSet cols = meta.getColumns(catalog, null, "users", "id")) {
-                if (!cols.next()) {
-                    log.warn("Schema check: 'users' table exists but 'id' column is MISSING — repair required!");
-                    return true;
-                }
-            }
-
-            log.info("Schema check: 'users' table exists with 'id' column — schema is healthy.");
-            return false;
-
-        } catch (Exception e) {
-            log.warn("Schema check failed with exception (will let Flyway decide): {}", e.getMessage());
-            return false;
         }
     }
 }

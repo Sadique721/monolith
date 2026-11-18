@@ -1,0 +1,49 @@
+flowchart TD
+    subgraph CanonicalHierarchy [Canonical Global Database Resource Lock Order]
+        direction TB
+        L1["Level 1: checkout_idempotency_keys (customer_id, idempotency_key)"]
+        L2["Level 2: orders (order_id ASC)"]
+        L3["Level 3: order_items (order_item_id ASC)"]
+        L4["Level 4: Inventory (products & product_variants sorted by type ASC, id ASC)"]
+        L5["Level 5: cart_items (customer_id, cart_item_id ASC)"]
+        L6["Level 6: payments (payment_id ASC)"]
+        L7["Level 7: payment_refund_tasks (task_id ASC)"]
+        L8["Level 8: payment_webhook_events (event_id)"]
+
+        L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8
+    end
+
+    subgraph OperationCheckout [1. Checkout / Buy Now: Strict L1 -> L2 -> L3 -> L4 -> L5]
+        O1["1. Pre-TX: Insert/Claim Idempotency Key (L1)"]
+        O2["2. Main TX: Insert Order in PENDING_PAYMENT (L2)"]
+        O3["3. Main TX: Insert Order Items with variant_id (L3)"]
+        O4["4. Main TX: Lock & Deduct Inventory sorted by (type ASC, id ASC) (L4)"]
+        O5["5. Main TX: Delete Cart Items (L5)"]
+        O6["6. Main TX: Complete Idempotency Key (L1)"]
+        O1 --> O2 --> O3 --> O4 --> O5 --> O6
+    end
+
+    subgraph OperationCancel [2. Cancellation / Scheduler: Strict L2 -> L4 -> L6 -> L7]
+        C1["1. Atomic CAS UPDATE orders SET CANCELLED (L2)"]
+        C2["2. If rowsAffected == 1: Lock & Restore Inventory sorted by (type ASC, id ASC) (L4)"]
+        C3["3. Update payments to REFUND_PENDING (L6)"]
+        C4["4. Insert payment_refund_tasks (L7)"]
+        C1 --> C2 --> C3 --> C4
+    end
+
+    subgraph OperationWebhook [3. Webhook: Autonomous Dedup (L8) -> Business TX (L2 -> L6 -> L7)]
+        W1["1. Autonomous Event Claim TX: INSERT payment_webhook_events (L8)"]
+        W2["2. Business TX: Atomic CAS UPDATE orders (L2)"]
+        W3["3. Business TX: Lock & Update/Insert payments (L6)"]
+        W4["4. Business TX: If late payment, Insert payment_refund_tasks (L7)"]
+        W1 --> W2 --> W3 --> W4
+    end
+
+    subgraph OperationWorker [4. Refund Worker: Autonomous Lease (L7) -> Gateway -> Canonical Update (L2 -> L6 -> L7)]
+        R1["1. Autonomous Lease TX: UPDATE payment_refund_tasks SET status='PROCESSING' (L7)"]
+        R2["2. External Network Call: Razorpay POST /v1/payments/{id}/refund (Zero DB Locks)"]
+        R3["3. Completion TX: Lock & Update orders (L2)"]
+        R4["4. Completion TX: Lock & Update payments (L6)"]
+        R5["5. Completion TX: Lock & Update payment_refund_tasks (L7)"]
+        R1 --> R2 --> R3 --> R4 --> R5
+    end

@@ -24,6 +24,16 @@ public class OrderItemEntity {
     private Long orderId;
 
     private Long productId;
+
+    @Column(name = "variant_id")
+    private Long variantId;
+
+    @Column(length = 100)
+    private String sku;
+
+    @Column(length = 255)
+    private String variantName;
+
     private Integer quantity;
     private Double price;
 

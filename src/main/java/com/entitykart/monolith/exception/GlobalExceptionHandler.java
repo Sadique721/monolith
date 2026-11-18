@@ -53,6 +53,18 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.CONFLICT, ex.getMessage());
     }
 
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleIdempotencyConflict(IdempotencyConflictException ex) {
+        log.warn("IdempotencyConflict: {}", ex.getMessage());
+        return buildError(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyValidationException.class)
+    public ResponseEntity<Map<String, Object>> handleIdempotencyValidation(IdempotencyValidationException ex) {
+        log.warn("IdempotencyValidation: {}", ex.getMessage());
+        return buildError(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
     @ExceptionHandler(PaymentException.class)
     public ResponseEntity<Map<String, Object>> handlePayment(PaymentException ex) {
         log.error("PaymentException: {}", ex.getMessage());
@@ -145,6 +157,7 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new HashMap<>();
         body.put("status", status.value());
         body.put("error", status.getReasonPhrase());
+        body.put("errorCode", status.name());
         body.put("message", message);
         body.put("timestamp", Instant.now().toString());
         return ResponseEntity.status(status).body(body);
