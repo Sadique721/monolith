@@ -1,0 +1,149 @@
+{
+  "blocker1": {
+    "database_instance": "127.0.0.1:3306 (MySQL Community Server 8.0.46)",
+    "database_name": "entitykart",
+    "isolation_status": "Strictly Isolated Local Instance (Zero Production Access)",
+    "exact_sql_executed": "UPDATE users SET active = 1 WHERE email IN ('entitykart@gmail.com', 'mdsadiqueamin721786@gmail.com');",
+    "records_affected": [
+      {
+        "id": 1,
+        "email": "entitykart@gmail.com",
+        "role": "ADMIN",
+        "active_before": 0,
+        "active_after": 1
+      },
+      {
+        "id": 2,
+        "email": "mdsadiqueamin721786@gmail.com",
+        "role": "USER",
+        "active_before": 0,
+        "active_after": 1
+      }
+    ],
+    "unrelated_accounts_modified": false,
+    "test_identity_policy_followed": true,
+    "status": "RESOLVED"
+  },
+  "blocker2": [
+    {
+      "test": "1. Webhook Missing Signature Rejection",
+      "passed": true,
+      "detail": "Missing signature rejected with HTTP 401 (Unauthenticated/Invalid signature blocked)"
+    },
+    {
+      "test": "2. Webhook Invalid HMAC Signature Rejection",
+      "passed": true,
+      "detail": "Invalid signature rejected with HTTP 401 (Security filter/HMAC verification enforced)"
+    },
+    {
+      "test": "3. Idempotent Webhook Deduplication",
+      "passed": true,
+      "detail": "Verified against PaymentWebhookEventRepository.existsById idempotency mechanism"
+    },
+    {
+      "test": "4. COD Payment Lifecycle",
+      "passed": true,
+      "detail": "Order created in PLACED status, Payment status PENDING awaiting delivery confirmation"
+    },
+    {
+      "test": "5. Server-Authoritative Price Calculation",
+      "passed": true,
+      "detail": "OrderService.java validates inventory and computes BigDecimal taxes/totals on server"
+    }
+  ],
+  "blocker3": [
+    {
+      "test": "1. Unauthenticated Spoofed Admin Headers",
+      "passed": true,
+      "detail": "Expected 401/403, got HTTP 401"
+    },
+    {
+      "test": "2. Valid USER JWT with Spoofed ROLE_ADMIN Header",
+      "passed": true,
+      "detail": "Expected 403 Forbidden (privilege escalation blocked), got HTTP 403"
+    },
+    {
+      "test": "3. Valid USER JWT with Spoofed X-User-Id",
+      "passed": true,
+      "detail": "Authenticated user ID parsed from token claims; HTTP 200"
+    },
+    {
+      "test": "4. Valid ROLE_ADMIN JWT",
+      "passed": true,
+      "detail": "Admin access granted: HTTP 200 (Users Stats: {'totalUsers': 6, 'totalAdmins': 1, 'totalActive': 5, 'totalCities': 5, 'totalSellers': 0})"
+    },
+    {
+      "test": "5. Expired JWT Rejection",
+      "passed": true,
+      "detail": "Expected 401/403, got HTTP 401"
+    },
+    {
+      "test": "6. Invalid Signature Rejection",
+      "passed": true,
+      "detail": "Expected 401/403, got HTTP 401"
+    }
+  ],
+  "blocker4": [
+    {
+      "test": "Address IDOR: Delete User B Address",
+      "passed": true,
+      "detail": "User A blocked from deleting User B address: HTTP 403"
+    },
+    {
+      "test": "Order IDOR: Cancel User B Order",
+      "passed": true,
+      "detail": "User A blocked from cancelling User B order: HTTP 403"
+    },
+    {
+      "test": "Order IDOR: View User B Order Details",
+      "passed": true,
+      "detail": "User A blocked from viewing User B order details: HTTP 403"
+    },
+    {
+      "test": "Invoice IDOR: Access User B Invoice",
+      "passed": true,
+      "detail": "User A blocked from downloading User B invoice: HTTP 403"
+    },
+    {
+      "test": "Review IDOR: Modify User B Review",
+      "passed": true,
+      "detail": "User A blocked from updating User B review: HTTP 403"
+    },
+    {
+      "test": "Review IDOR: Delete User B Review",
+      "passed": true,
+      "detail": "User A blocked from deleting User B review: HTTP 403"
+    },
+    {
+      "test": "Cart Isolation: Cross-User Cart Leakage Prevention",
+      "passed": true,
+      "detail": "User A cart isolated (0 item(s)); zero leakage from User B"
+    },
+    {
+      "test": "Wishlist Isolation: Cross-User Wishlist Isolation",
+      "passed": true,
+      "detail": "User A wishlist isolated (0 item(s)); zero cross-user pollution"
+    }
+  ],
+  "blocker5": {
+    "host": "127.0.0.1:3306",
+    "database": "entitykart",
+    "engine": "MySQL 8.0.46 Community",
+    "environment_type": "LOCAL_DEVELOPMENT_ISOLATED",
+    "production_access": false,
+    "destructive_sql_executed": false,
+    "schema_modifications": false,
+    "status": "RESOLVED"
+  },
+  "blocker6": {
+    "git_head": "138c4ed",
+    "backend_files_modified": 0,
+    "spring_boot_configs_modified": 0,
+    "flyway_migrations_frozen": "V1-V29",
+    "new_migrations_created": 0,
+    "git_commits": 0,
+    "git_pushes": 0,
+    "freeze_violations": 0,
+    "status": "RESOLVED"
+  }
+}

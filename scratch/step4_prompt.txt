@@ -1,0 +1,688 @@
+<USER_REQUEST>
+# ENTITYKART — STEP 4
+# COMPLETE FRONTEND ↔ BACKEND INTEGRATION VERIFICATION & REMEDIATION
+
+**Execution Mode:** AUTONOMOUS ENGINEERING EXECUTION  
+**Project:** EntityKart — Enterprise E-Commerce Platform  
+**Phase:** Step 4 — Frontend & Backend Integration Verification  
+**Current Git HEAD:** `138c4ed`  
+**Backend Status:** STRICTLY FROZEN & LOCKED  
+**Database Status:** STRICTLY FROZEN — NO NEW MIGRATIONS  
+**Git Policy:** NO COMMIT / NO PUSH
+
+---
+
+## 1. PRIMARY OBJECTIVE
+
+Perform a complete, evidence-based audit of the existing Angular frontend and Spring Boot backend integration.
+
+Inspect the actual source code, API contracts, HTTP methods, request payloads, response structures, authentication, authorization, routing, interceptors, error handling, environment configuration and end-user workflows.
+
+Identify genuine frontend/backend integration defects.
+
+Fix only verified issues using the smallest possible changes, preferably within the frontend.
+
+Do not introduce unnecessary architecture changes, rewrite working modules, or modify the frozen backend.
+
+This is an execution task, not merely a planning or reporting task.
+
+---
+
+## 2. STRICT PROJECT GOVERNANCE — NON-NEGOTIABLE
+
+### A. Backend Freeze
+
+The backend is LOCKED.
+
+Absolutely prohibited:
+
+- Modify backend controllers.
+- Modify backend services.
+- Modify backend repositories.
+- Modify backend entities.
+- Modify DTOs or request/response models.
+- Modify security configuration.
+- Modify authentication or JWT implementation.
+- Modify business logic.
+- Modify database-related Java code.
+- Modify existing backend configurations.
+- Create or modify backend tests.
+- Change existing backend API contracts.
+- Perform backend refactoring or restructuring.
+
+If a genuine backend defect prevents frontend integration:
+
+1. Document the exact endpoint and defect.
+2. Provide source-code evidence.
+3. Explain the frontend impact.
+4. Identify the minimum backend correction that would be required.
+5. DO NOT implement that backend correction.
+
+Frontend-side adaptation is permitted only when it preserves the existing backend contract and business semantics.
+
+### B. Database Freeze
+
+- Do not create any Flyway migration.
+- Do not modify existing migration files.
+- Do not execute schema modifications.
+- Do not create, alter, drop or truncate tables.
+- Do not modify production or local database data for testing without explicit authorization.
+- Use existing schema and application data only.
+
+### C. Git Governance
+
+- No git commit.
+- No git push.
+- No branch creation or switching.
+- No reset, rebase or destructive Git operation.
+- Preserve existing user changes.
+- Never overwrite unrelated modifications.
+- Record initial and final Git status.
+- Do not discard untracked files.
+
+### D. Refactoring Restrictions
+
+Do not:
+
+- Rewrite working Angular services.
+- Replace the existing application architecture.
+- Introduce a new state-management framework.
+- Replace working authentication mechanisms.
+- Perform mass import changes.
+- Rename files or folders without necessity.
+- Introduce unnecessary dependencies.
+- Rewrite components merely for code style.
+- Change existing business rules.
+
+Every code modification must have a documented defect, reproducible evidence and justification.
+
+---
+
+## 3. INITIAL BASELINE & SOURCE DISCOVERY
+
+Before changing anything:
+
+1. Inspect the complete repository structure.
+2. Identify the Angular frontend root.
+3. Identify the Spring Boot backend root.
+4. Inspect package.json and Angular configuration.
+5. Inspect Gradle configuration and backend API source files in READ-ONLY mode.
+6. Inspect existing frontend tests.
+7. Inspect existing environment configuration.
+8. Inspect current Git status and HEAD.
+9. Identify all existing frontend modules and application routes.
+10. Identify the API services and their corresponding backend endpoints.
+
+Record the initial baseline.
+
+Previously reported baseline (must be revalidated):
+
+| Component | Reported baseline |
+|---|---|
+| Backend | 146 tests passed |
+| Frontend | 10 tests passed |
+| Angular build | Successful |
+| Database | Flyway V1–V29 |
+| Git HEAD | 138c4ed |
+| Backend | Frozen |
+
+Do not assume these results are still current. Verify available evidence without modifying the backend or database.
+
+---
+
+## 4. PHASE 1 — COMPLETE API CONTRACT MAPPING
+
+Create a complete inventory of frontend HTTP requests.
+
+Inspect:
+
+- HttpClient usage.
+- Angular services.
+- API base URLs.
+- HTTP methods.
+- Endpoint paths.
+- Path variables.
+- Query parameters.
+- Request headers.
+- Request payloads.
+- Response types.
+- Pagination.
+- Sorting.
+- Filtering.
+- Authentication tokens.
+- Error handling.
+
+Compare every frontend request with the actual backend endpoint in READ-ONLY mode.
+
+Verify:
+
+1. HTTP method matches backend mapping.
+2. Endpoint path matches exactly.
+3. Query parameter names match.
+4. Request field names match.
+5. Data types match.
+6. Required and optional fields are handled correctly.
+7. Response structures match.
+8. Null values are handled safely.
+9. Pagination parameters match.
+10. Enum values and status strings match.
+11. Date/time formats are compatible.
+12. File upload and download handling is correct.
+13. PATCH requests preserve omitted fields.
+14. Frontend does not accidentally use obsolete PUT endpoints.
+
+Important: Do not infer endpoint compatibility from service names. Inspect actual backend mappings.
+
+Deliver:
+
+`STEP4_API_CONTRACT_MATRIX.md`
+
+Include:
+
+| Frontend Module | Angular Service | HTTP Method | API Endpoint | Backend Mapping | Status | Evidence |
+|---|---|---|---|---|---|---|
+
+Classify each integration:
+
+- VERIFIED
+- MISMATCH
+- PARTIALLY VERIFIED
+- NOT IMPLEMENTED
+- BLOCKED
+
+Do not label untested integrations as VERIFIED.
+
+---
+
+## 5. PHASE 2 — AUTHENTICATION & AUTHORIZATION INTEGRATION
+
+Inspect the complete frontend authentication lifecycle.
+
+Verify:
+
+- Login request.
+- Registration request.
+- JWT storage mechanism.
+- Authorization header.
+- Token attachment interceptor.
+- Token expiration handling.
+- Logout.
+- Protected routes.
+- Angular route guards.
+- Admin routes.
+- Customer routes.
+- Role-based navigation.
+- Unauthorized responses.
+- Forbidden responses.
+- Session restoration after refresh.
+
+Check:
+
+1. Is the JWT attached to every protected API request?
+2. Are public endpoints accidentally receiving invalid authorization headers?
+3. Is the token stored and accessed consistently?
+4. Does logout clear the relevant authentication state?
+5. Does an expired token produce a controlled user experience?
+6. Can a customer access admin-only frontend routes?
+7. Does frontend role checking agree with backend authorization?
+8. Are customer IDs or roles incorrectly trusted from editable frontend values?
+9. Are X-Customer-Id and X-User-Role headers, where applicable, consistent with the backend's JWT-derived identity and security implementation?
+10. Can refreshing the browser preserve a valid session?
+
+Security rule:
+
+Frontend route guards are not a replacement for backend authorization. Never weaken backend security to make frontend navigation work.
+
+Do not log JWTs, passwords, OTPs, or other secrets.
+
+---
+
+## 6. PHASE 3 — ENVIRONMENT, API URL & NETWORK CONFIGURATION
+
+Inspect:
+
+- environment.ts
+- environment.prod.ts
+- Angular build configurations
+- API base URL configuration
+- CORS assumptions
+- Proxy configuration
+- HTTP timeout behavior
+- Development and production URLs
+- Hardcoded localhost references
+- Hardcoded IP addresses
+- Duplicate API prefixes
+- Accidental trailing slash issues
+
+Verify:
+
+1. Development API URL.
+2. Production API URL.
+3. No production build points to an unintended localhost endpoint.
+4. No development secrets are embedded in the frontend.
+5. No API key or database credentials exist in frontend source.
+6. Production build uses the correct environment.
+7. API URL construction does not duplicate `/api`.
+8. Network failures are handled properly.
+9. CORS errors are distinguished from ordinary API errors.
+
+Backend CORS configuration is READ-ONLY.
+
+If CORS is defective, document the exact origin, endpoint, browser evidence and minimum required backend correction. Do not modify backend configuration.
+
+---
+
+## 7. PHASE 4 — MODULE-BY-MODULE INTEGRATION AUDIT
+
+Inspect every existing frontend module.
+
+At minimum, discover and audit these areas wherever implemented:
+
+### Customer Account
+- Registration
+- Login
+- Profile
+- Profile update
+- Address creation
+- Address update
+- Address deletion
+- Address listing
+
+### Product Catalogue
+- Product listing
+- Product details
+- Categories
+- Subcategories
+- Search
+- Filtering
+- Sorting
+- Pagination
+- Product availability
+- Product images
+
+### Cart & Wishlist
+- Add to cart
+- Update quantity
+- Remove cart item
+- Cart total
+- Add to wishlist
+- Remove wishlist item
+- Restore/re-add behavior
+- Deleted product handling
+
+### Orders & Checkout
+- Checkout
+- Address selection
+- Order creation
+- Order listing
+- Order details
+- Order status
+- Cancellation
+- Payment status
+
+### Payment
+- Payment initiation
+- Gateway response handling
+- Payment success
+- Payment failure
+- Retry
+- Duplicate submission prevention
+- Payment status reconciliation
+- Refund visibility
+
+Never simulate a successful payment or fabricate a gateway response.
+
+### Reviews
+- Review listing
+- Review submission
+- Review update
+- Review deletion
+- Rating validation
+- Ownership-related error handling
+
+### Admin
+- Admin authentication
+- Dashboard
+- Product management
+- Category management
+- Inventory display
+- Order management
+- Customer management
+- Review management
+- Restore operations, wherever supported
+
+### Notifications
+- Notification listing
+- Read/unread state
+- Notification API integration
+- Error and retry behavior
+
+Do not invent frontend modules that do not exist. Report missing functionality separately.
+
+---
+
+## 8. PHASE 5 — UI STATE & ERROR-HANDLING VERIFICATION
+
+Inspect every major API-driven component.
+
+Verify the following UI states:
+
+- Initial loading.
+- Successful response.
+- Empty response.
+- No search results.
+- Validation error.
+- Unauthorized response.
+- Forbidden response.
+- Not found.
+- Conflict.
+- Bad request.
+- Server error.
+- Network unavailable.
+- Request timeout.
+- Duplicate submission.
+- Expired session.
+
+Check:
+
+1. Loading indicators are displayed correctly.
+2. Loading state is cleared after success or failure.
+3. Empty lists show meaningful messages.
+4. Error messages do not expose internal stack traces.
+5. Forms prevent invalid submission.
+6. Buttons cannot accidentally trigger duplicate transactions.
+7. API errors do not silently disappear.
+8. Previous data does not appear as if it were fresh after a failed request.
+9. Success notifications appear only after confirmed server success.
+10. Components do not retain stale state after account changes or logout.
+
+Use the existing UI design system. Do not redesign the entire application.
+
+---
+
+## 9. PHASE 6 — FRONTEND-ONLY DEFECT REMEDIATION
+
+After completing the initial audit:
+
+Create a defect register.
+
+| ID | Defect | Severity | Evidence | Root Cause | Proposed Fix |
+|---|---|---|---|---|---|
+
+Severity:
+
+- CRITICAL
+- HIGH
+- MEDIUM
+- LOW
+- INFORMATIONAL
+
+Prioritize:
+
+1. Security-related frontend integration issues.
+2. Incorrect API contracts.
+3. Authentication failures.
+4. Checkout and order workflow defects.
+5. Payment UI consistency.
+6. Data display or mutation defects.
+7. Form validation issues.
+8. UX issues.
+
+Implement only verified frontend-side defects.
+
+For every modification:
+
+- Identify the exact file.
+- Explain the actual defect.
+- Apply the smallest targeted patch.
+- Preserve existing functionality.
+- Add or update a relevant frontend test.
+- Verify the fix.
+
+If a defect requires a backend change, mark it `BACKEND CHANGE REQUIRED — NOT IMPLEMENTED`.
+
+Do not introduce speculative fixes.
+
+---
+
+## 10. PHASE 7 — AUTOMATED TESTING
+
+Execute the frontend test suite.
+
+Use the repository's existing test scripts and configuration.
+
+At minimum:
+
+1. Existing unit tests.
+2. Angular component tests.
+3. Angular service tests.
+4. HTTP request/response tests.
+5. Authentication interceptor tests.
+6. Route guard tests.
+7. Error-handling tests.
+8. Tests for each actual defect fixed.
+
+Add focused tests only where necessary.
+
+Then execute the production build:
+
+`ng build`
+
+Use the project's actual package manager and scripts. Do not install or upgrade dependencies without a demonstrated need.
+
+Record:
+
+- Command executed.
+- Exit code.
+- Test count.
+- Passed tests.
+- Failed tests.
+- Skipped tests.
+- Build output.
+- Warnings.
+- Errors.
+
+Do not report a test as passed if it was not executed.
+
+---
+
+## 11. PHASE 8 — END-TO-END INTEGRATION VERIFICATION
+
+Where the existing application environment and test tooling permit, execute realistic user journeys.
+
+### Customer Journey
+
+1. Open application.
+2. Register or log in using an authorized test account.
+3. Browse products.
+4. Open product details.
+5. Add product to wishlist.
+6. Add product to cart.
+7. Update cart quantity.
+8. Select or create delivery address.
+9. Proceed to checkout.
+10. Place an order using an available safe test payment method.
+11. View order details.
+12. Verify order status.
+13. Log out.
+
+### Admin Journey
+
+1. Authenticate as an authorized admin.
+2. Open admin dashboard.
+3. View products.
+4. View inventory.
+5. View orders.
+6. Update an allowed order status.
+7. View customer information according to permissions.
+8. Verify access restrictions.
+
+### Important Payment Safety
+
+- Do not use real payment credentials.
+- Do not charge real money.
+- Do not initiate real refunds.
+- Do not trigger real SMS or paid notification services.
+- Use sandbox/test mode only when properly configured.
+- Never fake a successful gateway response.
+- Do not mutate financial records manually.
+
+If the required environment, test account or sandbox is unavailable, document the blocked scenario and its missing prerequisite.
+
+Do not claim full E2E completion based only on unit tests.
+
+---
+
+## 12. PHASE 9 — RESPONSIVE UI & BROWSER VERIFICATION
+
+Where browser automation or an actual browser is available, inspect:
+
+- Desktop viewport.
+- Tablet viewport.
+- Mobile viewport.
+
+Verify:
+
+- Navigation.
+- Header and footer.
+- Product cards.
+- Product detail page.
+- Forms.
+- Cart.
+- Checkout.
+- Admin dashboard.
+- Modals and dialogs.
+- Responsive tables.
+- Image loading.
+- Horizontal overflow.
+- Broken links.
+- Console errors.
+- Failed network requests.
+
+Do not perform an unnecessary visual redesign.
+
+Report screenshots or reproducible evidence for genuine UI defects, if available.
+
+---
+
+## 13. PHASE 10 — FINAL REGRESSION & GIT VERIFICATION
+
+After all permitted frontend changes:
+
+1. Run the complete frontend test suite.
+2. Run the Angular production build.
+3. Run `git diff --check`.
+4. Inspect every modified file.
+5. Verify no backend file was modified.
+6. Verify no migration file was created or modified.
+7. Verify no package upgrade happened unnecessarily.
+8. Verify no secrets were introduced.
+9. Verify Git HEAD remains unchanged.
+10. Verify no commit or push occurred.
+
+Capture:
+
+- Initial Git status.
+- Final Git status.
+- Modified file list.
+- Untracked file list.
+- Diff statistics.
+- Test results.
+- Build results.
+
+If the backend test suite was not rerun, do not claim that it passed during this phase. The backend remains untouched.
+
+---
+
+## 14. REQUIRED DELIVERABLES
+
+Generate the following documentation in the project's appropriate documentation location, without overwriting existing documents:
+
+1. `STEP4_API_CONTRACT_MATRIX.md`
+2. `STEP4_AUTHENTICATION_SECURITY_AUDIT.md`
+3. `STEP4_FRONTEND_BACKEND_INTEGRATION_AUDIT.md`
+4. `STEP4_DEFECT_REGISTER.md`
+5. `STEP4_REMEDIATION_CHANGELOG.md`
+6. `STEP4_TEST_EXECUTION_REPORT.md`
+7. `STEP4_E2E_VERIFICATION_REPORT.md`
+8. `STEP4_FINAL_SIGNOFF.md`
+
+Use the actual repository documentation convention if one exists.
+
+Do not create empty reports or mark unverified work as complete.
+
+Every significant conclusion must include evidence: source file, method, endpoint, test name, command output or reproducible browser behavior.
+
+---
+
+## 15. FINAL VERDICT RULES
+
+Choose exactly one:
+
+### A. VERIFIED — STEP 4 COMPLETE
+
+Only if:
+- API contract audit is complete.
+- Authentication integration is verified.
+- All critical integration defects are resolved.
+- Relevant frontend tests pass.
+- Production build succeeds.
+- No unresolved critical/high frontend defect remains.
+- Backend freeze is preserved.
+- Git governance is preserved.
+
+### B. PARTIALLY VERIFIED — BLOCKERS REMAIN
+
+If:
+- Some integrations cannot be tested.
+- Required test accounts or sandbox services are unavailable.
+- Backend changes are required.
+- External dependencies are inaccessible.
+- Important workflows remain unverified.
+
+### C. FAILED — STEP 4 NOT COMPLETE
+
+If:
+- Critical integration defects remain.
+- Frontend tests fail.
+- Production build fails.
+- Security-related frontend integration is broken.
+- Existing functionality has regressed.
+
+Never declare PRODUCTION READY solely because the frontend build and unit tests pass.
+
+---
+
+## 16. FINAL EXECUTION INSTRUCTIONS
+
+- Start with repository inspection.
+- Establish the baseline.
+- Complete the API contract matrix.
+- Audit authentication and environment configuration.
+- Inspect all existing modules.
+- Identify real defects.
+- Fix permitted frontend issues.
+- Add focused tests.
+- Run the frontend regression suite.
+- Run the production build.
+- Perform E2E verification wherever possible.
+- Generate all required evidence-based reports.
+- Verify final Git status.
+
+Do not stop after writing a plan.
+
+Do not ask for approval for ordinary, reversible frontend-only fixes that clearly satisfy this specification.
+
+If a required action would violate backend freeze, database freeze, payment safety or Git governance, do not perform it. Document the blocker instead.
+
+**FINAL COMMAND: EXECUTE STEP 4 AUTONOMOUSLY, PRESERVE THE FROZEN BACKEND, FIX ONLY VERIFIED FRONTEND INTEGRATION DEFECTS, AND PROVIDE COMPLETE EVIDENCE-BASED SIGN-OFF.**
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-19T11:52:43+05:30.
+
+The user's current state is as follows:
+Active Document: d:\current using file\Mine\Projects\entitykart-monolith\src\main\java\com\entitykart\monolith\entity\PaymentEntity.java (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 66
+Other open documents:
+- d:\current using file\Mine\Projects\entitykart-monolith\src\main\java\com\entitykart\monolith\entity\OrderItemEntity.java (LANGUAGE_UNSPECIFIED)
+</ADDITIONAL_METADATA>

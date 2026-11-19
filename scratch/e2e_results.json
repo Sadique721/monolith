@@ -1,0 +1,138 @@
+{
+  "total": 26,
+  "passed": 26,
+  "failed": 0,
+  "skipped": 0,
+  "details": [
+    {
+      "test": "Home Page Load & Branding",
+      "status": "PASS",
+      "message": "Storefront loaded with EntityKart brand header"
+    },
+    {
+      "test": "DEF-501: No Fabricated Counts on Categories",
+      "status": "PASS",
+      "message": "Rendered 10 categories with non-misleading pills: ['Collection', 'Collection', 'Collection']"
+    },
+    {
+      "test": "Featured Products Grid",
+      "status": "PASS",
+      "message": "Successfully rendered 8 real products from database"
+    },
+    {
+      "test": "Products Catalog Grid",
+      "status": "PASS",
+      "message": "Rendered 12 catalog items from Spring Boot backend"
+    },
+    {
+      "test": "Search Filtering Execution",
+      "status": "PASS",
+      "message": "Search for 'Spigen' dynamically filtered to 1 item(s)"
+    },
+    {
+      "test": "Product Detail Page (PDP)",
+      "status": "PASS",
+      "message": "Loaded product #1 with live pricing, gallery and specs"
+    },
+    {
+      "test": "DEF-505: Valid Product Image or Placeholder",
+      "status": "PASS",
+      "message": "Product image resolved: /images/placeholder-product.svg"
+    },
+    {
+      "test": "Guest Cart LocalStorage Persistence",
+      "status": "PASS",
+      "message": "Saved item to localStorage: [{\"productId\":1,\"quantity\":1,\"price\":299,\"productName\":\"Spigen AlignMaster Tempered Glass for 5G Mobile (Pack of 2)\",\"productImageURL\":\"https://m.media-amazon.com/images/I/71Mg5mKK45L.jpg\"}]"
+    },
+    {
+      "test": "Cart Page View & State",
+      "status": "PASS",
+      "message": "Cart rendered correctly with active items"
+    },
+    {
+      "test": "AuthGuard: Unauthenticated Access Block",
+      "status": "PASS",
+      "message": "Blocked guest from /admin, redirected to http://127.0.0.1:4200/"
+    },
+    {
+      "test": "Authentication: Invalid Credentials Rejection",
+      "status": "PASS",
+      "message": "Correctly rejected incorrect password"
+    },
+    {
+      "test": "Customer Authentication (mdsadiqueamin721786@gmail.com)",
+      "status": "PASS",
+      "message": "Authenticated successfully: role=USER"
+    },
+    {
+      "test": "Authenticated Customer Profile View",
+      "status": "PASS",
+      "message": "Customer profile successfully accessed with valid JWT Bearer session"
+    },
+    {
+      "test": "AuthGuard: Customer Blocked from Admin Route",
+      "status": "PASS",
+      "message": "USER role blocked from entering /admin"
+    },
+    {
+      "test": "Admin Authentication (entitykart@gmail.com)",
+      "status": "PASS",
+      "message": "Admin session authenticated: role=ADMIN"
+    },
+    {
+      "test": "Admin Dashboard Load & Metrics",
+      "status": "PASS",
+      "message": "Admin operations portal loaded with live database statistics"
+    },
+    {
+      "test": "Checkout Page Interface",
+      "status": "PASS",
+      "message": "Checkout loaded with delivery address and multi-rail payment selectors"
+    },
+    {
+      "test": "Customer Orders History View",
+      "status": "PASS",
+      "message": "Orders history interface loaded successfully"
+    },
+    {
+      "test": "DEF-503: Invoice Endpoint & Header Contract",
+      "status": "PASS",
+      "message": "Invoice endpoint responded with HTTP 200 (ContentType: application/pdf)"
+    },
+    {
+      "test": "DEF-505/506: Neutral Product Placeholder SVG",
+      "status": "PASS",
+      "message": "SVG returned HTTP 200 with content-type: image/svg+xml"
+    },
+    {
+      "test": "Responsive: Tablet (768px) Layout",
+      "status": "PASS",
+      "message": "No horizontal overflow detected on tablet viewport"
+    },
+    {
+      "test": "Responsive: Mobile (375px) Layout",
+      "status": "PASS",
+      "message": "No horizontal overflow detected on mobile viewport"
+    },
+    {
+      "test": "Responsive: Mobile (375px) Products Page",
+      "status": "PASS",
+      "message": "Products grid gracefully stacked on mobile"
+    },
+    {
+      "test": "Security: Client Header Spoofing Blocked",
+      "status": "PASS",
+      "message": "Backend rejected unauthenticated spoofed role with HTTP 401"
+    },
+    {
+      "test": "Security: Unauthenticated API Access Blocked",
+      "status": "PASS",
+      "message": "Backend rejected /api/orders without JWT with HTTP 401"
+    },
+    {
+      "test": "Image Error Loop Prevention",
+      "status": "PASS",
+      "message": "onerror=null prevented infinite retry loop (fired 1 time(s))"
+    }
+  ]
+}

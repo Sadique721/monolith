@@ -1,0 +1,174 @@
+Hardcoded URLs: 15
+  src/index.html:15 -> https://fonts.googleapis.com (<link rel="preconnect" href="https://fonts.googleapis.com">)
+  src/index.html:16 -> https://fonts.gstatic.com (<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>)
+  src/index.html:17 -> https://accounts.google.com/gsi/client (<script src="https://accounts.google.com/gsi/client" async defer></script>)
+  src/app/components/checkout/checkout.component.ts:693 -> https://checkout.razorpay.com/v1/checkout.js (script.src = 'https://checkout.razorpay.com/v1/checkout.js';)
+  src/app/components/header/header.component.html:463 -> https://res.cloudinary.com/dcnoffp8x/image/upload/v1789141969/entitykart_product_aurora_headphones.jpg (<img [src]="item.imageUrl || 'https://res.cloudinary.com/dcnoffp8x/image/upload/v1789141969/entitykart_product_aurora_headphones.jpg'")
+  src/app/components/header/header.component.html:575 -> https://entitykart.com/invoices/INV-{{ (<a href="https://entitykart.com/invoices/INV-{{ selectedNotifForModal.orderId }}.pdf" target="_blank" class="live-link" (click)="$event.stopPropagation()">)
+  src/app/components/header/header.component.html:576 -> https://entitykart.com/invoices/INV-{{ (https://entitykart.com/invoices/INV-{{ selectedNotifForModal.orderId }}.pdf)
+  src/app/components/header/header.component.html:586 -> https://entitykart.com/orders/{{ (https://entitykart.com/orders/{{ selectedNotifForModal.orderId }})
+  src/app/components/header/header.component.ts:645 -> https://entitykart.com/orders/${notif.orderId (`Track Order Live: https://entitykart.com/orders/${notif.orderId || ''}`,)
+  src/app/components/product-detail/product-detail.component.ts:357 -> https://checkout.razorpay.com/v1/checkout.js (script.src = 'https://checkout.razorpay.com/v1/checkout.js';)
+  src/app/services/cart.service.spec.ts:43 -> https://example.com/img.jpg (service.addToGuestCart(101, 2, 499, 'Test Earphones', 'https://example.com/img.jpg');)
+  src/app/services/cart.service.spec.ts:53 -> https://example.com/img.jpg (service.addToGuestCart(101, 2, 499, 'Test Earphones', 'https://example.com/img.jpg');)
+  src/app/services/cart.service.spec.ts:54 -> https://example.com/img.jpg (service.addToGuestCart(101, 3, 499, 'Test Earphones', 'https://example.com/img.jpg');)
+  src/app/services/cart.service.spec.ts:63 -> https://example.com/img.jpg (service.addToGuestCart(101, 2, 499, 'Test Earphones', 'https://example.com/img.jpg');)
+  src/app/services/cart.service.spec.ts:72 -> https://example.com/img.jpg (service.addToGuestCart(101, 2, 499, 'Test Earphones', 'https://example.com/img.jpg');)
+
+CatchError Fallbacks: 6
+  src/app/services/cart.service.ts:144 -> val: 'undefined' (catchError(() => of(undefined)))
+  src/app/services/cart.service.ts:164 -> val: 'undefined' (catchError(() => of(undefined)))
+  src/app/services/notification.service.ts:130 -> val: '[]' (catchError(() => of([])))
+  src/app/services/notification.service.ts:140 -> val: '{ count: 0 }' (catchError(() => of({ count: 0 })))
+  src/app/services/notification.service.ts:162 -> val: 'null' (catchError(() => of(null)))
+  src/app/services/notification.service.ts:178 -> val: 'null' (catchError(() => of(null)))
+
+Mock/Fake references (non-spec): 87
+  src/app/components/admin/admin.component.html:291 -> placeholder="Search by title, brand, SKU or description..."
+  src/app/components/admin/admin.component.html:498 -> <input type="text" [(ngModel)]="catSearch" placeholder="Search category name or ID..." class="form-control form-control-sm" />
+  src/app/components/admin/admin.component.html:506 -> <input type="text" [(ngModel)]="newCatName" class="form-control" placeholder="e.g. Gaming Accessories" (keyup.enter)="addCategory()" />
+  src/app/components/admin/admin.component.html:558 -> <input type="text" [(ngModel)]="subCatSearch" placeholder="Search subcategory in selected..." class="form-control form-control-sm" />
+  src/app/components/admin/admin.component.html:573 -> <input type="text" [(ngModel)]="newSubChildName" class="form-control" placeholder="e.g. Mechanical Keyboards" (keyup.enter)="addSubCategory()" />
+  src/app/components/admin/admin.component.html:703 -> placeholder="Search by order ID, customer name, email, address, status, or amount..."
+  src/app/components/admin/admin.component.html:974 -> placeholder="Search by return ID, order ID, reason, comment, or status..."
+  src/app/components/admin/admin.component.html:1151 -> placeholder="Search by user ID, name, email, role, or phone..."
+  src/app/components/admin/admin.component.html:1394 -> placeholder="Search by payment ID, order ID, gateway ref, method, or status..."
+  src/app/components/admin/admin.component.html:1654 -> placeholder="Search by review ID, product name, reviewer name, or comment..."
+  src/app/components/admin/admin.component.html:2014 -> placeholder="Or enter direct image URL"
+  src/app/components/admin/admin.component.html:2186 -> <input type="text" [(ngModel)]="editingCategory.name" class="form-control" placeholder="Category Name" (keyup.enter)="saveCategoryEdit()" />
+  src/app/components/admin/admin.component.html:2226 -> <input type="text" [(ngModel)]="editingSubCategory.name" class="form-control" placeholder="Subcategory Name" (keyup.enter)="saveSubCategoryEdit()" />
+  src/app/components/auth/forgot-password.component.ts:77 -> [placeholder]="channel === 'EMAIL' ? 'Enter registered email address' : (channel === 'WHATSAPP' ? 'Enter 10-digit WhatsApp number (e.g. 9318302850)' : 'Enter 10-digit registered mobile number')" />
+  src/app/components/auth/forgot-password.component.ts:218 -> .auth-input::placeholder {
+  src/app/components/auth/login.component.ts:68 -> placeholder="Enter your email address"
+  src/app/components/auth/login.component.ts:92 -> placeholder="Enter your password"
+  src/app/components/auth/login.component.ts:137 -> <div class="captcha-loading-placeholder" *ngIf="!captchaSvgSanitized && loadingCaptcha">
+  src/app/components/auth/login.component.ts:180 -> placeholder="Enter 5-character security code"
+  src/app/components/auth/login.component.ts:276 -> <input type="email" [(ngModel)]="customGoogleEmail" placeholder="your.email@gmail.com" class="field-input" style="padding: 0.55rem 0.8rem; font-size: 0.88rem;" />
+  src/app/components/auth/login.component.ts:783 -> .captcha-loading-placeholder {
+  src/app/components/auth/register.component.ts:51 -> <input id="reg-name" type="text" [(ngModel)]="name" name="name" required class="field-input" placeholder="Enter your full name" />
+  src/app/components/auth/register.component.ts:64 -> <input id="reg-email" type="email" [(ngModel)]="email" name="email" required class="field-input" placeholder="Enter your email address" />
+  src/app/components/auth/register.component.ts:76 -> <input id="reg-contact" type="text" [(ngModel)]="contactNum" name="contactNum" class="field-input" placeholder="Enter 10-digit mobile number" />
+  src/app/components/auth/register.component.ts:152 -> placeholder="Or paste direct image URL if preferred"
+  src/app/components/auth/register.component.ts:174 -> placeholder="Create a strong password"
+  src/app/components/auth/reset-password.component.ts:40 -> placeholder="Enter 6-digit OTP"
+  src/app/components/auth/reset-password.component.ts:54 -> placeholder="Enter new password (min 6 chars)" />
+  src/app/components/auth/reset-password.component.ts:66 -> placeholder="Re-enter new password" />
+  src/app/components/auth/reset-password.component.ts:175 -> .auth-input::placeholder {
+  src/app/components/auth/reset-password.component.ts:196 -> .otp-input::placeholder {
+  src/app/components/checkout/checkout.component.html:255 -> placeholder="16-digit card number"
+  src/app/components/checkout/checkout.component.html:266 -> placeholder="Name on card"
+  src/app/components/checkout/checkout.component.html:291 -> placeholder="123"
+  src/app/components/checkout/checkout.component.html:413 -> placeholder="e.g. 4235XXXXXXXX (from banking app)"
+  src/app/components/checkout/checkout.component.html:554 -> <input type="text" [(ngModel)]="rzpUpiId" placeholder="e.g. success@razorpay / mobile@upi" class="rzp-vpa-input" />
+  src/app/components/checkout/checkout.component.html:610 -> <input type="text" [(ngModel)]="rzpCardData.cardNumber" class="rzp-vpa-input font-mono" placeholder="4111 1111 1111 1111" />
+  src/app/components/checkout/checkout.component.html:614 -> <input type="text" [(ngModel)]="rzpCardData.cardHolder" class="rzp-vpa-input" placeholder="MD SADIQUE AMIN" />
+  src/app/components/checkout/checkout.component.html:620 -> <input type="text" [(ngModel)]="rzpCardData.expiryMonth" class="rzp-vpa-input text-center w-16" placeholder="12" />
+  src/app/components/checkout/checkout.component.html:621 -> <input type="text" [(ngModel)]="rzpCardData.expiryYear" class="rzp-vpa-input text-center w-24" placeholder="2030" />
+  src/app/components/checkout/checkout.component.html:626 -> <input type="password" maxlength="4" [(ngModel)]="rzpCardData.cvv" class="rzp-vpa-input text-center" placeholder="123" />
+  src/app/components/checkout/checkout.component.html:684 -> <input type="text" [(ngModel)]="newAddress.fullName" class="form-control" placeholder="Recipient's full name" />
+  src/app/components/checkout/checkout.component.html:688 -> <input type="text" [(ngModel)]="newAddress.phone" class="form-control" placeholder="+91 9876543210" />
+  src/app/components/checkout/checkout.component.html:694 -> <input type="text" [(ngModel)]="newAddress.streetAddress" class="form-control" placeholder="123 Park Avenue, Suite 4" />
+  src/app/components/checkout/checkout.component.html:700 -> <input type="text" [(ngModel)]="newAddress.city" class="form-control" placeholder="Mumbai" />
+  src/app/components/checkout/checkout.component.html:704 -> <input type="text" [(ngModel)]="newAddress.state" class="form-control" placeholder="Maharashtra" />
+  src/app/components/checkout/checkout.component.html:711 -> <input type="text" [(ngModel)]="newAddress.zipCode" class="form-control" placeholder="400001" />
+  src/app/components/checkout/checkout.component.ts:484 -> const isMock = rzpOrder.isMock || rzpOrder.mock || !rzpOrder.keyId ||
+  src/app/components/checkout/checkout.component.ts:485 -> (rzpOrder.keyId && (rzpOrder.keyId.includes('dummy') || rzpOrder.keyId.trim() === '')) ||
+  src/app/components/checkout/checkout.component.ts:490 -> rzpOrder.keyId.includes('dummy') ||
+  src/app/components/checkout/checkout.component.ts:491 -> rzpOrder.keyId.includes('placeholder');
+  src/app/components/header/header.component.html:19 -> <input type="text" [(ngModel)]="searchQuery" (keyup.enter)="onSearch()" placeholder="Search products, brands, categories..." />
+  src/app/components/orders/orders.component.html:28 -> placeholder="Search by Order ID (e.g. #54), product name, payment..."
+  src/app/components/orders/orders.component.html:366 -> <textarea [(ngModel)]="returnComment" rows="3" class="form-control" placeholder="Provide extra details for store admin review..."></textarea>
+  src/app/components/product-detail/product-detail.component.html:92 -> placeholder="Enter 6-digit PIN"
+  src/app/components/product-detail/product-detail.component.html:154 -> <textarea [(ngModel)]="newComment" rows="3" class="form-control" placeholder="Share your experience with this item..."></textarea>
+  src/app/components/product-detail/product-detail.component.html:222 -> <input type="text" [(ngModel)]="newAddress.fullName" placeholder="Full Name *" class="form-control mb-2" />
+  src/app/components/product-detail/product-detail.component.html:223 -> <input type="text" [(ngModel)]="newAddress.phone" placeholder="Phone Number *" class="form-control mb-2" />
+  src/app/components/product-detail/product-detail.component.html:225 -> <input type="text" [(ngModel)]="newAddress.streetAddress" placeholder="Street Address *" class="form-control mb-2" />
+  src/app/components/product-detail/product-detail.component.html:227 -> <input type="text" [(ngModel)]="newAddress.city" placeholder="City *" class="form-control mb-2" />
+  src/app/components/product-detail/product-detail.component.html:228 -> <input type="text" [(ngModel)]="newAddress.state" placeholder="State *" class="form-control mb-2" />
+  src/app/components/product-detail/product-detail.component.html:229 -> <input type="text" [(ngModel)]="newAddress.zipCode" placeholder="PIN Code *" class="form-control mb-2" />
+  src/app/components/product-detail/product-detail.component.html:318 -> <input type="text" [(ngModel)]="buyNowCouponCode" placeholder="Enter coupon (SAVE10, FLAT100, ENTITYKART20)" class="form-control text-xs uppercase" [disabled]="couponApplied" />
+  src/app/components/product-detail/product-detail.component.html:423 -> placeholder="16-digit card number"
+  src/app/components/product-detail/product-detail.component.html:434 -> placeholder="Name on card"
+  src/app/components/product-detail/product-detail.component.html:459 -> placeholder="123"
+  src/app/components/product-detail/product-detail.component.html:581 -> placeholder="e.g. 4235XXXXXXXX (from banking app)"
+  src/app/components/products/products.component.html:34 -> <input type="text" [(ngModel)]="searchKeyword" (keyup.enter)="fetchProducts()" class="form-control" placeholder="Search title, brand..." />
+  src/app/components/products/products.component.html:60 -> <input type="number" [(ngModel)]="minPrice" placeholder="Min" class="form-control" />
+  src/app/components/products/products.component.html:62 -> <input type="number" [(ngModel)]="maxPrice" placeholder="Max" class="form-control" />
+  src/app/components/profile/profile.component.html:145 -> <input type="url" [(ngModel)]="user.profilePicURL" name="profilePicURL" class="form-control" placeholder="Enter image URL (optional)" (input)="profilePicLoadFailed = false" />
+  src/app/components/profile/profile.component.html:152 -> <input type="text" [(ngModel)]="user.name" name="name" class="form-control" placeholder="Enter full name" required />
+  src/app/components/profile/profile.component.html:163 -> <input type="tel" [(ngModel)]="user.contactNum" name="contactNum" class="form-control" placeholder="Enter 10-digit mobile number" />
+  src/app/components/profile/profile.component.html:198 -> <input type="password" [(ngModel)]="oldPassword" name="oldPassword" class="form-control" placeholder="Enter current password" required />
+  src/app/components/profile/profile.component.html:203 -> <input type="password" [(ngModel)]="newPassword" name="newPassword" class="form-control" placeholder="Enter new password (min 6 chars)" required />
+  src/app/components/profile/profile.component.html:208 -> <input type="password" [(ngModel)]="confirmPassword" name="confirmPassword" class="form-control" placeholder="Re-enter new password" required />
+  src/app/components/profile/profile.component.html:308 -> <input type="text" [(ngModel)]="newAddress.fullName" name="fullName" class="form-control" placeholder="Recipient's Name" required />
+  src/app/components/profile/profile.component.html:312 -> <input type="tel" [(ngModel)]="newAddress.phone" name="phone" class="form-control" placeholder="10-digit mobile" required />
+  src/app/components/profile/profile.component.html:318 -> <input type="text" [(ngModel)]="newAddress.streetAddress" name="streetAddress" class="form-control" placeholder="Flat, Building, Street, Landmark" required />
+  src/app/components/profile/profile.component.html:324 -> <input type="text" [(ngModel)]="newAddress.city" name="city" class="form-control" placeholder="City" required />
+  src/app/components/profile/profile.component.html:328 -> <input type="text" [(ngModel)]="newAddress.state" name="state" class="form-control" placeholder="State" required />
+  src/app/components/profile/profile.component.html:332 -> <input type="text" [(ngModel)]="newAddress.zipCode" name="zipCode" class="form-control" placeholder="6-digit ZIP" maxlength="6" required />
+  src/app/components/returns/returns.component.ts:43 -> placeholder="Search by Return ID (#RET-1), Order ID, Product, or Reason..."
+  src/app/components/returns/returns.component.ts:221 -> <textarea [(ngModel)]="newReturnComment" rows="3" class="form-control" placeholder="Provide extra details for store admin review..."></textarea>
+  src/app/components/wishlist/wishlist.component.html:36 -> placeholder="Search saved items by product name or SKU..."
+  src/app/services/wishlist.service.ts:66 -> productImageURL: item.productImageURL || item.productImage || 'assets/placeholder.jpg',
+  src/app/services/wishlist.service.ts:67 -> productImage: item.productImage || item.productImageURL || 'assets/placeholder.jpg'
+
+LocalStorage usages: 59
+  src/app/components/profile/profile.component.ts:78 -> const savedFrame = localStorage.getItem('ek_user_avatar_frame_' + uid) || localStorage.getItem('ek_user_avatar_frame_global');
+  src/app/components/profile/profile.component.ts:180 -> localStorage.setItem('ek_user_avatar_frame_' + uid, frameId);
+  src/app/components/profile/profile.component.ts:181 -> localStorage.setItem('ek_user_avatar_frame_global', frameId);
+  src/app/interceptors/jwt.interceptor.spec.ts:15 -> localStorage.clear();
+  src/app/interceptors/jwt.interceptor.spec.ts:36 -> localStorage.clear();
+  src/app/interceptors/jwt.interceptor.spec.ts:39 -> it('should not attach Authorization header if no token in localStorage', () => {
+  src/app/interceptors/jwt.interceptor.spec.ts:49 -> localStorage.setItem('token', 'fake-jwt-token-12345');
+  src/app/interceptors/jwt.interceptor.spec.ts:50 -> localStorage.setItem('user', JSON.stringify({ userId: 42, role: 'USER' }));
+  src/app/interceptors/jwt.interceptor.spec.ts:62 -> localStorage.setItem('token', 'expired-token');
+  src/app/interceptors/jwt.interceptor.spec.ts:63 -> localStorage.setItem('refreshToken', 'valid-refresh-token');
+  src/app/interceptors/jwt.interceptor.spec.ts:64 -> localStorage.setItem('user', JSON.stringify({ userId: 42, role: 'USER' }));
+  src/app/interceptors/jwt.interceptor.spec.ts:82 -> localStorage.setItem('token', 'expired-token');
+  src/app/interceptors/jwt.interceptor.spec.ts:83 -> localStorage.setItem('refreshToken', 'invalid-refresh-token');
+  src/app/interceptors/jwt.interceptor.ts:8 -> const token = localStorage.getItem('token');
+  src/app/interceptors/jwt.interceptor.ts:20 -> const userRaw = localStorage.getItem('user');
+  src/app/interceptors/jwt.interceptor.ts:38 -> if (error.status === 401 && !isAuthUrl && localStorage.getItem('refreshToken')) {
+  src/app/interceptors/jwt.interceptor.ts:41 -> const newToken = res?.accessToken || res?.token || localStorage.getItem('token');
+  src/app/interceptors/jwt.interceptor.ts:47 -> const userRaw = localStorage.getItem('user');
+  src/app/services/auth.service.spec.ts:14 -> localStorage.clear();
+  src/app/services/auth.service.spec.ts:33 -> localStorage.clear();
+  src/app/services/auth.service.spec.ts:54 -> it('should log in customer and save session to localStorage', () => {
+  src/app/services/auth.service.spec.ts:62 -> expect(localStorage.getItem('token')).toBe('test-jwt-token');
+  src/app/services/auth.service.spec.ts:63 -> expect(JSON.parse(localStorage.getItem('user')!).userId).toBe(1);
+  src/app/services/auth.service.spec.ts:80 -> it('should logout and clear localStorage and emit LOGOUT event', () => {
+  src/app/services/auth.service.spec.ts:81 -> localStorage.setItem('token', 'existing-token');
+  src/app/services/auth.service.spec.ts:82 -> localStorage.setItem('user', JSON.stringify({ userId: 1, role: 'USER' }));
+  src/app/services/auth.service.spec.ts:95 -> expect(localStorage.getItem('token')).toBeNull();
+  src/app/services/auth.service.spec.ts:96 -> expect(localStorage.getItem('user')).toBeNull();
+  src/app/services/auth.service.ts:47 -> token = signal<string | null>(localStorage.getItem('token'));
+  src/app/services/auth.service.ts:55 -> const data = localStorage.getItem('user');
+  src/app/services/auth.service.ts:67 -> localStorage.setItem('user', JSON.stringify(updated));
+  src/app/services/auth.service.ts:96 -> const refreshToken = localStorage.getItem('refreshToken');
+  src/app/services/auth.service.ts:102 -> localStorage.setItem('token', newToken);
+  src/app/services/auth.service.ts:106 -> localStorage.setItem('refreshToken', res.refreshToken);
+  src/app/services/auth.service.ts:128 -> localStorage.setItem('token', res.token);
+  src/app/services/auth.service.ts:130 -> localStorage.setItem('refreshToken', res.refreshToken);
+  src/app/services/auth.service.ts:140 -> localStorage.setItem('user', JSON.stringify(user));
+  src/app/services/auth.service.ts:150 -> const refreshToken = localStorage.getItem('refreshToken');
+  src/app/services/auth.service.ts:155 -> localStorage.removeItem('token');
+  src/app/services/auth.service.ts:156 -> localStorage.removeItem('refreshToken');
+  src/app/services/auth.service.ts:157 -> localStorage.removeItem('user');
+  src/app/services/auth.service.ts:160 -> localStorage.removeItem('ek_guest_cart');
+  src/app/services/auth.service.ts:161 -> localStorage.removeItem('wishlist_count');
+  src/app/services/auth.service.ts:162 -> localStorage.removeItem('wishlist_seen_count');
+  src/app/services/cart.service.spec.ts:13 -> localStorage.clear();
+  src/app/services/cart.service.spec.ts:34 -> localStorage.clear();
+  src/app/services/cart.service.spec.ts:37 -> it('should start with empty guest cart when no items in localStorage', () => {
+  src/app/services/cart.service.ts:65 -> const raw = localStorage.getItem(GUEST_CART_KEY);
+  src/app/services/cart.service.ts:73 -> localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
+  src/app/services/cart.service.ts:81 -> localStorage.removeItem(GUEST_CART_KEY);
+  src/app/services/cart.service.ts:215 -> // Guest mode: save to localStorage
+  src/app/services/wishlist.service.ts:19 -> // Initial check from localStorage
+  src/app/services/wishlist.service.ts:20 -> const seen = parseInt(localStorage.getItem('wishlist_seen_count') || '0', 10);
+  src/app/services/wishlist.service.ts:21 -> const stored = parseInt(localStorage.getItem('wishlist_count') || '0', 10);
+  src/app/services/wishlist.service.ts:49 -> localStorage.removeItem('wishlist_count');
+  src/app/services/wishlist.service.ts:50 -> localStorage.removeItem('wishlist_seen_count');
+  src/app/services/wishlist.service.ts:74 -> localStorage.setItem('wishlist_count', String(items.length));
+  src/app/services/wishlist.service.ts:76 -> const seenCount = parseInt(localStorage.getItem('wishlist_seen_count') || '0', 10);
+  src/app/services/wishlist.service.ts:88 -> localStorage.setItem('wishlist_seen_count', String(this.wishlistCount()));

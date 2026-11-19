@@ -1,0 +1,15 @@
+alias entitykart=/data/data/com.termux/files/usr/bin/entitykart
+alias ek=/data/data/com.termux/files/usr/bin/entitykart
+alias eks="/data/data/com.termux/files/usr/bin/entitykart status"
+alias ekr="/data/data/com.termux/files/usr/bin/entitykart restart"
+alias ekstop="/data/data/com.termux/files/usr/bin/entitykart stop"
+alias ekl="/data/data/com.termux/files/usr/bin/entitykart logs"
+
+# Quick Status on Terminal Launch
+if [ -t 1 ]; then
+    if pgrep -f "gateway.js" >/dev/null 2>&1 && pgrep -f "entitykart-monolith.jar" >/dev/null 2>&1; then
+        echo -e "\033[0;32m● EntityKart Engine: ACTIVE\033[0m (Ports 5000 / 8080 / 3306). Type \033[1;36m'ek'\033[0m to manage."
+    else
+        echo -e "\033[1;33m○ EntityKart Engine: OFFLINE\033[0m. Type \033[1;32m'ek'\033[0m or \033[1;32m'entitykart'\033[0m to start."
+    fi
+fi

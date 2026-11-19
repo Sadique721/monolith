@@ -1,0 +1,77 @@
+admin.service.ts:27 GET -> users: this.http.get<any>(`${this.usersUrl}/all?size=1`),
+admin.service.ts:28 GET -> products: this.http.get<any>(`${this.productsUrl}?size=1`),
+admin.service.ts:29 GET -> orders: this.http.get<any>(`${this.ordersUrl}?size=200`)
+admin.service.ts:46 GET -> return this.http.get<any>(`${this.usersUrl}/all?size=200`).pipe(
+admin.service.ts:53 PATCH -> return this.http.patch<User>(`${this.usersUrl}/${userId}/toggle-status`, {});
+admin.service.ts:58 PATCH -> return this.http.patch<User>(`${this.usersUrl}/${userId}`, { role });
+admin.service.ts:63 GET -> return this.http.get(`${environment.apiUrl}/admin/export/orders/csv`, { responseType: 'blob' });
+auth.service.ts:74 POST -> return this.http.post<any>(`${this.apiUrl}/register`, userData);
+auth.service.ts:79 POST -> return this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials).pipe(
+auth.service.ts:85 POST -> return this.http.post<{ message: string }>(
+auth.service.ts:92 POST -> return this.http.post<{ message: string }>(`${this.apiUrl}/reset-password`, payload);
+auth.service.ts:98 POST -> return this.http.post<any>(`${this.authUrl}/refresh`, { refreshToken }).pipe(
+auth.service.ts:113 GET -> return this.http.get<{ captchaId: string; captchaSvg: string }>(`${this.authUrl}/captcha`);
+auth.service.ts:117 POST -> return this.http.post<{ valid: boolean }>(`${this.authUrl}/verify-captcha`, { captchaId, answer });
+auth.service.ts:121 POST -> return this.http.post<LoginResponse>(`${this.authUrl}/google`, { credential }, { withCredentials: true }).pipe(
+auth.service.ts:151 POST -> this.http.post(`${this.authUrl}/logout`, refreshToken ? { refreshToken } : {}, { withCredentials: true })
+cart.service.ts:153 POST -> return this.http.post<void>(`${this.apiUrl}/merge`, payload, {
+cart.service.ts:206 GET -> return this.http.get<CartItem[]>(this.apiUrl, { params }).pipe(
+cart.service.ts:226 POST -> return this.http.post<void>(`${this.apiUrl}/add`, null, { params }).pipe(
+cart.service.ts:242 PATCH -> return this.http.patch<void>(`${this.apiUrl}/update`, null, { params }).pipe(
+cart.service.ts:257 DELETE -> return this.http.delete<void>(`${this.apiUrl}/remove`, { params }).pipe(
+cart.service.ts:272 DELETE -> return this.http.delete<void>(`${this.apiUrl}/clear`, { params }).pipe(
+cart.service.ts:279 POST -> return this.http.post<any>(`${this.apiUrl}/checkout`, payload).pipe(
+notification.service.ts:120 GET -> return this.http.get<UserNotification[]>(this.apiUrl, { params }).pipe(
+notification.service.ts:139 GET -> this.http.get<{ count: number }>(`${this.apiUrl}/unread-count`, { params }).pipe(
+notification.service.ts:160 POST -> this.http.post(`${this.apiUrl}/mark-all-read`, null, { params }).pipe(
+notification.service.ts:177 POST -> this.http.post(`${this.apiUrl}/${notificationId}/mark-read`, null, { params }).pipe(
+order.service.ts:35 POST -> return this.http.post<any>(`${environment.apiUrl}/cart/checkout`, checkoutPayload);
+order.service.ts:50 POST -> return this.http.post<any>(`${this.apiUrl}/buy-now`, buyNowPayload);
+order.service.ts:61 GET -> return this.http.get<any>(this.apiUrl, { params }).pipe(
+order.service.ts:75 GET -> return this.http.get<Order>(`${this.apiUrl}/${id}`);
+order.service.ts:79 POST -> return this.http.post<Order>(`${this.apiUrl}/${id}/cancel`, {});
+order.service.ts:84 GET -> return this.http.get<any>(`${this.apiUrl}?all=true&size=200`).pipe(
+order.service.ts:92 PATCH -> return this.http.patch<void>(`${this.apiUrl}/${orderId}/status`, null, { params });
+order.service.ts:97 GET -> return this.http.get(`${this.apiUrl}/${orderId}/invoice`, { responseType: 'blob' });
+payment.service.ts:45 POST -> return this.http.post<any>(`${this.apiUrl}/process-card`, payload);
+payment.service.ts:54 POST -> return this.http.post<RazorpayOrderResponse>(`${this.apiUrl}/razorpay/create-order`, null, { params });
+payment.service.ts:69 POST -> return this.http.post<any>(`${this.apiUrl}/razorpay/verify`, null, { params });
+payment.service.ts:73 GET -> return this.http.get<any>(`${this.apiUrl}/order/${orderId}`);
+payment.service.ts:78 GET -> return this.http.get<any[]>(`${this.apiUrl}/all`, {
+product.service.ts:17 GET -> return this.http.get<Category[]>(this.catUrl);
+product.service.ts:50 GET -> return this.http.get<ProductPage>(this.apiUrl, { params: httpParams });
+product.service.ts:54 GET -> return this.http.get<Product>(`${this.apiUrl}/${id}`);
+product.service.ts:58 POST -> return this.http.post<Product>(this.apiUrl, product);
+product.service.ts:62 PATCH -> return this.http.patch<Product>(`${this.apiUrl}/${id}`, product);
+product.service.ts:66 DELETE -> return this.http.delete<void>(`${this.apiUrl}/${id}`);
+product.service.ts:71 POST -> return this.http.post<Category>(this.catUrl, { categoryName: category.categoryName });
+product.service.ts:76 DELETE -> return this.http.delete<void>(`${this.catUrl}/${id}`);
+product.service.ts:81 PATCH -> return this.http.patch<any>(`${this.catUrl}/${id}`, category);
+product.service.ts:86 GET -> return this.http.get<any[]>(`${this.catUrl}/${categoryId}/sub-categories`);
+product.service.ts:91 POST -> return this.http.post<any>(`${this.catUrl}/${categoryId}/sub-categories`, { childCategory: subCategory.childCategory });
+product.service.ts:96 PATCH -> return this.http.patch<any>(`${this.catUrl}/${categoryId}/sub-categories/${subId}`, subCategory);
+product.service.ts:101 DELETE -> return this.http.delete<void>(`${this.catUrl}/${categoryId}/sub-categories/${subId}`);
+product.service.ts:108 POST -> return this.http.post<{ url: string }>(`${this.apiUrl}/upload-image`, formData);
+product.service.ts:113 GET -> return this.http.get<any>(`${environment.apiUrl}/pincodes/check`, {
+return.service.ts:23 POST -> return this.http.post<ReturnRequest>(this.apiUrl, payload);
+return.service.ts:28 GET -> return this.http.get<ReturnRequest[]>(this.apiUrl);
+return.service.ts:33 GET -> return this.http.get<ReturnRequest[]>(this.adminUrl);
+return.service.ts:38 PATCH -> return this.http.patch<ReturnRequest>(`${this.adminUrl}/${returnId}/decision`, {
+review.service.ts:18 GET -> return this.http.get<any>(`${this.apiUrl}/product/${productId}`);
+review.service.ts:30 POST -> return this.http.post<Review>(this.apiUrl, body);
+review.service.ts:40 DELETE -> return this.http.delete<void>(`${this.apiUrl}/${reviewId}`, { params });
+review.service.ts:48 GET -> return this.http.get<any>(`${this.apiUrl}/all`, { params });
+review.service.ts:53 GET -> return this.http.get<any>(`${this.apiUrl}/admin/stats`);
+user.service.ts:24 GET -> return this.http.get<User>(`${this.apiUrl}/profile?userId=${uid}`);
+user.service.ts:31 PATCH -> return this.http.patch<User>(`${this.apiUrl}/${uid}`, data);
+user.service.ts:35 POST -> return this.http.post<{ message: string }>(`${this.apiUrl}/change-password`, payload);
+user.service.ts:42 POST -> return this.http.post<{ url: string }>(`${this.apiUrl}/upload-avatar`, formData);
+user.service.ts:47 GET -> return this.http.get<Address[]>(`${this.apiUrl}/addresses`);
+user.service.ts:52 POST -> return this.http.post<Address>(`${this.apiUrl}/addresses`, address);
+user.service.ts:57 PATCH -> return this.http.patch<Address>(`${this.apiUrl}/addresses/${id}`, address);
+user.service.ts:62 DELETE -> return this.http.delete<void>(`${this.apiUrl}/addresses/${id}`);
+user.service.ts:67 POST -> return this.http.post<void>(`${this.apiUrl}/deactivate`, null);
+wishlist.service.ts:61 GET -> return this.http.get<any>(this.apiUrl, { params }).pipe(
+wishlist.service.ts:98 POST -> return this.http.post<void>(`${this.apiUrl}/add`, null, { params }).pipe(
+wishlist.service.ts:113 DELETE -> return this.http.delete<void>(`${this.apiUrl}/remove`, { params }).pipe(
+wishlist.service.ts:128 DELETE -> return this.http.delete<void>(`${this.apiUrl}/clear`, { params }).pipe(

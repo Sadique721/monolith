@@ -1,0 +1,940 @@
+[
+  {
+    "controller": "AddressController.java",
+    "method": "POST",
+    "path": "/api/users/addresses",
+    "fn": "addAddress",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "AddressController.java",
+    "method": "GET",
+    "path": "/api/users/addresses",
+    "fn": "getAddresses",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "AddressController.java",
+    "method": "DELETE",
+    "path": "/api/users/addresses/{addressId}",
+    "fn": "deleteAddress",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "AddressController.java",
+    "method": "PUT",
+    "path": "/api/users/addresses/{addressId}",
+    "fn": "updateAddress",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/orders/excel",
+    "fn": "exportOrdersToExcel",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/products/excel",
+    "fn": "exportProductsToExcel",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/users/excel",
+    "fn": "exportUsersToExcel",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/payments/excel",
+    "fn": "exportPaymentsToExcel",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/returns/excel",
+    "fn": "exportReturnsToExcel",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/reviews/excel",
+    "fn": "exportReviewsToExcel",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/wishlist/excel",
+    "fn": "exportWishlistToExcel",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/orders/csv",
+    "fn": "exportOrdersToCsv",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/products/csv",
+    "fn": "exportProductsToCsv",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/orders/word",
+    "fn": "exportOrdersToWord",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/products/word",
+    "fn": "exportProductsToWord",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/users/word",
+    "fn": "exportUsersToWord",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/payments/word",
+    "fn": "exportPaymentsToWord",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/returns/word",
+    "fn": "exportReturnsToWord",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/reviews/word",
+    "fn": "exportReviewsToWord",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "GET",
+    "path": "/api/admin/export/wishlist/word",
+    "fn": "exportWishlistToWord",
+    "params": "HttpServletResponse response"
+  },
+  {
+    "controller": "AdminExportController.java",
+    "method": "POST",
+    "path": "/api/admin/export/send-report",
+    "fn": "sendReportEmail",
+    "params": "@RequestParam String reportType, @RequestParam String email"
+  },
+  {
+    "controller": "AdminReturnController.java",
+    "method": "GET",
+    "path": "/api/admin/returns",
+    "fn": "getAllReturns",
+    "params": "@RequestParam(required = false"
+  },
+  {
+    "controller": "AdminReturnController.java",
+    "method": "GET",
+    "path": "/api/admin/returns/{returnId}",
+    "fn": "getReturn",
+    "params": "@PathVariable Long returnId"
+  },
+  {
+    "controller": "AdminReturnController.java",
+    "method": "PATCH",
+    "path": "/api/admin/returns/{returnId}/decision",
+    "fn": "processDecision",
+    "params": "@PathVariable Long returnId, @Valid @RequestBody AdminDecisionRequest decisionRequest"
+  },
+  {
+    "controller": "AdminReturnController.java",
+    "method": "POST",
+    "path": "/api/admin/returns/{returnId}/refund",
+    "fn": "processRefund",
+    "params": "@PathVariable Long returnId"
+  },
+  {
+    "controller": "AdminReturnController.java",
+    "method": "GET",
+    "path": "/api/admin/returns/order/{orderId}",
+    "fn": "getReturnsByOrder",
+    "params": "@PathVariable Long orderId"
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "fn": "login",
+    "params": "@Valid @RequestBody LoginRequest loginRequest, @RequestHeader(value = \"User-Agent\", required = false"
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "POST",
+    "path": "/api/auth/refresh",
+    "fn": "refresh",
+    "params": "@CookieValue(value = \"ek_refresh_token\", required = false"
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "fn": "logout",
+    "params": "@CookieValue(value = \"ek_refresh_token\", required = false"
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "POST",
+    "path": "/api/auth/logout-all",
+    "fn": "logoutAll",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "GET",
+    "path": "/api/auth/sessions",
+    "fn": "getSessions",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "DELETE",
+    "path": "/api/auth/sessions/{sessionId}",
+    "fn": "revokeSession",
+    "params": "@PathVariable Long sessionId, @RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "GET",
+    "path": "/api/auth/captcha",
+    "fn": "getCaptcha",
+    "params": ""
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "POST",
+    "path": "/api/auth/verify-captcha",
+    "fn": "verifyCaptcha",
+    "params": "@RequestBody Map<String, String> body"
+  },
+  {
+    "controller": "AuthController.java",
+    "method": "POST",
+    "path": "/api/auth/google",
+    "fn": "googleLogin",
+    "params": "@RequestBody GoogleAuthDTO googleAuthDTO, @RequestHeader(value = \"User-Agent\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "POST",
+    "path": "/api/cart/add",
+    "fn": "addToCart",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "PUT",
+    "path": "/api/cart/update",
+    "fn": "updateQuantity",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "DELETE",
+    "path": "/api/cart/remove",
+    "fn": "removeItem",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "DELETE",
+    "path": "/api/cart/clear",
+    "fn": "clearCart",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "GET",
+    "path": "/api/cart",
+    "fn": "getCart",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "GET",
+    "path": "/api/cart/{customerId}",
+    "fn": "getCartByPath",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "GET",
+    "path": "/api/cart/total",
+    "fn": "getCartTotal",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "POST",
+    "path": "/api/cart/checkout",
+    "fn": "checkout",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "POST",
+    "path": "/api/cart/validate-coupon",
+    "fn": "validateCoupon",
+    "params": "@RequestParam String code, @RequestParam Double cartTotal"
+  },
+  {
+    "controller": "CartController.java",
+    "method": "POST",
+    "path": "/api/cart/merge",
+    "fn": "mergeGuestCart",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "GET",
+    "path": "/api/categories",
+    "fn": "getAllCategories",
+    "params": ""
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "POST",
+    "path": "/api/categories",
+    "fn": "createCategory",
+    "params": "@RequestBody CategoryEntity category"
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "PUT",
+    "path": "/api/categories/{id}",
+    "fn": "updateCategory",
+    "params": "@PathVariable Long id, @RequestBody CategoryDTO categoryDTO"
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "GET",
+    "path": "/api/categories/{categoryId}/sub-categories",
+    "fn": "getSubCategories",
+    "params": "@PathVariable Long categoryId"
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "POST",
+    "path": "/api/categories/{categoryId}/sub-categories",
+    "fn": "createSubCategory",
+    "params": "@PathVariable Long categoryId, @RequestBody SubCategoryEntity subCategory"
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "PUT",
+    "path": "/api/categories/{categoryId}/sub-categories/{subId}",
+    "fn": "updateSubCategory",
+    "params": "@PathVariable Long categoryId, @PathVariable Long subId, @RequestBody SubCategoryEntity subCategory"
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "DELETE",
+    "path": "/api/categories/{id}",
+    "fn": "deleteCategory",
+    "params": "@PathVariable Long id"
+  },
+  {
+    "controller": "CategoryController.java",
+    "method": "DELETE",
+    "path": "/api/categories/{categoryId}/sub-categories/{subId}",
+    "fn": "deleteSubCategory",
+    "params": "@PathVariable Long categoryId, @PathVariable Long subId"
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "GET",
+    "path": "/api/notifications",
+    "fn": "getMyNotifications",
+    "params": "@RequestParam(required = false"
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "GET",
+    "path": "/api/notifications/unread-count",
+    "fn": "getUnreadCount",
+    "params": "@RequestParam(required = false"
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "GET",
+    "path": "/api/notifications",
+    "fn": "getAll",
+    "params": ""
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "GET",
+    "path": "/api/notifications/user/{userId}",
+    "fn": "getByUser",
+    "params": "@PathVariable Long userId"
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "GET",
+    "path": "/api/notifications/failed",
+    "fn": "getFailed",
+    "params": ""
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "POST",
+    "path": "/api/notifications/{id}/retry",
+    "fn": "retry",
+    "params": "@PathVariable Long id"
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "POST",
+    "path": "/api/notifications/welcome",
+    "fn": "sendWelcome",
+    "params": "@RequestParam Long userId, @RequestParam String email, @RequestParam String name, @RequestParam(required = false"
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "GET",
+    "path": "/api/notifications/gateway-status",
+    "fn": "getGatewayStatus",
+    "params": ""
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "POST",
+    "path": "/api/notifications/test-sms",
+    "fn": "testSms",
+    "params": "@RequestParam String phone, @RequestParam(defaultValue = \"Test SMS from EntityKart Monolith\""
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "POST",
+    "path": "/api/notifications/test-whatsapp",
+    "fn": "testWhatsApp",
+    "params": "@RequestParam String phone, @RequestParam(defaultValue = \"\ud83d\udecd\ufe0f *EntityKart*: WhatsApp test notification!\""
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "POST",
+    "path": "/api/notifications/send-otp",
+    "fn": "sendOtp",
+    "params": "@RequestParam String phone, @RequestParam(required = false"
+  },
+  {
+    "controller": "NotificationController.java",
+    "method": "POST",
+    "path": "/api/notifications/demo/all-14",
+    "fn": "triggerAll14Notifications",
+    "params": "@RequestParam(required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "GET",
+    "path": "/api/orders/{orderId}/invoice",
+    "fn": "downloadInvoice",
+    "params": "@PathVariable Long orderId, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "GET",
+    "path": "/api/orders/{orderId}/invoice/view",
+    "fn": "viewInvoiceInline",
+    "params": "@PathVariable Long orderId, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "POST",
+    "path": "/api/orders",
+    "fn": "createOrder",
+    "params": "@RequestBody CartCheckoutEvent event"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "GET",
+    "path": "/api/orders/{orderId}",
+    "fn": "getOrder",
+    "params": "@PathVariable Long orderId, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "GET",
+    "path": "/api/orders/customer/{customerId}",
+    "fn": "getCustomerOrders",
+    "params": "@PathVariable Long customerId, Pageable pageable, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "GET",
+    "path": "/api/orders/, ",
+    "fn": "getAllOrders",
+    "params": "@RequestParam(value = \"customerId\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "POST",
+    "path": "/api/orders/{orderId}/cancel",
+    "fn": "cancelOrder",
+    "params": "@PathVariable Long orderId, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "POST",
+    "path": "/api/orders/buy-now",
+    "fn": "buyNow",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "PUT",
+    "path": "/api/orders/{orderId}/status",
+    "fn": "updateStatus",
+    "params": "@PathVariable Long orderId, @RequestParam String status, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "PATCH",
+    "path": "/api/orders/{orderId}/status",
+    "fn": "patchStatus",
+    "params": "@PathVariable Long orderId, @RequestParam String status, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "OrderController.java",
+    "method": "PUT",
+    "path": "/api/orders/{orderId}/payment-status",
+    "fn": "updatePaymentStatus",
+    "params": "@PathVariable Long orderId, @RequestParam String status, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/process-card",
+    "fn": "processCardPayment",
+    "params": "@RequestBody PaymentRequest request, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/process-offline",
+    "fn": "processOfflinePayment",
+    "params": "@RequestParam Long orderId, @RequestParam(required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/process-netbanking",
+    "fn": "processNetBankingPayment",
+    "params": "@RequestParam Long orderId, @RequestParam(required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/process-wallet",
+    "fn": "processWalletPayment",
+    "params": "@RequestParam Long orderId, @RequestParam(required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/process-emi",
+    "fn": "processEmiPayment",
+    "params": "@RequestBody EmiPaymentRequest req, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/assign-cod-transaction/{orderId}",
+    "fn": "assignCodTransaction",
+    "params": "@PathVariable Long orderId, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "GET",
+    "path": "/api/payments/order/{orderId}",
+    "fn": "getPaymentByOrder",
+    "params": "@PathVariable Long orderId, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "GET",
+    "path": "/api/payments/, ",
+    "fn": "getAllPayments",
+    "params": "@RequestHeader(value = \"X-User-Role\", required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/razorpay/create-order",
+    "fn": "createRazorpayOrder",
+    "params": "@RequestParam Long orderId, @RequestParam(required = false"
+  },
+  {
+    "controller": "PaymentController.java",
+    "method": "POST",
+    "path": "/api/payments/razorpay/verify",
+    "fn": "verifyRazorpayPayment",
+    "params": "@RequestParam Long orderId, @RequestParam(required = false"
+  },
+  {
+    "controller": "PincodeController.java",
+    "method": "GET",
+    "path": "/api/pincodes/check",
+    "fn": "checkPincodeParam",
+    "params": "@RequestParam String pincode"
+  },
+  {
+    "controller": "PincodeController.java",
+    "method": "GET",
+    "path": "/api/pincodes/{pincode}",
+    "fn": "checkPincodePath",
+    "params": "@PathVariable String pincode"
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "POST",
+    "path": "/api/products",
+    "fn": "createProduct",
+    "params": "@RequestBody ProductDTO productDTO"
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "POST",
+    "path": "/api/products/upload-image",
+    "fn": "uploadProductImage",
+    "params": "@RequestParam(\"file\""
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "GET",
+    "path": "/api/products/{id}",
+    "fn": "getProduct",
+    "params": "@PathVariable Long id"
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "GET",
+    "path": "/api/products",
+    "fn": "getProducts",
+    "params": "@RequestParam(required = false"
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "GET",
+    "path": "/api/products/batch",
+    "fn": "getProductsBatch",
+    "params": "@RequestParam(\"ids\""
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "GET",
+    "path": "/api/products/all",
+    "fn": "getAllProducts",
+    "params": ""
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "PUT",
+    "path": "/api/products/{id}",
+    "fn": "updateProduct",
+    "params": "@PathVariable Long id, @RequestBody ProductDTO productDTO"
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "DELETE",
+    "path": "/api/products/{id}",
+    "fn": "deleteProduct",
+    "params": "@PathVariable Long id"
+  },
+  {
+    "controller": "ProductController.java",
+    "method": "GET",
+    "path": "/api/products/stats",
+    "fn": "getProductStats",
+    "params": ""
+  },
+  {
+    "controller": "ReturnController.java",
+    "method": "POST",
+    "path": "/api/returns",
+    "fn": "createReturn",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "ReturnController.java",
+    "method": "GET",
+    "path": "/api/returns",
+    "fn": "getReturns",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "ReturnController.java",
+    "method": "GET",
+    "path": "/api/returns/my",
+    "fn": "getMyReturns",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "ReturnController.java",
+    "method": "GET",
+    "path": "/api/returns/{returnId}",
+    "fn": "getReturnById",
+    "params": "@PathVariable Long returnId, @RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "POST",
+    "path": "/api/reviews",
+    "fn": "createReview",
+    "params": "@Valid @RequestBody ReviewRequest request"
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "PUT",
+    "path": "/api/reviews/{reviewId}",
+    "fn": "updateReview",
+    "params": "@PathVariable Long reviewId, @Valid @RequestBody ReviewRequest request"
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "DELETE",
+    "path": "/api/reviews/{reviewId}",
+    "fn": "deleteReview",
+    "params": "@PathVariable Long reviewId, @RequestParam Long customerId, @RequestParam(required = false, defaultValue = \"false\""
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "GET",
+    "path": "/api/reviews/product/{productId}",
+    "fn": "getProductReviews",
+    "params": "@PathVariable Long productId, Pageable pageable"
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "GET",
+    "path": "/api/reviews/customer/{customerId}",
+    "fn": "getCustomerReviews",
+    "params": "@PathVariable Long customerId, Pageable pageable"
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "GET",
+    "path": "/api/reviews/product/{productId}/stats",
+    "fn": "getProductStats",
+    "params": "@PathVariable Long productId"
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "GET",
+    "path": "/api/reviews/, ",
+    "fn": "getAllReviews",
+    "params": "Pageable pageable"
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "GET",
+    "path": "/api/reviews/admin/stats",
+    "fn": "getAdminReviewStats",
+    "params": ""
+  },
+  {
+    "controller": "ReviewController.java",
+    "method": "GET",
+    "path": "/api/reviews/admin/distribution",
+    "fn": "getAdminReviewDistribution",
+    "params": ""
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/register",
+    "fn": "register",
+    "params": "@Valid @RequestBody UserDTO userDTO"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/login",
+    "fn": "login",
+    "params": "@Valid @RequestBody LoginRequest loginRequest, HttpServletRequest httpRequest"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/refresh-token",
+    "fn": "refreshToken",
+    "params": "@RequestBody Map<String, String> body"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/forgot-password",
+    "fn": "forgotPassword",
+    "params": "@RequestParam(required = false"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/upload-avatar",
+    "fn": "uploadAvatar",
+    "params": "@RequestParam(\"file\""
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/reset-password",
+    "fn": "resetPassword",
+    "params": "@RequestBody Map<String, String> body"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/change-password",
+    "fn": "changePassword",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "UserController.java",
+    "method": "GET",
+    "path": "/api/users/sessions",
+    "fn": "getActiveSessions",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "UserController.java",
+    "method": "DELETE",
+    "path": "/api/users/sessions/{sessionId}",
+    "fn": "revokeSession",
+    "params": "@PathVariable Long sessionId, @RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "UserController.java",
+    "method": "DELETE",
+    "path": "/api/users/sessions",
+    "fn": "revokeAllSessions",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "UserController.java",
+    "method": "GET",
+    "path": "/api/users/all",
+    "fn": "getAllUsers",
+    "params": "@RequestHeader(value = \"X-User-Role\", required = false"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "GET",
+    "path": "/api/users/profile",
+    "fn": "getProfile",
+    "params": "@RequestParam(value = \"userId\", required = false"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "GET",
+    "path": "/api/users/{id}",
+    "fn": "getUserById",
+    "params": "@PathVariable Long id, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "PUT",
+    "path": "/api/users/{id}",
+    "fn": "updateUser",
+    "params": "@PathVariable Long id, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "DELETE",
+    "path": "/api/users/{id}",
+    "fn": "deleteUser",
+    "params": "@PathVariable Long id, @RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "POST",
+    "path": "/api/users/deactivate",
+    "fn": "deactivateAccount",
+    "params": "@RequestHeader(\"X-Customer-Id\""
+  },
+  {
+    "controller": "UserController.java",
+    "method": "PATCH",
+    "path": "/api/users/{id}/toggle-status",
+    "fn": "toggleUserStatus",
+    "params": "@PathVariable Long id, @RequestHeader(value = \"X-User-Role\", required = false"
+  },
+  {
+    "controller": "UserController.java",
+    "method": "GET",
+    "path": "/api/users/stats",
+    "fn": "getUserStats",
+    "params": "@RequestHeader(value = \"X-User-Role\", required = false"
+  },
+  {
+    "controller": "WishlistController.java",
+    "method": "POST",
+    "path": "/api/wishlist/add",
+    "fn": "addToWishlist",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "WishlistController.java",
+    "method": "DELETE",
+    "path": "/api/wishlist/remove",
+    "fn": "removeFromWishlist",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "WishlistController.java",
+    "method": "DELETE",
+    "path": "/api/wishlist/clear",
+    "fn": "clearWishlist",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "WishlistController.java",
+    "method": "GET",
+    "path": "/api/wishlist",
+    "fn": "getWishlist",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "WishlistController.java",
+    "method": "GET",
+    "path": "/api/wishlist/paginated",
+    "fn": "getWishlistPaginated",
+    "params": "@RequestHeader(value = \"X-Customer-Id\", required = false"
+  },
+  {
+    "controller": "WishlistController.java",
+    "method": "GET",
+    "path": "/api/wishlist/all",
+    "fn": "getAllWishlistItems",
+    "params": "@RequestHeader(value = \"X-User-Role\", required = false"
+  }
+]
