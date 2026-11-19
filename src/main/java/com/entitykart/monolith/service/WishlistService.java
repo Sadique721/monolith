@@ -3,6 +3,7 @@ package com.entitykart.monolith.service;
 import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.dto.response.WishlistItemDTO;
 import com.entitykart.monolith.entity.WishlistItemEntity;
+import com.entitykart.monolith.repository.ProductRepository;
 import com.entitykart.monolith.repository.WishlistRepository;
 import com.entitykart.monolith.mapper.WishlistMapper;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class WishlistService {
 
     private final WishlistRepository wishlistRepository;
+    private final ProductRepository productRepository;
     private final ProductService productService;
     private final WishlistMapper wishlistMapper;
 
@@ -28,27 +30,55 @@ public class WishlistService {
         if (customerId == null || productId == null) {
             throw new RuntimeException("Customer ID and Product ID cannot be null");
         }
-        if (wishlistRepository.existsByCustomerIdAndProductId(customerId, productId)) {
-            throw new RuntimeException("Product already in wishlist");
+        if (!productRepository.existsById(productId)) {
+            throw new RuntimeException("Cannot add non-existent or deleted product to wishlist: " + productId);
+        }
+        java.util.Optional<WishlistItemEntity> anyExisting = wishlistRepository.findAnyByCustomerIdAndProductId(customerId, productId);
+        if (anyExisting.isPresent()) {
+            WishlistItemEntity existing = anyExisting.get();
+            if (existing.isDeleted()) {
+                existing.setDeleted(false);
+                existing.setDeletedAt(null);
+                wishlistRepository.save(existing);
+                log.info("Restored product {} to wishlist of customer {}", productId, customerId);
+                return;
+            } else {
+                throw new RuntimeException("Product already in wishlist");
+            }
         }
 
         WishlistItemEntity item = new WishlistItemEntity();
         item.setCustomerId(customerId);
         item.setProductId(productId);
-        wishlistRepository.save(item);
+        item.setDeleted(false);
+        try {
+            wishlistRepository.save(item);
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            log.info("Concurrent wishlist add/restore race handled for customerId={} productId={}", customerId, productId);
+        }
 
         log.info("Added product {} to wishlist of customer {}", productId, customerId);
     }
 
     @Transactional
     public void removeFromWishlist(Long customerId, Long productId) {
-        wishlistRepository.deleteByCustomerIdAndProductId(customerId, productId);
+        java.util.Optional<WishlistItemEntity> itemOpt = wishlistRepository.findByCustomerIdAndProductId(customerId, productId);
+        itemOpt.ifPresent(item -> {
+            item.setDeleted(true);
+            item.setDeletedAt(java.time.LocalDateTime.now());
+            wishlistRepository.delete(item);
+        });
         log.info("Removed product {} from wishlist of customer {}", productId, customerId);
     }
 
     @Transactional
     public void clearWishlist(Long customerId) {
-        wishlistRepository.deleteByCustomerId(customerId);
+        List<WishlistItemEntity> items = wishlistRepository.findByCustomerId(customerId);
+        for (WishlistItemEntity item : items) {
+            item.setDeleted(true);
+            item.setDeletedAt(java.time.LocalDateTime.now());
+            wishlistRepository.delete(item);
+        }
         log.info("Cleared wishlist for customer {}", customerId);
     }
 

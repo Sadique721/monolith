@@ -24,11 +24,11 @@ export class UserService {
     return this.http.get<User>(`${this.apiUrl}/profile?userId=${uid}`);
   }
 
-  /** PUT /api/users/{id} */
+  /** PATCH /api/users/{id} */
   updateProfile(data: Partial<User>): Observable<User> {
     const uid = this.userId;
     if (!uid) throw new Error('Not logged in');
-    return this.http.put<User>(`${this.apiUrl}/${uid}`, data);
+    return this.http.patch<User>(`${this.apiUrl}/${uid}`, data);
   }
 
   changePassword(payload: { oldPassword: string; newPassword: string }): Observable<{ message: string }> {
@@ -52,9 +52,9 @@ export class UserService {
     return this.http.post<Address>(`${this.apiUrl}/addresses`, address);
   }
 
-  /** PUT /api/users/addresses/{id} */
+  /** PATCH /api/users/addresses/{id} */
   updateAddress(id: number, address: Address): Observable<Address> {
-    return this.http.put<Address>(`${this.apiUrl}/addresses/${id}`, address);
+    return this.http.patch<Address>(`${this.apiUrl}/addresses/${id}`, address);
   }
 
   /** DELETE /api/users/addresses/{id} */

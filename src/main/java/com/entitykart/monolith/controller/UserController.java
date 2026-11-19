@@ -182,7 +182,7 @@ public class UserController {
         return userService.getUserById(id);
     }
 
-    @PutMapping("/{id}")
+    @PatchMapping("/{id}")
     public UserDTO updateUser(@PathVariable Long id,
                               @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInUserId,
                               @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
@@ -192,6 +192,16 @@ public class UserController {
             throw new RuntimeException("Unauthorized to update this profile");
         }
         return userService.updateUser(id, userDTO, isAdmin);
+    }
+
+    @PatchMapping("/{id}/restore")
+    public void restoreUser(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
+        if (!"ADMIN".equalsIgnoreCase(loggedInUserRole)) {
+            throw new RuntimeException("Access denied: Admin role required");
+        }
+        userService.restoreUser(id);
     }
 
     @DeleteMapping("/{id}")

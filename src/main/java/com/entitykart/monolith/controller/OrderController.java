@@ -172,7 +172,7 @@ public class OrderController {
         return orderService.buyNow(request);
     }
 
-    @PutMapping("/{orderId}/status")
+    @PatchMapping("/{orderId}/status")
     public void updateStatus(
             @PathVariable Long orderId,
             @RequestParam String status,
@@ -184,19 +184,7 @@ public class OrderController {
         orderService.updateOrderStatus(orderId, status);
     }
 
-    @PatchMapping("/{orderId}/status")
-    public void patchStatus(
-            @PathVariable Long orderId,
-            @RequestParam String status,
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
-        if (loggedInCustomerId != null && !"ADMIN".equalsIgnoreCase(loggedInUserRole)) {
-            throw new RuntimeException("Access Denied: Admin role required to update order status");
-        }
-        orderService.updateOrderStatus(orderId, status);
-    }
-
-    @PutMapping("/{orderId}/payment-status")
+    @PatchMapping("/{orderId}/payment-status")
     public void updatePaymentStatus(
             @PathVariable Long orderId,
             @RequestParam String status,

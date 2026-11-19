@@ -9,6 +9,7 @@ import com.entitykart.monolith.repository.CategoryRepository;
 import com.entitykart.monolith.repository.SubCategoryRepository;
 import com.entitykart.monolith.repository.ReviewRepository;
 import com.entitykart.monolith.mapper.ProductMapper;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -161,19 +162,77 @@ public class ProductService {
     public ProductDTO updateProduct(Long id, ProductDTO dto) {
         ProductEntity product = productRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));
-        product.setProductName(dto.getProductName());
-        product.setDescription(dto.getDescription());
-        product.setBrand(dto.getBrand());
-        product.setPrice(dto.getPrice());
-        product.setMrp(dto.getMrp());
-        product.setStockQuantity(dto.getStockQuantity());
-        product.setSku(dto.getSku());
-        product.setMainImageURL(dto.getMainImageURL());
-        product.setCategoryId(dto.getCategoryId());
-        product.setSubCategoryId(dto.getSubCategoryId());
-        product.setSellerId(dto.getSellerId());
-        if (dto.getStatus() != null) {
-            product.setStatus(dto.getStatus());
+        if (dto.getProductName() != null && !dto.getProductName().isBlank()) {
+            product.setProductName(dto.getProductName().trim());
+        }
+        if (dto.getDescription() != null) {
+            product.setDescription(dto.getDescription());
+        }
+        if (dto.getBrand() != null && !dto.getBrand().isBlank()) {
+            product.setBrand(dto.getBrand().trim());
+        }
+        if (dto.getPrice() != null) {
+            if (dto.getPrice().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Product price cannot be negative");
+            }
+            product.setPrice(dto.getPrice());
+        }
+        if (dto.getMrp() != null) {
+            if (dto.getMrp().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("MRP cannot be negative");
+            }
+            product.setMrp(dto.getMrp());
+        }
+        if (dto.getStockQuantity() != null) {
+            if (dto.getStockQuantity() < 0) {
+                throw new IllegalArgumentException("Stock quantity cannot be negative");
+            }
+            product.setStockQuantity(dto.getStockQuantity());
+            if (dto.getStockQuantity() == 0) {
+                product.setStatus("OutOfStock");
+            } else if ("OutOfStock".equalsIgnoreCase(product.getStatus())) {
+                product.setStatus("Available");
+            }
+        }
+        if (dto.getSku() != null && !dto.getSku().isBlank()) {
+            product.setSku(dto.getSku().trim());
+        }
+        if (dto.getMainImageURL() != null && !dto.getMainImageURL().isBlank()) {
+            product.setMainImageURL(dto.getMainImageURL().trim());
+        }
+        if (dto.getCategoryId() != null) {
+            product.setCategoryId(dto.getCategoryId());
+        }
+        if (dto.getSubCategoryId() != null) {
+            product.setSubCategoryId(dto.getSubCategoryId());
+        }
+        if (dto.getSellerId() != null) {
+            product.setSellerId(dto.getSellerId());
+        }
+        if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
+            product.setStatus(dto.getStatus().trim());
+        }
+        ProductEntity saved = productRepository.save(product);
+        return enrichProductDTO(productMapper.toDTO(saved));
+    }
+
+    @Transactional
+    public ProductDTO adjustStock(Long id, Integer adjustment) {
+        if (adjustment == null) {
+            throw new IllegalArgumentException("Adjustment amount cannot be null");
+        }
+        ProductEntity product = productRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));
+        int current = (product.getStockQuantity() != null ? product.getStockQuantity() : 0);
+        int newStock = current + adjustment;
+        if (newStock < 0) {
+            throw new IllegalArgumentException("Resulting stock quantity cannot be negative. Current: " + current + ", adjustment: " + adjustment);
+        }
+        product.setStockQuantity(newStock);
+        if (newStock == 0) {
+            product.setStatus("OutOfStock");
+        } else if ("OutOfStock".equalsIgnoreCase(product.getStatus())) {
+            product.setStatus("Available");
         }
         ProductEntity saved = productRepository.save(product);
         return enrichProductDTO(productMapper.toDTO(saved));
@@ -183,7 +242,19 @@ public class ProductService {
     public void deleteProduct(Long id) {
         ProductEntity product = productRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Product not found: " + id));
-        productRepository.delete(product);
+        product.setDeleted(true);
+        product.setDeletedAt(java.time.LocalDateTime.now());
+        product.setStatus("DELETED");
+        productRepository.save(product);
+
+        // Cascade soft delete to associated variants
+        productVariantRepository.softDeleteByProductId(id);
+    }
+
+    @Transactional
+    public void restoreProduct(Long id) {
+        productRepository.restoreProductById(id);
+        productVariantRepository.restoreByProductId(id);
     }
 
     @Transactional(readOnly = true)

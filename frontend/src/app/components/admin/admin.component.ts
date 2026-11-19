@@ -1284,7 +1284,7 @@ export class AdminComponent implements OnInit {
         }
         this.showToast(`Order #${orderId} status updated to ${status}`);
       },
-      error: () => this.showToast('Failed to update status', true)
+      error: (err) => this.showToast(err.error?.message || err.message || 'Failed to update order status', true)
     });
   }
 
@@ -1311,7 +1311,8 @@ export class AdminComponent implements OnInit {
       next: () => {
         this.loadUsers();
         this.showToast('User status toggled.');
-      }
+      },
+      error: (err) => this.showToast(err.error?.message || err.message || 'Failed to toggle user status', true)
     });
   }
 
@@ -1323,7 +1324,8 @@ export class AdminComponent implements OnInit {
         a.href = url;
         a.download = 'Orders_Report.csv';
         a.click();
-      }
+      },
+      error: (err) => this.showToast('Failed to export CSV: ' + (err.error?.message || err.message || 'Server error'), true)
     });
   }
 

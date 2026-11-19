@@ -103,15 +103,44 @@ public class CartService {
 
         if (existing != null) {
             existing.setQuantity(existing.getQuantity() + quantity);
+            existing.setPrice(actualPrice);
             cartRepository.save(existing);
         } else {
-            CartItemEntity item = new CartItemEntity();
-            item.setCustomerId(customerId);
-            item.setProductId(productId);
-            item.setVariantId(variantId);
-            item.setQuantity(quantity);
-            item.setPrice(actualPrice);
-            cartRepository.save(item);
+            java.util.Optional<CartItemEntity> softDeleted = java.util.Optional.empty();
+            try {
+                softDeleted = cartRepository.findAnyByCustomerIdAndProductIdAndVariantId(customerId, productId, variantId);
+            } catch (Exception ignored) {}
+
+            if (softDeleted.isPresent() && softDeleted.get().isDeleted()) {
+                CartItemEntity item = softDeleted.get();
+                item.setDeleted(false);
+                item.setDeletedAt(null);
+                item.setQuantity(quantity);
+                item.setPrice(actualPrice);
+                cartRepository.save(item);
+            } else {
+                CartItemEntity item = new CartItemEntity();
+                item.setCustomerId(customerId);
+                item.setProductId(productId);
+                item.setVariantId(variantId);
+                item.setQuantity(quantity);
+                item.setPrice(actualPrice);
+                item.setDeleted(false);
+                try {
+                    cartRepository.save(item);
+                } catch (org.springframework.dao.DataIntegrityViolationException e) {
+                    log.info("Concurrent cart insert race detected for customerId={} productId={} variantId={}. Merging quantity.", customerId, productId, variantId);
+                    CartItemEntity raceItem = (variantId != null)
+                            ? cartRepository.findByCustomerIdAndProductIdAndVariantId(customerId, productId, variantId).orElse(null)
+                            : cartRepository.findByCustomerIdAndProductId(customerId, productId).orElse(null);
+                    if (raceItem != null) {
+                        raceItem.setQuantity(raceItem.getQuantity() + quantity);
+                        raceItem.setDeleted(false);
+                        raceItem.setDeletedAt(null);
+                        cartRepository.save(raceItem);
+                    }
+                }
+            }
         }
 
         log.info("Added product {} (variant: {}, name: {}) to cart of customer {}",
@@ -135,6 +164,8 @@ public class CartService {
         }
 
         if (quantity == null || quantity <= 0) {
+            item.setDeleted(true);
+            item.setDeletedAt(java.time.LocalDateTime.now());
             cartRepository.delete(item);
         } else {
             if (quantity > 100) {
@@ -152,16 +183,24 @@ public class CartService {
 
     @Transactional
     public void removeItem(Long customerId, Long productId, Long variantId) {
-        if (variantId != null) {
-            cartRepository.deleteByCustomerIdAndProductIdAndVariantId(customerId, productId, variantId);
-        } else {
-            cartRepository.deleteByCustomerIdAndProductId(customerId, productId);
-        }
+        java.util.Optional<CartItemEntity> itemOpt = (variantId != null)
+                ? cartRepository.findByCustomerIdAndProductIdAndVariantId(customerId, productId, variantId)
+                : cartRepository.findByCustomerIdAndProductId(customerId, productId);
+        itemOpt.ifPresent(item -> {
+            item.setDeleted(true);
+            item.setDeletedAt(java.time.LocalDateTime.now());
+            cartRepository.delete(item);
+        });
     }
 
     @Transactional
     public void clearCart(Long customerId) {
-        cartRepository.deleteByCustomerId(customerId);
+        List<CartItemEntity> items = cartRepository.findByCustomerId(customerId);
+        for (CartItemEntity item : items) {
+            item.setDeleted(true);
+            item.setDeletedAt(java.time.LocalDateTime.now());
+            cartRepository.delete(item);
+        }
     }
 
     @Transactional

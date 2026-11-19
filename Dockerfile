@@ -5,7 +5,15 @@
 # Deploy : Render Web Service (Docker runtime)
 # ─────────────────────────────────────────────────────────────────────────────
 
-# ── Stage 1: Build ───────────────────────────────────────────────────────────
+# ── Stage 1: Build Frontend (Angular 21) ───────────────────────────────────────
+FROM node:20-alpine AS frontend-build
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci --prefer-offline --no-audit
+COPY frontend/ ./
+RUN npm run build
+
+# ── Stage 2: Build Spring Boot JAR ───────────────────────────────────────────
 FROM eclipse-temurin:17-jdk-alpine AS build
 
 WORKDIR /app
@@ -26,11 +34,8 @@ RUN gradle dependencies --no-daemon || true
 # Copy source code
 COPY src src
 
-# ── Bundle frontend into Spring Boot static resources ─────────────────────────
-# This makes Spring Boot serve the AngularJS frontend at "/" on the same origin
-# as the API — no separate Render service, no CORS complexity needed.
-# node_modules is excluded via .dockerignore
-COPY frontend src/main/resources/static/
+# Copy compiled Angular 21 production bundle into static resources
+COPY --from=frontend-build /frontend/dist/frontend-app/browser src/main/resources/static/
 
 # Build the fat JAR
 RUN gradle bootJar -x test --no-daemon

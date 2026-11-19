@@ -460,7 +460,7 @@
                 🛍️ Package Item {{ idx + 1 }} of {{ selectedNotifForModal.items.length }}
               </div>
               <div class="item-row">
-                <img [src]="item.imageUrl || 'https://res.cloudinary.com/dcnoffp8x/image/upload/v1789141969/entitykart_product_aurora_headphones.jpg'" 
+                <img [src]="item.imageUrl || '/images/placeholder-product.svg'" 
                      alt="{{ item.productName }}" class="item-thumb" />
                 <div class="item-details">
                   <span class="item-name">{{ item.productName }}</span>
@@ -482,7 +482,7 @@
         </div>
 
         <!-- Official Order Specifications & Tax Breakdown Card (Image 1 & 2 Exact Match) -->
-        <div class="order-specs-dossier-card" *ngIf="selectedNotifForModal.notificationType?.includes('ORDER') || selectedNotifForModal.orderId">
+        <div class="order-specs-dossier-card" *ngIf="selectedNotifForModal.notificationType.includes('ORDER') || selectedNotifForModal.orderId">
           <div class="dossier-header-bar">
             <div class="dossier-header-title">
               <span class="dossier-clip-icon">📋</span>
@@ -572,8 +572,8 @@
               <span class="action-icon">📄</span>
               <div class="action-text">
                 <span class="action-title">Download GST Tax Invoice:</span>
-                <a href="https://entitykart.com/invoices/INV-{{ selectedNotifForModal.orderId }}.pdf" target="_blank" class="live-link" (click)="$event.stopPropagation()">
-                  https://entitykart.com/invoices/INV-{{ selectedNotifForModal.orderId }}.pdf
+                <a [href]="'/api/orders/' + selectedNotifForModal.orderId + '/invoice'" target="_blank" class="live-link" (click)="$event.stopPropagation()">
+                  Download Invoice #INV-{{ selectedNotifForModal.orderId }}
                 </a>
               </div>
             </div>
@@ -583,7 +583,7 @@
               <div class="action-text">
                 <span class="action-title">Track Order Live:</span>
                 <a (click)="handleNotifAction('/orders')" class="live-link clickable">
-                  https://entitykart.com/orders/{{ selectedNotifForModal.orderId }}
+                  Track Order #{{ selectedNotifForModal.orderId }} in Orders
                 </a>
               </div>
             </div>
@@ -595,7 +595,7 @@
         </div>
 
         <!-- Non-Order Delivery Address Section (for any other type that provides address) -->
-        <div class="modal-address-section" *ngIf="selectedNotifForModal.deliveryAddress && !selectedNotifForModal.notificationType?.includes('ORDER') && !selectedNotifForModal.orderId">
+        <div class="modal-address-section" *ngIf="selectedNotifForModal.deliveryAddress && !selectedNotifForModal.notificationType.includes('ORDER') && !selectedNotifForModal.orderId">
           <h4 class="section-title">📍 Shipping Destination</h4>
           <div class="address-box">
             <span>{{ selectedNotifForModal.deliveryAddress }}</span>

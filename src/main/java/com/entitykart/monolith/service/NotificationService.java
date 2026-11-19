@@ -248,10 +248,13 @@ public class NotificationService {
         if (phone == null || phone.isBlank()) return null;
         String digits = phone.replaceAll("[^0-9]", "");
         if (digits.isEmpty()) return null;
-        if (digits.startsWith("91") && digits.length() >= 11) {
-            return "+" + digits;
+        if (digits.startsWith("91") && digits.length() == 12) {
+            return digits.substring(2);
         }
-        return "+91" + digits;
+        if (digits.startsWith("0") && digits.length() == 11) {
+            return digits.substring(1);
+        }
+        return digits;
     }
 
     public String formatSms(String icon, String trialText, String fullText) {

@@ -1,19 +1,10 @@
-﻿{
+{
   "port": 3000,
   "server": {
-    "baseDir": "./",
-    "routes": {
-      "/api": "http://localhost:8080/api"
-    }
+    "baseDir": "./"
   },
   "ghostMode": false,
-  "open": true,
+  "open": false,
   "notify": false,
-  "logLevel": "silent",
-  "middleware": [
-    {
-      "route": "/api",
-      "handle": "http://localhost:8080"
-    }
-  ]
+  "logLevel": "info"
 }

@@ -43,12 +43,32 @@ public class ReviewService {
 
     @Transactional
     public ReviewDTO updateReview(Long reviewId, ReviewRequest request) {
+        return updateReview(reviewId, request, request != null ? request.getCustomerId() : null, false);
+    }
+
+    @Transactional
+    public ReviewDTO updateReview(Long reviewId, ReviewRequest request, Long customerId, boolean isAdmin) {
         ReviewEntity entity = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new RuntimeException("Review not found"));
-        reviewValidator.validateOwner(entity, request.getCustomerId());
 
-        entity.setRating(request.getRating());
-        entity.setComment(request.getComment());
+        if (!isAdmin) {
+            Long effectiveCustId = customerId != null ? customerId : (request != null ? request.getCustomerId() : null);
+            if (effectiveCustId == null || !entity.getCustomerId().equals(effectiveCustId)) {
+                throw new RuntimeException("Unauthorized: Cannot update another user's review");
+            }
+        }
+
+        if (request != null) {
+            if (request.getRating() != null) {
+                if (request.getRating() < 1 || request.getRating() > 5) {
+                    throw new IllegalArgumentException("Rating must be between 1 and 5");
+                }
+                entity.setRating(request.getRating());
+            }
+            if (request.getComment() != null && !request.getComment().isBlank()) {
+                entity.setComment(request.getComment().trim());
+            }
+        }
         return reviewMapper.toDTO(reviewRepository.save(entity));
     }
 
@@ -57,8 +77,10 @@ public class ReviewService {
         ReviewEntity entity = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new RuntimeException("Review not found"));
         reviewValidator.validateDeletePermission(entity, customerId, isAdmin);
+        entity.setDeleted(true);
+        entity.setDeletedAt(java.time.LocalDateTime.now());
         reviewRepository.delete(entity);
-        log.info("Review {} deleted", reviewId);
+        log.info("Review {} soft-deleted", reviewId);
     }
 
     @Transactional(readOnly = true)

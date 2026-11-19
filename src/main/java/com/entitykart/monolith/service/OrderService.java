@@ -259,35 +259,70 @@ public class OrderService {
         return orderMapper.toDTO(savedOrder, orderItems);
     }
 
+    public static boolean isValidOrderTransition(OrderEntity.OrderStatus from, OrderEntity.OrderStatus to) {
+        if (from == to) return true;
+        if (from == null || to == null) return false;
+
+        return switch (from) {
+            case PENDING_PAYMENT -> to == OrderEntity.OrderStatus.PLACED
+                    || to == OrderEntity.OrderStatus.CONFIRMED
+                    || to == OrderEntity.OrderStatus.CANCELLED;
+            case PENDING -> to == OrderEntity.OrderStatus.PLACED
+                    || to == OrderEntity.OrderStatus.CONFIRMED
+                    || to == OrderEntity.OrderStatus.CANCELLED;
+            case PLACED -> to == OrderEntity.OrderStatus.CONFIRMED
+                    || to == OrderEntity.OrderStatus.PROCESSING
+                    || to == OrderEntity.OrderStatus.CANCELLED;
+            case CONFIRMED -> to == OrderEntity.OrderStatus.PROCESSING
+                    || to == OrderEntity.OrderStatus.SHIPPED
+                    || to == OrderEntity.OrderStatus.CANCEL_REQUESTED
+                    || to == OrderEntity.OrderStatus.CANCELLED;
+            case PROCESSING -> to == OrderEntity.OrderStatus.SHIPPED
+                    || to == OrderEntity.OrderStatus.CANCEL_REQUESTED
+                    || to == OrderEntity.OrderStatus.CANCELLED;
+            case CANCEL_REQUESTED -> to == OrderEntity.OrderStatus.CANCELLED
+                    || to == OrderEntity.OrderStatus.PROCESSING;
+            case SHIPPED -> to == OrderEntity.OrderStatus.DELIVERED
+                    || to == OrderEntity.OrderStatus.CANCEL_REQUESTED;
+            case DELIVERED -> to == OrderEntity.OrderStatus.RETURNED;
+            case CANCELLED, RETURNED -> false;
+        };
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public void updateOrderStatus(Long orderId, String status) {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found with id: " + orderId));
 
         if (isPaymentStatus(status)) {
-            OrderEntity.PaymentStatus paymentStatus = OrderEntity.PaymentStatus.valueOf(status.toUpperCase());
-            order.setPaymentStatus(paymentStatus);
-            if (paymentStatus == OrderEntity.PaymentStatus.PAID
-                    && order.getOrderStatus() == OrderEntity.OrderStatus.PENDING_PAYMENT) {
-                order.setOrderStatus(OrderEntity.OrderStatus.PLACED);
-            }
-        } else {
-            try {
-                OrderEntity.OrderStatus newStatus = OrderEntity.OrderStatus.valueOf(status.toUpperCase());
-                OrderEntity.OrderStatus oldStatus = order.getOrderStatus();
-
-                if (newStatus == OrderEntity.OrderStatus.CANCELLED && oldStatus != OrderEntity.OrderStatus.CANCELLED) {
-                    List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
-                    restoreInventoryInCanonicalOrder(items);
-                    log.info("Restored stock for {} items after order #{} status updated to CANCELLED", items.size(), orderId);
-                }
-
-                order.setOrderStatus(newStatus);
-            } catch (IllegalArgumentException e) {
-                throw new RuntimeException("Invalid order status: " + status);
-            }
+            updatePaymentStatus(orderId, status);
+            return;
         }
 
+        OrderEntity.OrderStatus newStatus;
+        try {
+            newStatus = OrderEntity.OrderStatus.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("Invalid order status: " + status);
+        }
+
+        OrderEntity.OrderStatus oldStatus = order.getOrderStatus();
+        if (oldStatus == newStatus) {
+            log.info("Idempotent order status update: order #{} already in status {}", orderId, newStatus);
+            return;
+        }
+
+        if (!isValidOrderTransition(oldStatus, newStatus)) {
+            throw new IllegalStateException("Invalid order status transition from " + oldStatus + " to " + newStatus);
+        }
+
+        if (newStatus == OrderEntity.OrderStatus.CANCELLED && oldStatus != OrderEntity.OrderStatus.CANCELLED) {
+            List<OrderItemEntity> items = orderItemRepository.findByOrderId(orderId);
+            restoreInventoryInCanonicalOrder(items);
+            log.info("Restored stock for {} items after order #{} status updated to CANCELLED", items.size(), orderId);
+        }
+
+        order.setOrderStatus(newStatus);
         orderRepository.save(order);
         publishOrderStatusEvent(order);
     }
@@ -296,7 +331,12 @@ public class OrderService {
     public void updatePaymentStatus(Long orderId, String paymentStatus) {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Order not found: " + orderId));
-        OrderEntity.PaymentStatus ps = OrderEntity.PaymentStatus.valueOf(paymentStatus.toUpperCase());
+        OrderEntity.PaymentStatus ps;
+        try {
+            ps = OrderEntity.PaymentStatus.valueOf(paymentStatus.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("Invalid payment status: " + paymentStatus);
+        }
 
         OrderEntity.PaymentStatus currentPs = order.getPaymentStatus();
         if (currentPs == OrderEntity.PaymentStatus.PAID && (ps == OrderEntity.PaymentStatus.FAILED || ps == OrderEntity.PaymentStatus.UNPAID)) {
@@ -306,6 +346,13 @@ public class OrderService {
         if (currentPs == ps) {
             log.info("Idempotent updatePaymentStatus: orderId={} already in status {}.", orderId, ps);
             return;
+        }
+
+        if (currentPs == OrderEntity.PaymentStatus.UNPAID && ps == OrderEntity.PaymentStatus.REFUNDED) {
+            throw new IllegalStateException("Cannot transition payment to REFUNDED from UNPAID without payment record");
+        }
+        if (currentPs == OrderEntity.PaymentStatus.REFUNDED && ps != OrderEntity.PaymentStatus.REFUNDED) {
+            throw new IllegalStateException("Cannot transition out of terminal payment state REFUNDED");
         }
 
         order.setPaymentStatus(ps);

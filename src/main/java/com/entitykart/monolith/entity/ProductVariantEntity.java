@@ -8,10 +8,14 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import lombok.Data;
 
 @Entity
 @Table(name = "product_variants")
+@SQLDelete(sql = "UPDATE product_variants SET deleted = true, deleted_at = NOW() WHERE variant_id = ?")
+@SQLRestriction("deleted = false")
 @Data
 public class ProductVariantEntity {
 
@@ -40,6 +44,11 @@ public class ProductVariantEntity {
     private String imageUrl;
 
     private LocalDateTime createdAt;
+
+    @jakarta.persistence.Column(nullable = false)
+    private boolean deleted = false;
+
+    private LocalDateTime deletedAt;
 
     @PrePersist
     protected void onCreate() {

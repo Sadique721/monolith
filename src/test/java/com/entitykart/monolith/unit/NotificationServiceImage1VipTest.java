@@ -64,7 +64,7 @@ class NotificationServiceImage1VipTest {
         UserEntity mockUser = new UserEntity();
         mockUser.setId(2L);
         mockUser.setName("Md Sadique Amin");
-        mockUser.setContactNum("931830280");
+        mockUser.setContactNum("9318302850");
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(userRepository.findById(2L)).thenReturn(Optional.of(mockUser));
     }
@@ -86,7 +86,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "VIP MEMBER DOSSIER");
         assertTrue(textCaptor.getValue().contains("Md Sadique Amin"));
@@ -100,7 +100,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "ORDER SPECIFICATIONS");
         assertTrue(textCaptor.getValue().contains("#90482"));
@@ -114,7 +114,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "ALLOCATION DOSSIER");
     }
@@ -126,7 +126,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "STATUS CHECKLIST");
         assertTrue(textCaptor.getValue().contains("WH-B904"));
@@ -139,7 +139,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "LOGISTICS DISPATCH DOSSIER");
     }
@@ -151,7 +151,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "DELIVERY EXECUTIVE CONTACT");
         assertTrue(textCaptor.getValue().contains("Rahul Verma"));
@@ -165,7 +165,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "DELIVERED SHIPMENT DOSSIER");
     }
@@ -177,7 +177,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "REFUND SUMMARY DOSSIER");
     }
@@ -189,7 +189,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "REVERSE LOGISTICS DOSSIER");
         assertTrue(textCaptor.getValue().contains("RMA-EK-84920"));
@@ -202,7 +202,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "TRANSACTION BREAKDOWN");
         assertTrue(textCaptor.getValue().contains("TXN-928472910"));
@@ -215,7 +215,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "CART RESERVATION STATUS");
     }
@@ -227,7 +227,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "BANK SETTLEMENT DOSSIER");
         assertTrue(textCaptor.getValue().contains("UTR9028472910"));
@@ -236,11 +236,11 @@ class NotificationServiceImage1VipTest {
     @Test
     @DisplayName("Event 13: sendOtpAlert complies with Image 1 VIP Security Dossier")
     void testEvent13OtpAlert() {
-        notificationService.sendOtpAlert("+91931830280", "mdsadiqueamin721@gmail.com", "Md Sadique Amin", "849869", "WHATSAPP", "Password Reset");
+        notificationService.sendOtpAlert("9318302850", "mdsadiqueamin721@gmail.com", "Md Sadique Amin", "849869", "WHATSAPP", "Password Reset");
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         assertImage1DossierStandard(textCaptor.getValue(), imgCaptor.getValue(), "VIP SECURITY DOSSIER");
         assertTrue(textCaptor.getValue().contains("849869"));
@@ -254,7 +254,7 @@ class NotificationServiceImage1VipTest {
 
         ArgumentCaptor<String> textCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> imgCaptor = ArgumentCaptor.forClass(String.class);
-        verify(whatsAppService, atLeastOnce()).sendMediaMessage(eq("+91931830280"), imgCaptor.capture(), textCaptor.capture());
+        verify(whatsAppService, atLeastOnce()).sendMediaMessage(eq("9318302850"), imgCaptor.capture(), textCaptor.capture());
 
         boolean hasSessionTelemetry = textCaptor.getAllValues().stream()
                 .anyMatch(text -> text.contains("SESSION TELEMETRY DOSSIER") && text.contains("Windows 11 PC"));
@@ -299,9 +299,9 @@ class NotificationServiceImage1VipTest {
         notificationService.handleOrderPlaced(90483L, 2L, "mdsadiqueamin721@gmail.com", "Md Sadique Amin", 2297.00);
 
         // Verify sequential album media calls: 1 for lead item, 1 for 2nd item
-        verify(whatsAppService, atLeast(2)).sendMediaMessage(eq("+91931830280"), anyString(), anyString());
+        verify(whatsAppService, atLeast(2)).sendMediaMessage(eq("9318302850"), anyString(), anyString());
 
         // Verify PDF invoice dispatch
-        verify(whatsAppService).sendDocumentMessage(eq("+91931830280"), any(byte[].class), eq("Invoice_EK_90483.pdf"), contains("Official GST Tax Invoice"));
+        verify(whatsAppService).sendDocumentMessage(eq("9318302850"), any(byte[].class), eq("Invoice_EK_90483.pdf"), contains("Official GST Tax Invoice"));
     }
 }

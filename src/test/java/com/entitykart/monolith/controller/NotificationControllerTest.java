@@ -97,17 +97,17 @@ class NotificationControllerTest {
         com.entitykart.monolith.service.WhatsAppService mockWhatsAppService = mock(com.entitykart.monolith.service.WhatsAppService.class);
         com.entitykart.monolith.service.NotificationService mockNotificationService = mock(com.entitykart.monolith.service.NotificationService.class);
 
-        when(mockWhatsAppService.sendMessage(eq("+91931830280"), anyString())).thenReturn(true);
+        when(mockWhatsAppService.sendMessage(eq("9318302850"), anyString())).thenReturn(true);
         when(mockWhatsAppService.isMetaConfigured()).thenReturn(true);
 
         NotificationController adminController = new NotificationController(mockNotificationService, mockWhatsAppService);
-        ResponseEntity<Map<String, Object>> response = adminController.testWhatsApp("+91931830280", "Test WhatsApp");
+        ResponseEntity<Map<String, Object>> response = adminController.testWhatsApp("9318302850", "Test WhatsApp");
 
         assertNotNull(response.getBody());
         assertEquals(true, response.getBody().get("success"));
-        assertEquals("+91931830280", response.getBody().get("phone"));
+        assertEquals("9318302850", response.getBody().get("phone"));
         assertEquals("Meta WhatsApp Cloud API (Graph API v20.0 - Official)", response.getBody().get("gateway"));
-        verify(mockWhatsAppService, times(1)).sendMessage(eq("+91931830280"), eq("Test WhatsApp"));
+        verify(mockWhatsAppService, times(1)).sendMessage(eq("9318302850"), eq("Test WhatsApp"));
     }
 
     @Test
@@ -117,12 +117,12 @@ class NotificationControllerTest {
         com.entitykart.monolith.service.NotificationService mockNotificationService = mock(com.entitykart.monolith.service.NotificationService.class);
 
         NotificationController adminController = new NotificationController(mockNotificationService, mockWhatsAppService);
-        ResponseEntity<Map<String, Object>> response = adminController.testSms("+91931830280", "Test SMS");
+        ResponseEntity<Map<String, Object>> response = adminController.testSms("9318302850", "Test SMS");
 
         assertNotNull(response.getBody());
         assertEquals(true, response.getBody().get("success"));
-        assertEquals("+91931830280", response.getBody().get("phone"));
-        verify(mockNotificationService, times(1)).sendSmsAlert(eq("+91931830280"), eq("Test SMS"));
+        assertEquals("9318302850", response.getBody().get("phone"));
+        verify(mockNotificationService, times(1)).sendSmsAlert(eq("9318302850"), eq("Test SMS"));
     }
 }
 

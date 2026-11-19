@@ -36,7 +36,8 @@ describe('CheckoutComponent - Address Validation & Checkout Flows', () => {
 
     mockAuthService = {
       currentUser: () => ({ userId: 1, name: 'Sadique Amin', email: 'test@entitykart.com' }),
-      isLoggedIn: () => true
+      isLoggedIn: () => true,
+      authEvents$: of('LOGIN')
     };
 
     mockPaymentService = {

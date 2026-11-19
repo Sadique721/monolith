@@ -89,7 +89,7 @@ export class OrderService {
   /** Admin: update order status */
   updateOrderStatusAdmin(orderId: number, status: string): Observable<void> {
     const params = new HttpParams().set('status', status);
-    return this.http.put<void>(`${this.apiUrl}/${orderId}/status`, null, { params });
+    return this.http.patch<void>(`${this.apiUrl}/${orderId}/status`, null, { params });
   }
 
   /** Download invoice as PDF blob */

@@ -159,8 +159,8 @@ public class UserService {
             user = userRepository.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("No account found with this email address."));
 
-            if (!user.isActive()) {
-                throw new RuntimeException("User account is inactive. Please contact customer support.");
+            if (!user.isActive() || user.isDeleted()) {
+                throw new RuntimeException("User account is inactive or deleted. Please contact customer support.");
             }
 
             if (!passwordEncoder.matches(password, user.getPassword())) {
@@ -418,7 +418,18 @@ public class UserService {
         UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
         user.setActive(false);
+        user.setDeleted(true);
+        user.setDeletedAt(java.time.LocalDateTime.now());
         userRepository.save(user);
+
+        // Cascade soft delete to user's saved addresses
+        addressRepository.softDeleteByUserId(id);
+    }
+
+    @Transactional
+    public void restoreUser(Long id) {
+        userRepository.restoreUserById(id);
+        addressRepository.restoreByUserId(id);
     }
 
     @Transactional

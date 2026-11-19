@@ -60,24 +60,28 @@ export class NotificationService {
     }
 
     // Reactive session teardown and bootstrap
-    this.authService.authEvents$.subscribe(event => {
-      if (event === 'LOGOUT') {
-        this.stopPolling();
-        this.resetNotificationState();
-      } else if (event === 'LOGIN') {
-        this.loadNotifications().subscribe({ error: () => {} });
-        this.startPolling();
-      }
-    });
-
-    // Auto-refresh notifications whenever navigating (e.g. redirect to /orders after purchase)
-    this.routerSub = this.router.events
-      .pipe(filter(e => e instanceof NavigationEnd))
-      .subscribe(() => {
-        if (this.authService.isLoggedIn()) {
+    if (this.authService?.authEvents$) {
+      this.authService.authEvents$.subscribe(event => {
+        if (event === 'LOGOUT') {
+          this.stopPolling();
+          this.resetNotificationState();
+        } else if (event === 'LOGIN') {
           this.loadNotifications().subscribe({ error: () => {} });
+          this.startPolling();
         }
       });
+    }
+
+    // Auto-refresh notifications whenever navigating (e.g. redirect to /orders after purchase)
+    if (this.router?.events) {
+      this.routerSub = this.router.events
+        .pipe(filter(e => e instanceof NavigationEnd))
+        .subscribe(() => {
+          if (this.authService?.isLoggedIn?.()) {
+            this.loadNotifications().subscribe({ error: () => {} });
+          }
+        });
+    }
   }
 
   private startPolling(): void {

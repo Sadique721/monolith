@@ -9,6 +9,8 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import lombok.Data;
 
 @Entity
@@ -17,6 +19,8 @@ import lombok.Data;
         uniqueConstraints = {
             @UniqueConstraint(columnNames = {"customer_id", "product_id"})
         })
+@SQLDelete(sql = "UPDATE wishlist_items SET deleted = true, deleted_at = NOW() WHERE wishlist_id = ?")
+@SQLRestriction("deleted = false")
 @Data
 public class WishlistItemEntity {
 
@@ -31,6 +35,11 @@ public class WishlistItemEntity {
     private Long productId;
 
     private LocalDateTime addedAt;
+
+    @Column(nullable = false)
+    private boolean deleted = false;
+
+    private LocalDateTime deletedAt;
 
     @PrePersist
     protected void onCreate() {

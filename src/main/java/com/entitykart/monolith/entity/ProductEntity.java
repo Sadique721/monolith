@@ -9,10 +9,14 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import lombok.Data;
 
 @Entity
 @Table(name = "products")
+@SQLDelete(sql = "UPDATE products SET deleted = true, deleted_at = NOW(), status = 'DELETED' WHERE product_id = ?")
+@SQLRestriction("deleted = false")
 @Data
 public class ProductEntity {
 
@@ -34,6 +38,11 @@ public class ProductEntity {
     private Long sellerId;
     private LocalDateTime createdAt;
     private String status = "Available";
+
+    @jakarta.persistence.Column(nullable = false)
+    private boolean deleted = false;
+
+    private LocalDateTime deletedAt;
 
     @PrePersist
     protected void onCreate() {

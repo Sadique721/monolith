@@ -56,6 +56,10 @@ admin:
   email: entitykart@gmail.com
   password: Amin@123
 
+user:
+  seed:
+    enabled: true
+
 app:
   url: http://localhost:8080
   cors:

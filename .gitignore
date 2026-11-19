@@ -1,4 +1,4 @@
-﻿# ── Gradle ──────────────────────────────────────────────
+# ── Gradle ──────────────────────────────────────────────
 .gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
@@ -53,6 +53,22 @@ application-local.yml
 # ── Node (frontend) ──────────────────────────────────────
 frontend/node_modules/
 frontend/.cache/
+frontend/dist/
+frontend/.angular/
+
+# ── Temporary, Scratch & Local Caches ───────────────────
+/1
+.gradle_home/
+scratch/
+.agents/
+whatsapp-service/
+*.tar.gz
+*.zip
+*.apk
+backup_*.sql
+sms_auto_result.txt
+send_vip_dispatch.ps1
+check_twilio.ps1
 
 # ── Sensitive certs ──────────────────────────────────────
 *.p12

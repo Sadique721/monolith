@@ -79,11 +79,20 @@ public class CategoryService {
     public void deleteCategory(Long id) {
         CategoryEntity category = categoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+        category.setDeleted(true);
+        category.setDeletedAt(java.time.LocalDateTime.now());
+        category.setActive(false);
+        categoryRepository.save(category);
+
         List<SubCategoryEntity> subs = subCategoryRepository.findByCategoryId(id);
         if (subs != null && !subs.isEmpty()) {
-            subCategoryRepository.deleteAll(subs);
+            for (SubCategoryEntity s : subs) {
+                s.setDeleted(true);
+                s.setDeletedAt(java.time.LocalDateTime.now());
+                s.setActive(false);
+                subCategoryRepository.save(s);
+            }
         }
-        categoryRepository.delete(category);
     }
 
     @Transactional
@@ -109,6 +118,9 @@ public class CategoryService {
         if (!subCategory.getCategoryId().equals(categoryId)) {
             throw new RuntimeException("Sub-category does not belong to category: " + categoryId);
         }
-        subCategoryRepository.delete(subCategory);
+        subCategory.setDeleted(true);
+        subCategory.setDeletedAt(java.time.LocalDateTime.now());
+        subCategory.setActive(false);
+        subCategoryRepository.save(subCategory);
     }
 }

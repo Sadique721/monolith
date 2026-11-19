@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -48,7 +49,7 @@ public class CartController {
         cartService.addToCart(targetId, productId, variantId, quantity, null);
     }
 
-    @PutMapping("/update")
+    @PatchMapping("/update")
     public void updateQuantity(
             @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
             @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,

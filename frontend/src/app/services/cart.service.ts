@@ -239,7 +239,7 @@ export class CartService {
       .set('customerId', cid)
       .set('productId', productId)
       .set('quantity', quantity);
-    return this.http.put<void>(`${this.apiUrl}/update`, null, { params }).pipe(
+    return this.http.patch<void>(`${this.apiUrl}/update`, null, { params }).pipe(
       map(() => this.cart() ?? this.buildCart([])),
       tap(() => this.getCart().subscribe())
     );

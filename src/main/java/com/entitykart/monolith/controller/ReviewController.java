@@ -11,10 +11,12 @@ import org.springframework.data.domain.Pageable;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,17 +36,25 @@ public class ReviewController {
         return reviewService.createReview(request);
     }
 
-    @PutMapping("/{reviewId}")
-    public ReviewDTO updateReview(@PathVariable Long reviewId, @Valid @RequestBody ReviewRequest request) {
-        return reviewService.updateReview(reviewId, request);
+    @PatchMapping("/{reviewId}")
+    public ReviewDTO updateReview(
+            @PathVariable Long reviewId,
+            @RequestBody ReviewRequest request,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole) {
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(loggedInUserRole);
+        return reviewService.updateReview(reviewId, request, loggedInCustomerId, isAdmin);
     }
 
     @DeleteMapping("/{reviewId}")
     public void deleteReview(
             @PathVariable Long reviewId,
-            @RequestParam Long customerId,
-            @RequestParam(required = false, defaultValue = "false") boolean isAdmin) {
-        reviewService.deleteReview(reviewId, customerId, isAdmin);
+            @RequestParam(required = false) Long customerId,
+            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
+            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole) {
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(loggedInUserRole);
+        Long effectiveCustomerId = loggedInCustomerId != null ? loggedInCustomerId : customerId;
+        reviewService.deleteReview(reviewId, effectiveCustomerId, isAdmin);
     }
 
     @GetMapping("/product/{productId}")

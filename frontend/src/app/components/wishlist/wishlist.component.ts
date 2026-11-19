@@ -151,6 +151,7 @@ export class WishlistComponent implements OnInit {
   onImgError(event: Event): void {
     const target = event.target as HTMLImageElement;
     if (target) {
+      target.onerror = null;
       target.src = this.fallbackSvg;
     }
   }

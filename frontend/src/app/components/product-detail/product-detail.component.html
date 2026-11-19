@@ -19,7 +19,7 @@
     <div class="detail-grid glass-card">
       <div class="detail-image-box">
         <div class="main-image-container">
-          <img [src]="selectedImageUrl || product.mainImageURL" [alt]="product.productName" (error)="$any($event.target).src='/images/banner_hero_electronics.jpg'" />
+          <img [src]="selectedImageUrl || product.mainImageURL" [alt]="product.productName" (error)="$any($event.target).onerror=null; $any($event.target).src='/images/placeholder-product.svg'" />
         </div>
         <!-- Multi-image Gallery Thumbnails -->
         <div class="gallery-thumbs" *ngIf="product.images && product.images.length > 1">
@@ -197,7 +197,7 @@
 
           <!-- Product Preview Row -->
           <div class="buy-now-item-preview flex items-center gap-4 p-3 mb-4">
-            <img [src]="product.mainImageURL" [alt]="product.productName" class="buy-now-thumb" (error)="$any($event.target).src='/images/banner_hero_electronics.jpg'" />
+            <img [src]="product.mainImageURL" [alt]="product.productName" class="buy-now-thumb" (error)="$any($event.target).onerror=null; $any($event.target).src='/images/placeholder-product.svg'" />
             <div class="flex-1">
               <h4 class="font-bold text-base mb-1">{{ product.productName }}</h4>
               <p class="text-sm text-muted">Unit Price: ₹{{ product.price | number:'1.2-2' }} &bull; Qty: <strong>{{ quantity }}</strong></p>

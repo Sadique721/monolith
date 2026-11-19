@@ -73,9 +73,21 @@ public class ProductController {
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping("/{id}")
+    @PatchMapping("/{id}")
     public ProductDTO updateProduct(@PathVariable Long id, @RequestBody ProductDTO productDTO) {
         return productService.updateProduct(id, productDTO);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}/stock")
+    public ProductDTO adjustStock(@PathVariable Long id, @RequestParam Integer adjustment) {
+        return productService.adjustStock(id, adjustment);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PatchMapping("/{id}/restore")
+    public void restoreProduct(@PathVariable Long id) {
+        productService.restoreProduct(id);
     }
 
     @PreAuthorize("hasRole('ADMIN')")

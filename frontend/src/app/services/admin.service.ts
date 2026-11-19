@@ -53,9 +53,9 @@ export class AdminService {
     return this.http.patch<User>(`${this.usersUrl}/${userId}/toggle-status`, {});
   }
 
-  /** PUT /api/users/{id} - update role */
+  /** PATCH /api/users/{id} - update role */
   updateUserRole(userId: number, role: string): Observable<User> {
-    return this.http.put<User>(`${this.usersUrl}/${userId}`, { role });
+    return this.http.patch<User>(`${this.usersUrl}/${userId}`, { role });
   }
 
   /** GET /api/admin/export/orders/csv */

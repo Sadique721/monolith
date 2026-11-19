@@ -9,12 +9,15 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,7 +29,7 @@ import java.util.Optional;
  * 2. Active ONLY when explicitly enabled via configuration property 'demo.seed.enabled=true'.
  * 3. 100% Dynamic & Idempotent: Discovers products, variants, and customer addresses from database.
  * 4. Never assumes product IDs start at 1 or hardcodes prices/quantities.
- * 5. Uses exclusively the designated test account (mdsadiqueamin721786@gmail.com / 931830280).
+ * 5. Uses exclusively the designated test account (mdsadiqueamin721786@gmail.com / 9318302850).
  * 6. Never overwrites or corrupts real customer orders, payments, or addresses.
  */
 @Component
@@ -53,7 +56,7 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
     @Value("${demo.seed.user.email:mdsadiqueamin721786@gmail.com}")
     private String designatedTestEmail;
 
-    @Value("${demo.seed.user.phone:931830280}")
+    @Value("${demo.seed.user.phone:9318302850}")
     private String designatedTestPhone;
 
     @Value("${demo.seed.admin.enabled:false}")
@@ -80,12 +83,18 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
         // 1. Discover or ensure valid customer address
         AddressEntity customerAddress = resolveOrCreateCustomerAddress(user);
 
-        // 2. Discover available catalog products dynamically
-        List<ProductEntity> availableProducts = productRepository.findAll(PageRequest.of(0, Math.max(10, batchSize)))
-                .getContent()
-                .stream()
-                .filter(p -> p.getPrice() != null && p.getStockQuantity() != null && p.getStockQuantity() > 0)
-                .toList();
+        // 2. Discover available catalog products dynamically with full pagination
+        List<ProductEntity> availableProducts = new ArrayList<>();
+        int pageNum = 0;
+        int pageSize = Math.max(10, batchSize);
+        Page<ProductEntity> productPage;
+        do {
+            productPage = productRepository.findAll(PageRequest.of(pageNum, pageSize));
+            productPage.getContent().stream()
+                    .filter(p -> p.getPrice() != null && p.getStockQuantity() != null && p.getStockQuantity() > 0)
+                    .forEach(availableProducts::add);
+            pageNum++;
+        } while (productPage.hasNext() && availableProducts.size() < pageSize * 2);
 
         if (availableProducts.isEmpty()) {
             log.warn("UserActivityDemoSeeder: No active catalog products found in database. Skipping order and cart demo data.");
@@ -145,13 +154,13 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
 
         // Order 1: DELIVERED (Direct online card/upi payment)
         int qty1 = 2;
-        double itemPrice1 = prod1.getPrice().doubleValue();
-        double orderTotal1 = itemPrice1 * qty1;
+        BigDecimal itemPrice1 = prod1.getPrice();
+        BigDecimal orderTotal1 = itemPrice1.multiply(BigDecimal.valueOf(qty1)).setScale(2, RoundingMode.HALF_UP);
 
         OrderEntity o1 = new OrderEntity();
         o1.setCustomerId(user.getId());
         o1.setAddressId(address.getId());
-        o1.setTotalAmount(orderTotal1);
+        o1.setTotalAmount(orderTotal1.doubleValue());
         o1.setOrderStatus(OrderEntity.OrderStatus.DELIVERED);
         o1.setPaymentStatus(OrderEntity.PaymentStatus.PAID);
         o1.setOrderDate(LocalDateTime.now().minusDays(7));
@@ -163,18 +172,18 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
         item1.setOrderId(savedO1.getOrderId());
         item1.setProductId(prod1.getProductId());
         item1.setQuantity(qty1);
-        item1.setPrice(itemPrice1);
+        item1.setPrice(itemPrice1.doubleValue());
         item1.setSku(prod1.getSku());
         orderItemRepository.save(item1);
 
         PaymentEntity p1 = new PaymentEntity();
         p1.setOrderId(savedO1.getOrderId());
-        p1.setAmount(orderTotal1);
-        p1.setCapturedAmount(orderTotal1);
+        p1.setAmount(orderTotal1.doubleValue());
+        p1.setCapturedAmount(orderTotal1.doubleValue());
         p1.setPaymentMode(PaymentEntity.PaymentMode.CARD);
         p1.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
-        p1.setTransactionRef("DEMO-CARD-TXN-" + savedO1.getOrderId());
-        p1.setGatewayTransactionId("TEST-SANDBOX-CARD-" + savedO1.getOrderId());
+        p1.setTransactionRef("MOCK_SANDBOX_TXN_CARD_" + savedO1.getOrderId());
+        p1.setGatewayTransactionId("MOCK_SANDBOX_GATEWAY_CARD_" + savedO1.getOrderId());
         p1.setPaymentDate(LocalDateTime.now().minusDays(7));
         p1.setCreatedAt(LocalDateTime.now().minusDays(7));
         paymentRepository.save(p1);
@@ -188,7 +197,7 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
             r1.setQuantity(1);
             r1.setReason("Product dimensions slightly different from expectation.");
             r1.setStatus(ReturnEntity.ReturnStatus.APPROVED);
-            r1.setRefundAmount(itemPrice1);
+            r1.setRefundAmount(itemPrice1.doubleValue());
             r1.setAdminNote("Approved in sandbox test demo.");
             r1.setCreatedAt(LocalDateTime.now().minusDays(3));
             r1.setUpdatedAt(LocalDateTime.now().minusDays(2));
@@ -197,7 +206,7 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
 
         // Order 2: SHIPPED (Variant-aware if available, UPI payment)
         int qty2 = 1;
-        double itemPrice2 = prod2.getPrice().doubleValue();
+        BigDecimal itemPrice2 = prod2.getPrice();
         Long variantId2 = null;
         String sku2 = prod2.getSku();
         String variantName2 = null;
@@ -208,18 +217,18 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
             variantId2 = v.getVariantId();
             variantName2 = v.getVariantName();
             if (v.getPrice() != null) {
-                itemPrice2 = v.getPrice().doubleValue();
+                itemPrice2 = v.getPrice();
             }
             if (v.getSku() != null) {
                 sku2 = v.getSku();
             }
         }
 
-        double orderTotal2 = itemPrice2 * qty2;
+        BigDecimal orderTotal2 = itemPrice2.multiply(BigDecimal.valueOf(qty2)).setScale(2, RoundingMode.HALF_UP);
         OrderEntity o2 = new OrderEntity();
         o2.setCustomerId(user.getId());
         o2.setAddressId(address.getId());
-        o2.setTotalAmount(orderTotal2);
+        o2.setTotalAmount(orderTotal2.doubleValue());
         o2.setOrderStatus(OrderEntity.OrderStatus.SHIPPED);
         o2.setPaymentStatus(OrderEntity.PaymentStatus.PAID);
         o2.setOrderDate(LocalDateTime.now().minusDays(2));
@@ -234,29 +243,29 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
         item2.setVariantName(variantName2);
         item2.setSku(sku2);
         item2.setQuantity(qty2);
-        item2.setPrice(itemPrice2);
+        item2.setPrice(itemPrice2.doubleValue());
         orderItemRepository.save(item2);
 
         PaymentEntity p2 = new PaymentEntity();
         p2.setOrderId(savedO2.getOrderId());
-        p2.setAmount(orderTotal2);
-        p2.setCapturedAmount(orderTotal2);
+        p2.setAmount(orderTotal2.doubleValue());
+        p2.setCapturedAmount(orderTotal2.doubleValue());
         p2.setPaymentMode(PaymentEntity.PaymentMode.UPI);
         p2.setPaymentStatus(PaymentEntity.PaymentStatus.SUCCESS);
-        p2.setTransactionRef("DEMO-UPI-TXN-" + savedO2.getOrderId());
+        p2.setTransactionRef("MOCK_SANDBOX_TXN_UPI_" + savedO2.getOrderId());
         p2.setPaymentDate(LocalDateTime.now().minusDays(2));
         p2.setCreatedAt(LocalDateTime.now().minusDays(2));
         paymentRepository.save(p2);
 
         // Order 3: PROCESSING (Cash on Delivery)
         int qty3 = 1;
-        double itemPrice3 = prod3.getPrice().doubleValue();
-        double orderTotal3 = itemPrice3 * qty3;
+        BigDecimal itemPrice3 = prod3.getPrice();
+        BigDecimal orderTotal3 = itemPrice3.multiply(BigDecimal.valueOf(qty3)).setScale(2, RoundingMode.HALF_UP);
 
         OrderEntity o3 = new OrderEntity();
         o3.setCustomerId(user.getId());
         o3.setAddressId(address.getId());
-        o3.setTotalAmount(orderTotal3);
+        o3.setTotalAmount(orderTotal3.doubleValue());
         o3.setOrderStatus(OrderEntity.OrderStatus.PROCESSING);
         o3.setPaymentStatus(OrderEntity.PaymentStatus.UNPAID);
         o3.setOrderDate(LocalDateTime.now().minusHours(6));
@@ -267,16 +276,16 @@ public class UserActivityDemoSeeder implements CommandLineRunner {
         item3.setOrderId(savedO3.getOrderId());
         item3.setProductId(prod3.getProductId());
         item3.setQuantity(qty3);
-        item3.setPrice(itemPrice3);
+        item3.setPrice(itemPrice3.doubleValue());
         item3.setSku(prod3.getSku());
         orderItemRepository.save(item3);
 
         PaymentEntity p3 = new PaymentEntity();
         p3.setOrderId(savedO3.getOrderId());
-        p3.setAmount(orderTotal3);
+        p3.setAmount(orderTotal3.doubleValue());
         p3.setPaymentMode(PaymentEntity.PaymentMode.COD);
         p3.setPaymentStatus(PaymentEntity.PaymentStatus.PENDING);
-        p3.setTransactionRef("DEMO-COD-TXN-" + savedO3.getOrderId());
+        p3.setTransactionRef("MOCK_SANDBOX_TXN_COD_" + savedO3.getOrderId());
         p3.setPaymentDate(LocalDateTime.now().minusHours(6));
         p3.setCreatedAt(LocalDateTime.now().minusHours(6));
         paymentRepository.save(p3);

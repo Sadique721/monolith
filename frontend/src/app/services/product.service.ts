@@ -59,7 +59,7 @@ export class ProductService {
   }
 
   updateProduct(id: number, product: Partial<Product>): Observable<Product> {
-    return this.http.put<Product>(`${this.apiUrl}/${id}`, product);
+    return this.http.patch<Product>(`${this.apiUrl}/${id}`, product);
   }
 
   deleteProduct(id: number): Observable<void> {
@@ -76,9 +76,9 @@ export class ProductService {
     return this.http.delete<void>(`${this.catUrl}/${id}`);
   }
 
-  /** PUT /api/categories/{id} */
+  /** PATCH /api/categories/{id} */
   updateCategory(id: number, category: { categoryName: string; active?: boolean }): Observable<any> {
-    return this.http.put<any>(`${this.catUrl}/${id}`, category);
+    return this.http.patch<any>(`${this.catUrl}/${id}`, category);
   }
 
   /** GET /api/categories/{id}/sub-categories */
@@ -91,9 +91,9 @@ export class ProductService {
     return this.http.post<any>(`${this.catUrl}/${categoryId}/sub-categories`, { childCategory: subCategory.childCategory });
   }
 
-  /** PUT /api/categories/{categoryId}/sub-categories/{subId} */
+  /** PATCH /api/categories/{categoryId}/sub-categories/{subId} */
   updateSubCategory(categoryId: number, subId: number, subCategory: { childCategory: string; active?: boolean }): Observable<any> {
-    return this.http.put<any>(`${this.catUrl}/${categoryId}/sub-categories/${subId}`, subCategory);
+    return this.http.patch<any>(`${this.catUrl}/${categoryId}/sub-categories/${subId}`, subCategory);
   }
 
   /** DELETE /api/categories/{categoryId}/sub-categories/{subId} */

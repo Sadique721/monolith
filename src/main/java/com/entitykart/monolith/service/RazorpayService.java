@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -208,12 +210,23 @@ public class RazorpayService {
         }
     }
 
+    public RazorpayRefundResponse issueRefund(String razorpayPaymentId, BigDecimal amount, String idempotencyKey) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Refund amount must be greater than zero");
+        }
+        long amountInPaise = amount.multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).longValueExact();
+        return issueRefundInternal(razorpayPaymentId, amount.doubleValue(), amountInPaise, idempotencyKey);
+    }
+
     public RazorpayRefundResponse issueRefund(String razorpayPaymentId, Double amount, String idempotencyKey) {
         if (amount == null || amount <= 0) {
             throw new IllegalArgumentException("Refund amount must be greater than zero");
         }
         long amountInPaise = Math.round(amount * 100);
+        return issueRefundInternal(razorpayPaymentId, amount, amountInPaise, idempotencyKey);
+    }
 
+    private RazorpayRefundResponse issueRefundInternal(String razorpayPaymentId, Double amount, long amountInPaise, String idempotencyKey) {
         boolean isMockCandidate = keySecret == null
                 || keySecret.contains("secret")
                 || keySecret.contains("dummy")

@@ -68,7 +68,7 @@ public class PaymentRefundWorker {
         try {
             refundRes = razorpayService.issueRefund(
                     task.getGatewayPaymentId(),
-                    task.getAmount().doubleValue(),
+                    task.getAmount(),
                     task.getIdempotencyKey()
             );
         } catch (Exception ex) {

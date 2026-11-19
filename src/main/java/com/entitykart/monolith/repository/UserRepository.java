@@ -17,5 +17,12 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     
     long countByRole(String role);
     long countByActive(boolean active);
+
+    @org.springframework.data.jpa.repository.Query(value = "SELECT * FROM users WHERE deleted = true", nativeQuery = true)
+    java.util.List<UserEntity> findDeletedUsers();
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @org.springframework.data.jpa.repository.Query(value = "UPDATE users SET deleted = false, deleted_at = NULL, active = true WHERE id = :id", nativeQuery = true)
+    int restoreUserById(@org.springframework.data.repository.query.Param("id") Long id);
 }
 

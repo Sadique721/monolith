@@ -30,4 +30,7 @@ public interface CartRepository extends JpaRepository<CartItemEntity, Long> {
 
     @Query("SELECT COUNT(c) FROM CartItemEntity c WHERE c.customerId = :customerId")
     Long countItems(@Param("customerId") Long customerId);
+
+    @Query(value = "SELECT * FROM cart_items WHERE customer_id = :customerId AND product_id = :productId AND (variant_id = :variantId OR (:variantId IS NULL AND variant_id IS NULL)) LIMIT 1", nativeQuery = true)
+    Optional<CartItemEntity> findAnyByCustomerIdAndProductIdAndVariantId(@Param("customerId") Long customerId, @Param("productId") Long productId, @Param("variantId") Long variantId);
 }

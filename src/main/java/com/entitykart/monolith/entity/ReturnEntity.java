@@ -1,11 +1,15 @@
 package com.entitykart.monolith.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+import lombok.Data;
 
 @Entity
 @Table(name = "returns")
+@SQLDelete(sql = "UPDATE returns SET deleted = true, deleted_at = NOW() WHERE return_id = ?")
+@SQLRestriction("deleted = false")
 @Data
 public class ReturnEntity {
 
@@ -40,6 +44,11 @@ public class ReturnEntity {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    @Column(nullable = false)
+    private boolean deleted = false;
+
+    private LocalDateTime deletedAt;
 
     public enum ReturnStatus {
         PENDING,

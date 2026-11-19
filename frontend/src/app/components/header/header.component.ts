@@ -642,7 +642,7 @@ export class HeaderComponent {
           // User requirement: "Invoice Download link isko ek hi bar karna hai. wo bhi last me ok."
           // Invoice download link is shown ONLY ONCE at the very bottom of the modal (dossier-actions-bottom section).
           // Do NOT add it here again to avoid duplication.
-          `Track Order Live: https://entitykart.com/orders/${notif.orderId || ''}`,
+          `Track Order Live: Order #${notif.orderId || ''} (View in Orders Dashboard)`,
           'Carrier Network: BlueDart Priority Air / Express Courier Network',
           'Logistics SLA: Delivery within 3-7 business days from dispatch confirmation.'
         ]

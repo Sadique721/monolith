@@ -22,4 +22,7 @@ public interface WishlistRepository extends JpaRepository<WishlistItemEntity, Lo
     boolean existsByCustomerIdAndProductId(Long customerId, Long productId);
 
     Long countByCustomerId(Long customerId);
+
+    @org.springframework.data.jpa.repository.Query(value = "SELECT * FROM wishlist_items WHERE customer_id = :customerId AND product_id = :productId LIMIT 1", nativeQuery = true)
+    Optional<WishlistItemEntity> findAnyByCustomerIdAndProductId(@org.springframework.data.repository.query.Param("customerId") Long customerId, @org.springframework.data.repository.query.Param("productId") Long productId);
 }

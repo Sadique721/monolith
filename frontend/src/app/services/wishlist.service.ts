@@ -63,8 +63,8 @@ export class WishlistService {
         const rawItems: any[] = Array.isArray(res) ? res : (res?.content || []);
         const normalized: WishlistItem[] = rawItems.map(item => ({
           ...item,
-          productImageURL: item.productImageURL || item.productImage || 'assets/placeholder.jpg',
-          productImage: item.productImage || item.productImageURL || 'assets/placeholder.jpg'
+          productImageURL: item.productImageURL || item.productImage || '/images/placeholder-product.svg',
+          productImage: item.productImage || item.productImageURL || '/images/placeholder-product.svg'
         }));
         return normalized;
       }),

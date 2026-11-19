@@ -73,7 +73,7 @@
     <div class="grid grid-cols-4" *ngIf="!loading && featuredProducts.length > 0">
       <div *ngFor="let product of featuredProducts" class="product-card" [routerLink]="['/product', product.productId]">
           <div class="product-img-wrapper">
-            <img [src]="product.mainImageURL" [alt]="product.productName" (error)="$any($event.target).src='/images/banner_hero_electronics.jpg'" />
+            <img [src]="product.mainImageURL" [alt]="product.productName" (error)="$any($event.target).onerror=null; $any($event.target).src='/images/placeholder-product.svg'" />
             <button class="wishlist-btn" 
                     [class.in-wishlist]="wishlistService.isInWishlist(product.productId)"
                     (click)="toggleWishlist(product, $event)"

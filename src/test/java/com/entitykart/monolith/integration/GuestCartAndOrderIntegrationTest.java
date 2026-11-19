@@ -180,7 +180,7 @@ public class GuestCartAndOrderIntegrationTest {
                 .andExpect(jsonPath("$.content[*].orderId", hasItem(orderId.intValue())));
 
         // Step 5: Simulate payment gateway callback approving payment
-        mockMvc.perform(put("/api/orders/" + orderId + "/payment-status")
+        mockMvc.perform(patch("/api/orders/" + orderId + "/payment-status")
                         .header("Authorization", "Bearer " + adminToken)
                         .param("status", "PAID"))
                 .andExpect(status().isOk());

@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -18,6 +20,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Component
+@Profile("!prod")
+@ConditionalOnProperty(name = "user.seed.enabled", havingValue = "true", matchIfMissing = true)
 @Order(1)
 @RequiredArgsConstructor
 @Slf4j
@@ -37,7 +41,7 @@ public class UserDatabaseSeeder implements CommandLineRunner {
     @Value("${demo.seed.user.email:mdsadiqueamin721786@gmail.com}")
     private String testUserEmail;
 
-    @Value("${demo.seed.user.phone:931830280}")
+    @Value("${demo.seed.user.phone:9318302850}")
     private String testUserPhone;
 
     @Value("${demo.seed.user.name:Sadique Amin}")
@@ -79,8 +83,8 @@ public class UserDatabaseSeeder implements CommandLineRunner {
         String cleanTestEmail = (testUserEmail != null && !testUserEmail.isBlank())
                 ? testUserEmail.trim().toLowerCase() : "mdsadiqueamin721786@gmail.com";
         String cleanTestPhone = (testUserPhone != null && !testUserPhone.isBlank())
-                ? testUserPhone.trim() : "931830280";
-        String formattedPhone = cleanTestPhone.startsWith("+") ? cleanTestPhone : "+91 " + cleanTestPhone;
+                ? testUserPhone.trim() : "9318302850";
+        String formattedPhone = cleanTestPhone;
 
         UserEntity testCustomer = seedOrUpdateUser(cleanTestEmail, testUserName, testUserPassword, "Male", formattedPhone);
 

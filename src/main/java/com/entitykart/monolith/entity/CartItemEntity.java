@@ -9,10 +9,14 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 import lombok.Data;
 
 @Entity
 @Table(name = "cart_items")
+@SQLDelete(sql = "UPDATE cart_items SET deleted = true, deleted_at = NOW() WHERE cart_item_id = ?")
+@SQLRestriction("deleted = false")
 @Data
 public class CartItemEntity {
 
@@ -39,6 +43,11 @@ public class CartItemEntity {
     private Integer quantity;
     private Double price;
     private LocalDateTime addedAt;
+
+    @Column(nullable = false)
+    private boolean deleted = false;
+
+    private LocalDateTime deletedAt;
 
     @PrePersist
     protected void onCreate() {

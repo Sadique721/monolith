@@ -41,4 +41,11 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
            "p.status = CASE WHEN p.status = 'OutOfStock' THEN 'Available' ELSE p.status END " +
            "WHERE p.productId = :productId")
     int restoreStock(@Param("productId") Long productId, @Param("quantity") Integer quantity);
+
+    @Query(value = "SELECT * FROM products WHERE deleted = true", nativeQuery = true)
+    java.util.List<ProductEntity> findDeletedProducts();
+
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = "UPDATE products SET deleted = false, deleted_at = NULL, status = 'Available' WHERE product_id = :id", nativeQuery = true)
+    int restoreProductById(@Param("id") Long id);
 }
