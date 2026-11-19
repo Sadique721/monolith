@@ -5,11 +5,11 @@ import shutil
 
 JDK_BIN = r"C:\Program Files\Microsoft\jdk-21.0.12.8-hotspot\bin"
 JARSIGNER = os.path.join(JDK_BIN, "jarsigner.exe")
-KEYSTORE = r"d:\current using file\Projects\entitykart-monolith\scratch\debug.keystore"
-SOURCE_APK = r"d:\current using file\Projects\entitykart-monolith\scratch\entitykart_updated.apk"
-TEMP_APK = r"d:\current using file\Projects\entitykart-monolith\scratch\temp_unsigned.apk"
-FINAL_APK = r"d:\current using file\Projects\entitykart-monolith\scratch\entitykart_updated.apk"
-DIST_DIR = r"d:\current using file\Projects\entitykart-monolith\frontend\dist\frontend-app\browser"
+KEYSTORE = r"d:\current using file\Mine\Projects\entitykart-monolith\scratch\debug.keystore"
+SOURCE_APK = r"d:\current using file\Mine\Projects\entitykart-monolith\scratch\base.apk"
+TEMP_APK = r"d:\current using file\Mine\Projects\entitykart-monolith\scratch\temp_unsigned.apk"
+FINAL_APK = r"d:\current using file\Mine\Projects\entitykart-monolith\scratch\entitykart_updated.apk"
+DIST_DIR = r"d:\current using file\Mine\Projects\entitykart-monolith\frontend\dist\frontend-app\browser"
 ADB = r"C:\platform-tools\adb.exe"
 
 print("1. Repackaging APK with updated assets...")

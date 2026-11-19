@@ -31,7 +31,7 @@ public class AddressController {
         addressService.deleteAddress(userId, addressId);
     }
 
-    @PatchMapping("/{addressId}")
+    @RequestMapping(value = "/{addressId}", method = {RequestMethod.PATCH, RequestMethod.PUT})
     public AddressDTO updateAddress(@RequestHeader("X-Customer-Id") Long userId,
                                     @PathVariable Long addressId,
                                     @RequestBody AddressDTO dto) {

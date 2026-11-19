@@ -14,7 +14,7 @@ export class UserService {
   constructor(private http: HttpClient, private authService: AuthService) {}
 
   private get userId(): number | null {
-    return this.authService.currentUser()?.userId ?? null;
+    return this.authService.currentUser()?.userId ?? (this.authService.currentUser() as any)?.id ?? null;
   }
 
   /** GET /api/users/profile?userId={id} */

@@ -26,6 +26,8 @@ import java.util.Map;
 @Slf4j
 public class UserController {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(UserController.class);
+
     private final UserService userService;
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
@@ -182,7 +184,7 @@ public class UserController {
         return userService.getUserById(id);
     }
 
-    @PatchMapping("/{id}")
+    @RequestMapping(value = "/{id}", method = {RequestMethod.PATCH, RequestMethod.PUT})
     public UserDTO updateUser(@PathVariable Long id,
                               @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInUserId,
                               @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
