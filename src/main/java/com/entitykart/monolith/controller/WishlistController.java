@@ -1,18 +1,26 @@
+
 package com.entitykart.monolith.controller;
 
-import com.entitykart.monolith.dto.response.WishlistItemDTO;
-import com.entitykart.monolith.service.WishlistService;
-import java.util.List;
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import com.entitykart.monolith.dto.response.WishlistItemDTO;
+import com.entitykart.monolith.security.UserPrincipal;
+import com.entitykart.monolith.service.WishlistService;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/wishlist")
@@ -21,81 +29,210 @@ public class WishlistController {
 
     private final WishlistService wishlistService;
 
-    private Long resolveCustomerId(Long loggedInId, String role, Long requestedId) {
-        if (loggedInId != null) {
-            if (requestedId != null && !requestedId.equals(loggedInId) && !"ADMIN".equalsIgnoreCase(role)) {
-                throw new RuntimeException("Unauthorized: cannot access another customer's wishlist");
-            }
-            return requestedId != null ? requestedId : loggedInId;
+    /*
+     * Resolve customer ID only from the authenticated JWT principal.
+     *
+     * Optional customerId is retained for backward compatibility,
+     * but a customer cannot use it to access another customer's wishlist.
+     */
+    private Long resolveCustomerId(
+            UserPrincipal principal,
+            Long requestedCustomerId) {
+
+        if (principal == null || principal.getId() == null) {
+            throw new AccessDeniedException(
+                    "Authentication required. User identity not available."
+            );
         }
-        if (requestedId != null) {
-            return requestedId;
+
+        Long authenticatedCustomerId = principal.getId();
+
+        if (requestedCustomerId != null
+                && !requestedCustomerId.equals(authenticatedCustomerId)) {
+
+            throw new AccessDeniedException(
+                    "You are not allowed to access another customer's wishlist."
+            );
         }
-        throw new RuntimeException("Unauthorized: Missing authentication or customer ID");
+
+        return authenticatedCustomerId;
     }
+
+    // ---------------------------------------------------------
+    // ADD PRODUCT TO WISHLIST
+    // POST /api/wishlist/add?productId=1
+    // ---------------------------------------------------------
 
     @PostMapping("/add")
-    public void addToWishlist(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+    public ResponseEntity<Void> addToWishlist(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
             @RequestParam Long productId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        wishlistService.addToWishlist(targetId, productId);
+
+        Long authenticatedCustomerId =
+                resolveCustomerId(principal, customerId);
+
+        wishlistService.addToWishlist(
+                authenticatedCustomerId,
+                productId
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
+
+    // ---------------------------------------------------------
+    // REMOVE PRODUCT FROM WISHLIST
+    // DELETE /api/wishlist/remove?productId=1
+    // ---------------------------------------------------------
 
     @DeleteMapping("/remove")
-    public void removeFromWishlist(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+    public ResponseEntity<Void> removeFromWishlist(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
             @RequestParam Long productId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        wishlistService.removeFromWishlist(targetId, productId);
+
+        Long authenticatedCustomerId =
+                resolveCustomerId(principal, customerId);
+
+        wishlistService.removeFromWishlist(
+                authenticatedCustomerId,
+                productId
+        );
+
+        return ResponseEntity.noContent().build();
     }
+
+    // ---------------------------------------------------------
+    // CLEAR CUSTOMER WISHLIST
+    // DELETE /api/wishlist/clear
+    // ---------------------------------------------------------
 
     @DeleteMapping("/clear")
-    public void clearWishlist(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+    public ResponseEntity<Void> clearWishlist(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        wishlistService.clearWishlist(targetId);
+
+        Long authenticatedCustomerId =
+                resolveCustomerId(principal, customerId);
+
+        wishlistService.clearWishlist(authenticatedCustomerId);
+
+        return ResponseEntity.noContent().build();
     }
+
+    // ---------------------------------------------------------
+    // GET CUSTOMER WISHLIST
+    // GET /api/wishlist
+    //
+    // Without page and size: returns complete list.
+    // With page and size: returns paginated result.
+    // ---------------------------------------------------------
 
     @GetMapping
-    public Object getWishlist(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+    public ResponseEntity<?> getWishlist(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
-            @RequestParam(value = "page", required = false) Integer page,
-            @RequestParam(value = "size", required = false) Integer size,
-            Pageable pageable) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        if (page != null || size != null || (pageable != null && pageable.isPaged())) {
-            int p = page != null ? page : (pageable != null && pageable.isPaged() ? pageable.getPageNumber() : 0);
-            int s = size != null ? size : (pageable != null && pageable.isPaged() ? pageable.getPageSize() : 20);
-            return wishlistService.getWishlistPaginated(targetId, org.springframework.data.domain.PageRequest.of(p, s));
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+
+        Long authenticatedCustomerId =
+                resolveCustomerId(principal, customerId);
+
+        // Without pagination, return complete wishlist
+        if (page == null && size == null) {
+
+            List<WishlistItemDTO> wishlist =
+                    wishlistService.getWishlist(authenticatedCustomerId);
+
+            return ResponseEntity.ok(wishlist);
         }
-        return wishlistService.getWishlist(targetId);
+
+        if (page == null || size == null) {
+            throw new IllegalArgumentException(
+                    "Both page and size parameters are required."
+            );
+        }
+
+        validatePagination(page, size);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "addedAt")
+        );
+
+        Page<WishlistItemDTO> wishlist =
+                wishlistService.getWishlistPaginated(
+                        authenticatedCustomerId,
+                        pageable
+                );
+
+        return ResponseEntity.ok(wishlist);
     }
+
+    // ---------------------------------------------------------
+    // GET PAGINATED CUSTOMER WISHLIST
+    // GET /api/wishlist/paginated?page=0&size=10
+    // ---------------------------------------------------------
 
     @GetMapping("/paginated")
-    public Page<WishlistItemDTO> getWishlistPaginated(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+    public ResponseEntity<Page<WishlistItemDTO>> getWishlistPaginated(
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
-            Pageable pageable) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        return wishlistService.getWishlistPaginated(targetId, pageable);
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        Long authenticatedCustomerId =
+                resolveCustomerId(principal, customerId);
+
+        validatePagination(page, size);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "addedAt")
+        );
+
+        Page<WishlistItemDTO> wishlist =
+                wishlistService.getWishlistPaginated(
+                        authenticatedCustomerId,
+                        pageable
+                );
+
+        return ResponseEntity.ok(wishlist);
     }
 
+    // ---------------------------------------------------------
+    // GET ALL WISHLIST ITEMS - ADMIN ONLY
+    // GET /api/wishlist/all
+    // ---------------------------------------------------------
+
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/all")
-    public List<WishlistItemDTO> getAllWishlistItems(
-            @RequestHeader(value = "X-User-Role", required = false) String loggedInUserRole) {
-        if (!"ADMIN".equalsIgnoreCase(loggedInUserRole)) {
-            throw new RuntimeException("Access Denied: Admin role required");
+    public ResponseEntity<List<WishlistItemDTO>> getAllWishlistItems() {
+
+        List<WishlistItemDTO> wishlist =
+                wishlistService.getAllWishlistItems();
+
+        return ResponseEntity.ok(wishlist);
+    }
+
+    // ---------------------------------------------------------
+    // PAGINATION VALIDATION
+    // ---------------------------------------------------------
+
+    private void validatePagination(int page, int size) {
+
+        if (page < 0) {
+            throw new IllegalArgumentException(
+                    "Page number cannot be negative."
+            );
         }
-        return wishlistService.getAllWishlistItems();
+
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page size must be between 1 and 100."
+            );
+        }
     }
 }

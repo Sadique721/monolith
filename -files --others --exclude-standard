@@ -1,0 +1,51 @@
+warning: in the working copy of 'src/main/java/com/entitykart/monolith/config/SecurityConfig.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/main/java/com/entitykart/monolith/controller/WishlistController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/main/java/com/entitykart/monolith/mapper/WishlistMapper.java', LF will be replaced by CRLF the next time Git touches it
+ STEP4_API_CONTRACT_MATRIX.md                       | 111 [31m---[m
+ STEP4_AUTHENTICATION_SECURITY_AUDIT.md             | 129 [31m---[m
+ STEP4_DEFECT_REGISTER.md                           |  28 [31m-[m
+ STEP4_E2E_VERIFICATION_REPORT.md                   | 125 [31m---[m
+ STEP4_FINAL_SIGNOFF.md                             |  51 [31m--[m
+ STEP4_FRONTEND_BACKEND_INTEGRATION_AUDIT.md        | 163 [31m----[m
+ STEP4_REMEDIATION_CHANGELOG.md                     |  96 [31m---[m
+ STEP4_TEST_EXECUTION_REPORT.md                     |  96 [31m---[m
+ STEP5_DEFECT_REGISTER.md                           |  83 [31m--[m
+ STEP5_DYNAMIC_DATA_SOURCE_MATRIX.md                |  63 [31m--[m
+ STEP5_FALLBACK_AUDIT.md                            |  71 [31m--[m
+ STEP5_FINAL_SIGNOFF.md                             |  48 [31m--[m
+ STEP5_FRONTEND_SOURCE_INVENTORY.md                 | 107 [31m---[m
+ STEP5_HARDCODED_VALUE_AUDIT.md                     | 100 [31m---[m
+ STEP5_REMEDIATION_CHANGELOG.md                     | 134 [31m----[m
+ STEP5_SECURITY_AND_DATA_INTEGRITY_AUDIT.md         |  83 [31m--[m
+ STEP5_TEST_EXECUTION_REPORT.md                     | 109 [31m---[m
+ STEP6_1_AUTHENTICATED_HEADER_SPOOFING.md           |  81 [31m--[m
+ STEP6_1_CROSS_USER_IDOR_VERIFICATION.md            | 107 [31m---[m
+ STEP6_1_DATABASE_ISOLATION_AUDIT.md                |  71 [31m--[m
+ STEP6_1_DEF602_DATABASE_ACCOUNT_AUDIT.md           |  67 [31m--[m
+ STEP6_1_FINAL_RELEASE_SIGNOFF.md                   |  82 [31m--[m
+ STEP6_1_GIT_BACKEND_DATABASE_FREEZE.md             |  58 [31m--[m
+ STEP6_1_PAYMENT_LIFECYCLE_VERIFICATION.md          |  89 [31m---[m
+ STEP6_1_RELEASE_BLOCKER_REGISTER.md                |  74 [31m--[m
+ STEP6_AUTHENTICATION_AND_SECURITY_RESULTS.md       |  49 [31m--[m
+ STEP6_BACKEND_AND_DATABASE_FREEZE_VERIFICATION.md  |  66 [31m--[m
+ STEP6_BROWSER_E2E_TEST_MATRIX.md                   |  59 [31m--[m
+ STEP6_DEFECT_REGISTER.md                           |  58 [31m--[m
+ STEP6_FINAL_RELEASE_READINESS_REPORT.md            |  64 [31m--[m
+ STEP6_FRONTEND_BACKEND_API_VERIFICATION.md         |  59 [31m--[m
+ STEP6_PAYMENT_ORDER_INVOICE_VERIFICATION.md        |  51 [31m--[m
+ STEP6_REMEDIATION_CHANGELOG.md                     |  91 [31m---[m
+ STEP6_RESPONSIVE_AND_BROWSER_COMPATIBILITY.md      |  52 [31m--[m
+ STEP6_RUNTIME_ENVIRONMENT_BASELINE.md              |  62 [31m--[m
+ STEP6_TEST_EXECUTION_EVIDENCE.md                   | 142 [31m----[m
+ .../entitykart/monolith/config/SecurityConfig.java | 117 [32m++[m[31m-[m
+ .../monolith/controller/CartController.java        | 167 [32m++[m[31m--[m
+ .../monolith/controller/WishlistController.java    | 249 [32m++++[m[31m--[m
+ .../monolith/dto/response/WishlistItemDTO.java     |   2 [32m+[m[31m-[m
+ .../monolith/entity/WishlistItemEntity.java        |  40 [32m+[m[31m-[m
+ .../entitykart/monolith/mapper/WishlistMapper.java |  55 [32m+[m[31m-[m
+ .../monolith/repository/WishlistRepository.java    | 161 [32m+++[m[31m-[m
+ .../monolith/security/JwtAuthenticationFilter.java |   2 [32m+[m[31m-[m
+ .../entitykart/monolith/service/CartService.java   | 881 [32m+++++++++++++++++[m[31m----[m
+ .../monolith/service/WishlistService.java          | 272 [32m+++++[m[31m--[m
+ ultra_vip_email_preview.html                       | 236 [31m------[m
+ 47 files changed, 1583 insertions(+), 3578 deletions(-)

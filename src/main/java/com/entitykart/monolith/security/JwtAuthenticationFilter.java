@@ -273,7 +273,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     }
 
                     filterChain.doFilter(wrappedRequest, response);
-                    return;
+              return;
                 }
 
                 if (!isPublic) {

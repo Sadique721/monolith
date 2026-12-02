@@ -1,16 +1,24 @@
+
 package com.entitykart.monolith.service;
 
 import com.entitykart.monolith.dto.response.ProductDTO;
 import com.entitykart.monolith.dto.response.WishlistItemDTO;
 import com.entitykart.monolith.entity.WishlistItemEntity;
+import com.entitykart.monolith.mapper.WishlistMapper;
 import com.entitykart.monolith.repository.ProductRepository;
 import com.entitykart.monolith.repository.WishlistRepository;
-import com.entitykart.monolith.mapper.WishlistMapper;
+
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,100 +33,264 @@ public class WishlistService {
     private final ProductService productService;
     private final WishlistMapper wishlistMapper;
 
+    /**
+     * Add a product to customer's wishlist.
+     * Existing soft-deleted records are restored.
+     */
     @Transactional
     public void addToWishlist(Long customerId, Long productId) {
-        if (customerId == null || productId == null) {
-            throw new RuntimeException("Customer ID and Product ID cannot be null");
-        }
+
+        validateIds(customerId, productId);
+
+        // Verify that the product exists.
         if (!productRepository.existsById(productId)) {
-            throw new RuntimeException("Cannot add non-existent or deleted product to wishlist: " + productId);
-        }
-        java.util.Optional<WishlistItemEntity> anyExisting = wishlistRepository.findAnyByCustomerIdAndProductId(customerId, productId);
-        if (anyExisting.isPresent()) {
-            WishlistItemEntity existing = anyExisting.get();
-            if (existing.isDeleted()) {
-                existing.setDeleted(false);
-                existing.setDeletedAt(null);
-                wishlistRepository.save(existing);
-                log.info("Restored product {} to wishlist of customer {}", productId, customerId);
-                return;
-            } else {
-                throw new RuntimeException("Product already in wishlist");
-            }
+            throw new IllegalArgumentException(
+                    "Product does not exist: " + productId
+            );
         }
 
+        // Search both active and soft-deleted records.
+        Optional<WishlistItemEntity> existingItem =
+                wishlistRepository.findAnyByCustomerIdAndProductId(
+                        customerId,
+                        productId
+                );
+
+        if (existingItem.isPresent()) {
+
+            WishlistItemEntity item = existingItem.get();
+
+            if (!item.isDeleted()) {
+                throw new IllegalStateException(
+                        "Product already exists in wishlist"
+                );
+            }
+
+            // Restore previously deleted wishlist item.
+            item.setDeleted(false);
+            item.setDeletedAt(null);
+
+            wishlistRepository.save(item);
+
+            log.info(
+                    "Wishlist item restored: customerId={}, productId={}",
+                    customerId,
+                    productId
+            );
+
+            return;
+        }
+
+        // Create a new wishlist item.
         WishlistItemEntity item = new WishlistItemEntity();
+
         item.setCustomerId(customerId);
         item.setProductId(productId);
         item.setDeleted(false);
-        try {
-            wishlistRepository.save(item);
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            log.info("Concurrent wishlist add/restore race handled for customerId={} productId={}", customerId, productId);
-        }
 
-        log.info("Added product {} to wishlist of customer {}", productId, customerId);
+        wishlistRepository.save(item);
+
+        log.info(
+                "Product added to wishlist: customerId={}, productId={}",
+                customerId,
+                productId
+        );
     }
 
+    /**
+     * Soft-delete a product from customer's wishlist.
+     */
     @Transactional
     public void removeFromWishlist(Long customerId, Long productId) {
-        java.util.Optional<WishlistItemEntity> itemOpt = wishlistRepository.findByCustomerIdAndProductId(customerId, productId);
-        itemOpt.ifPresent(item -> {
-            item.setDeleted(true);
-            item.setDeletedAt(java.time.LocalDateTime.now());
-            wishlistRepository.delete(item);
-        });
-        log.info("Removed product {} from wishlist of customer {}", productId, customerId);
+
+        validateIds(customerId, productId);
+
+        Optional<WishlistItemEntity> itemOptional =
+                wishlistRepository.findByCustomerIdAndProductId(
+                        customerId,
+                        productId
+                );
+
+        if (itemOptional.isEmpty()) {
+            log.debug(
+                    "Wishlist item not found: customerId={}, productId={}",
+                    customerId,
+                    productId
+            );
+            return;
+        }
+
+        WishlistItemEntity item = itemOptional.get();
+
+        item.setDeleted(true);
+        item.setDeletedAt(LocalDateTime.now());
+
+        wishlistRepository.save(item);
+
+        log.info(
+                "Product removed from wishlist: customerId={}, productId={}",
+                customerId,
+                productId
+        );
     }
 
+    /**
+     * Soft-delete all active wishlist items of a customer.
+     */
     @Transactional
     public void clearWishlist(Long customerId) {
-        List<WishlistItemEntity> items = wishlistRepository.findByCustomerId(customerId);
+
+        validateCustomerId(customerId);
+
+        List<WishlistItemEntity> items =
+                wishlistRepository.findByCustomerId(customerId);
+
+        if (items.isEmpty()) {
+            log.debug(
+                    "Wishlist already empty for customerId={}",
+                    customerId
+            );
+            return;
+        }
+
+        LocalDateTime deletedAt = LocalDateTime.now();
+
         for (WishlistItemEntity item : items) {
             item.setDeleted(true);
-            item.setDeletedAt(java.time.LocalDateTime.now());
-            wishlistRepository.delete(item);
+            item.setDeletedAt(deletedAt);
         }
-        log.info("Cleared wishlist for customer {}", customerId);
+
+        wishlistRepository.saveAll(items);
+
+        log.info(
+                "Wishlist cleared: customerId={}, removedItems={}",
+                customerId,
+                items.size()
+        );
     }
 
+    /**
+     * Get all active wishlist items of a customer.
+     */
     @Transactional(readOnly = true)
     public List<WishlistItemDTO> getWishlist(Long customerId) {
-        List<WishlistItemEntity> items = wishlistRepository.findByCustomerId(customerId);
-        return items.stream().map(this::convertToDTO).collect(Collectors.toList());
+
+        validateCustomerId(customerId);
+
+        List<WishlistItemEntity> items =
+                wishlistRepository.findByCustomerId(customerId);
+
+        return items.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
     }
 
+    /**
+     * Get paginated wishlist items.
+     */
     @Transactional(readOnly = true)
-    public Page<WishlistItemDTO> getWishlistPaginated(Long customerId, Pageable pageable) {
-        Page<WishlistItemEntity> page = wishlistRepository.findByCustomerIdOrderByAddedAtDesc(customerId, pageable);
-        return page.map(this::convertToDTO);
-    }
+    public Page<WishlistItemDTO> getWishlistPaginated(
+            Long customerId,
+            Pageable pageable
+    ) {
 
-    private WishlistItemDTO convertToDTO(WishlistItemEntity entity) {
-        String prodName = "Unknown Product";
-        String prodImage = null;
-        Double price = null;
+        validateCustomerId(customerId);
 
-        try {
-            ProductDTO product = productService.getProduct(entity.getProductId());
-            if (product != null) {
-                prodName = product.getProductName();
-                prodImage = product.getMainImageURL();
-                if (product.getPrice() != null) {
-                    price = product.getPrice().doubleValue();
-                }
-            }
-        } catch (Exception exception) {
-            log.error("Failed to fetch product details for id: {}", entity.getProductId(), exception);
+        if (pageable == null) {
+            throw new IllegalArgumentException(
+                    "Pageable cannot be null"
+            );
         }
 
-        return wishlistMapper.toDTO(entity, prodName, prodImage, price);
+        Page<WishlistItemEntity> wishlistPage =
+                wishlistRepository.findByCustomerIdOrderByAddedAtDesc(
+                        customerId,
+                        pageable
+                );
+
+        return wishlistPage.map(this::convertToDTO);
     }
 
+    /**
+     * Convert wishlist entity into response DTO.
+     */
+    private WishlistItemDTO convertToDTO(WishlistItemEntity entity) {
+
+        String productName = "Unknown Product";
+        String productImage = null;
+        Double productPrice = null;
+
+        try {
+
+            ProductDTO product =
+                    productService.getProduct(entity.getProductId());
+
+            if (product != null) {
+
+                productName = product.getProductName();
+                productImage = product.getMainImageURL();
+
+                if (product.getPrice() != null) {
+                    productPrice = product.getPrice().doubleValue();
+                }
+            }
+
+        } catch (RuntimeException exception) {
+
+            log.warn(
+                    "Unable to fetch product details: productId={}",
+                    entity.getProductId(),
+                    exception
+            );
+        }
+
+        return wishlistMapper.toDTO(
+                entity,
+                productName,
+                productImage,
+                productPrice
+        );
+    }
+
+    /**
+     * Get a limited list of active wishlist items.
+     * Intended for administrative/internal usage.
+     */
     @Transactional(readOnly = true)
     public List<WishlistItemDTO> getAllWishlistItems() {
+
         return wishlistRepository.findAll(
-                org.springframework.data.domain.PageRequest.of(0, 1000))
-                .stream().map(this::convertToDTO).collect(Collectors.toList());
+                        PageRequest.of(0, 1000)
+                )
+                .stream()
+                .filter(item -> !item.isDeleted())
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Validate customer and product IDs.
+     */
+    private void validateIds(Long customerId, Long productId) {
+
+        validateCustomerId(customerId);
+
+        if (productId == null || productId <= 0) {
+            throw new IllegalArgumentException(
+                    "Product ID must be a positive number"
+            );
+        }
+    }
+
+    /**
+     * Validate customer ID.
+     */
+    private void validateCustomerId(Long customerId) {
+
+        if (customerId == null || customerId <= 0) {
+            throw new IllegalArgumentException(
+                    "Customer ID must be a positive number"
+            );
+        }
     }
 }

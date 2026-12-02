@@ -1,23 +1,28 @@
+
 package com.entitykart.monolith.controller;
 
 import com.entitykart.monolith.dto.response.CartItemDTO;
 import com.entitykart.monolith.dto.request.CheckoutRequest;
 import com.entitykart.monolith.dto.response.CouponValidationResponse;
 import com.entitykart.monolith.dto.response.OrderResponse;
-import com.entitykart.monolith.service.CartService;
+import com.entitykart.monolith.dto.request.GuestCartItemDTO;
 import com.entitykart.monolith.exception.UnauthorizedException;
+import com.entitykart.monolith.security.UserPrincipal;
+import com.entitykart.monolith.service.CartService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequestMapping("/api/cart")
@@ -26,99 +31,164 @@ public class CartController {
 
     private final CartService cartService;
 
-    private Long resolveCustomerId(Long loggedInId, String role, Long requestedId) {
-        boolean isAdmin = "ADMIN".equalsIgnoreCase(role);
-        if (loggedInId != null) {
-            if (requestedId != null && !requestedId.equals(loggedInId) && !isAdmin) {
-                throw new UnauthorizedException("Unauthorized: cannot access another customer's cart");
-            }
-            return (requestedId != null && isAdmin) ? requestedId : loggedInId;
+    /**
+     * Checks whether the authenticated principal has ROLE_ADMIN authority.
+     */
+    private boolean isAdmin(UserPrincipal principal) {
+        return principal != null
+                && principal.getAuthorities() != null
+                && principal.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_ADMIN"::equals);
+    }
+
+    /**
+     * Resolves the customer ID from the authenticated principal.
+     *
+     * Normal customers can access only their own cart.
+     * Admins can access another customer's cart when customerId is supplied.
+     * Client-supplied identity headers are deliberately not trusted.
+     */
+    private Long resolveCustomerId(UserPrincipal principal, Long requestedId) {
+
+        if (principal == null || principal.getId() == null) {
+            throw new UnauthorizedException("Unauthorized: Missing authentication");
         }
-        throw new UnauthorizedException("Unauthorized: Missing authentication");
+
+        Long authenticatedCustomerId = principal.getId();
+        boolean admin = isAdmin(principal);
+
+        if (requestedId != null
+                && !requestedId.equals(authenticatedCustomerId)
+                && !admin) {
+            throw new UnauthorizedException(
+                    "Unauthorized: cannot access another customer's cart"
+            );
+        }
+
+        if (requestedId != null && admin) {
+            return requestedId;
+        }
+
+        return authenticatedCustomerId;
     }
 
     @PostMapping("/add")
     public void addToCart(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
             @RequestParam Long productId,
             @RequestParam(required = false) Long variantId,
             @RequestParam Integer quantity) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        cartService.addToCart(targetId, productId, variantId, quantity, null);
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
+        cartService.addToCart(
+                targetId,
+                productId,
+                variantId,
+                quantity,
+                null
+        );
     }
 
     @PatchMapping("/update")
     public void updateQuantity(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
             @RequestParam Long productId,
             @RequestParam(required = false) Long variantId,
             @RequestParam Integer quantity) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        cartService.updateQuantity(targetId, productId, variantId, quantity);
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
+        cartService.updateQuantity(
+                targetId,
+                productId,
+                variantId,
+                quantity
+        );
     }
 
     @DeleteMapping("/remove")
     public void removeItem(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
             @RequestParam Long productId,
             @RequestParam(required = false) Long variantId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
-        cartService.removeItem(targetId, productId, variantId);
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
+        cartService.removeItem(
+                targetId,
+                productId,
+                variantId
+        );
     }
 
     @DeleteMapping("/clear")
     public void clearCart(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
         cartService.clearCart(targetId);
     }
 
     @GetMapping
     public List<CartItemDTO> getCart(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
         return cartService.getCartItems(targetId);
     }
 
     @GetMapping("/{customerId}")
     public List<CartItemDTO> getCartByPath(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
-            @org.springframework.web.bind.annotation.PathVariable Long customerId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long customerId) {
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
         return cartService.getCartItems(targetId);
     }
 
     @GetMapping("/total")
     public Double getCartTotal(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
         return cartService.getCartTotal(targetId);
     }
 
     @PostMapping("/checkout")
     public OrderResponse checkout(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestHeader(value = "Idempotency-Key", required = false)
+            String idempotencyKey,
             @RequestBody CheckoutRequest request) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, request.getCustomerId());
+
+        if (request == null) {
+            throw new IllegalArgumentException("Checkout request cannot be null");
+        }
+
+        Long targetId = resolveCustomerId(
+                principal,
+                request.getCustomerId()
+        );
+
+        // Never trust customerId supplied in the request body.
         request.setCustomerId(targetId);
+
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             request.setIdempotencyKey(idempotencyKey.trim());
         }
+
         return cartService.checkout(request);
     }
 
@@ -126,21 +196,24 @@ public class CartController {
     public CouponValidationResponse validateCoupon(
             @RequestParam String code,
             @RequestParam Double cartTotal) {
+
         return cartService.validateCoupon(code, cartTotal);
     }
 
     /**
-     * POST /api/cart/merge & /api/cart/sync
-     * Merges guest cart (localStorage) items into the authenticated customer's DB cart.
-     * Called automatically after a user logs in if they had items in the guest cart.
+     * POST /api/cart/merge
+     * POST /api/cart/sync
+     *
+     * Merges guest cart items into the authenticated customer's DB cart.
      */
     @PostMapping({"/merge", "/sync"})
     public void mergeGuestCart(
-            @RequestHeader(value = "X-Customer-Id", required = false) Long loggedInCustomerId,
-            @RequestHeader(value = "X-User-Role",   required = false) String loggedInUserRole,
+            @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) Long customerId,
-            @RequestBody java.util.List<com.entitykart.monolith.dto.request.GuestCartItemDTO> guestItems) {
-        Long targetId = resolveCustomerId(loggedInCustomerId, loggedInUserRole, customerId);
+            @RequestBody List<GuestCartItemDTO> guestItems) {
+
+        Long targetId = resolveCustomerId(principal, customerId);
+
         cartService.mergeGuestCart(targetId, guestItems);
     }
 }
